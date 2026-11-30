@@ -1390,10 +1390,13 @@ section.block{padding:100px 24px;position:relative}
 .pd-schedule-note{padding:12px 14px;background:rgba(221,179,103,.1);border:1px solid rgba(221,179,103,.3);border-radius:10px;font-size:.76rem;line-height:1.6;color:rgba(10,23,48,.72)}
 .pd-sch-group{border:1px solid rgba(10,23,48,.08);border-radius:14px;overflow:hidden;background:rgba(10,23,48,.02)}
 .sch-group-card{margin-bottom:10px;padding:10px 12px 12px;border:1px solid rgba(10,23,48,.12);border-radius:14px;background:rgba(255,255,255,.55)}
-.sch-group-head{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:.86rem;color:var(--nm-text,#0a1730)}
+.sch-group-head{display:flex;align-items:center;gap:8px;margin:0;font-size:.86rem;color:var(--nm-text,#0a1730);cursor:pointer;list-style:none;padding:2px 0}
+.sch-group-head::-webkit-details-marker{display:none}
+.sch-group-head::before{content:'▸';color:var(--nm-blue);flex:none;transition:transform .15s}
+.sch-group-card[open]>.sch-group-head::before{transform:rotate(90deg)}
+.sch-group-card[open]>.sch-group-head{margin-bottom:8px}
 .sch-group-head b{color:var(--gold-deep);white-space:nowrap}
 .sch-group-head .sch-group-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--nm-text-soft,#667)}
-.sch-group-card .pe-labels.sch-group-block{margin:0}
 .pd-sch-group + .pd-sch-group{margin-top:16px}   /* 일정 그룹이 여럿일 때 그룹 사이 간격 */
 .pd-sch-group-head{padding:12px 16px;background:rgba(221,179,103,.18);display:flex;align-items:center;justify-content:space-between;gap:10px}
 /* [수정] 타이틀은 검정색 볼드 + 1.2배 크기로 강조, 요금은 1.2배 크기 + 프레임 우측 끝으로 정렬 */
@@ -20156,7 +20159,7 @@ function advBasicHTML(p){
         <details class="pe-labels" id="schDetails-1" ${advDetailsAttrs('d-sch', false)}>
           <summary>🗓 일정 요약 타임라인 ${advFillBadge(schN+(p.extraSchedules||[]).filter(g=>g.schedule.enabled&&g.schedule.days.length).length,1)}${(p.extraSchedules||[]).length?advBadge(`그룹 ${1+p.extraSchedules.length}개`,'ok'):''}</summary>
           <div class="pe-labels-body">
-            ${(p.extraSchedules||[]).length ? '<div class="mw-hint" style="margin-bottom:8px">각 일정 그룹 머리글의 ⠿ 손잡이를 끌어 위치를 바꿀 수 있습니다(상세페이지에도 이 순서로 노출)</div>' : ''}
+            ${(p.extraSchedules||[]).length ? '<div class="mw-hint" style="margin-bottom:8px;display:flex;flex-wrap:wrap;align-items:center;gap:8px"><span>그룹 머리글을 눌러 그룹 단위로 접고 펼 수 있고, ⠿ 손잡이를 끌어 위치를 바꿀 수 있습니다(상세페이지에도 이 순서로 노출)</span><button type="button" class="apc-btn-sm" onclick="schGroupsToggleAll(false)">그룹 모두 접기</button><button type="button" class="apc-btn-sm" onclick="schGroupsToggleAll(true)">그룹 모두 펼치기</button></div>' : ''}
             <div id="schGroupList">${schGroupCardsHTML(p)}</div>
             <div style="margin-top:12px"><button type="button" class="add-product-btn" onclick="addScheduleGroup()">+ 일정 그룹 추가 <em style="font-style:normal;opacity:.7">(예: 3박 4일 일정을 따로)</em></button></div>
           </div>
@@ -22565,44 +22568,42 @@ function reopenScheduleDetails(peIdx){
   const el = document.getElementById('schDetails'+peIdx);
   if (el){ el.open = true; el.scrollIntoView({block:'nearest'}); }
   const groupEl = document.getElementById('schDaysGroup'+peIdx);
-  if (groupEl) groupEl.open = true;
+  if (groupEl){ groupEl.open = true; const card = groupEl.closest('details.sch-group-card'); if (card) card.open = true; }
 }
 // peIdx===-1은 특정 요금 항목에 속하지 않는 "공통" 레이블·일정(상품 레벨 p.labels/p.schedule)을 가리킨다.
 // 요금 항목(항목1/2...)을 아직 추가하지 않은 상품도 레이블·일정 정보를 입력할 수 있도록 한다.
 // [추가] peIdx -2, -3, ... 은 추가한 일정 그룹(p.extraSchedules[-2-peIdx])을 가리킨다
 function scheduleOwner(p, peIdx){ return peIdx===-1 ? p : (peIdx<=-2 ? p.extraSchedules[-2-peIdx] : p.priceEntries[peIdx]); }
-// 일정 그룹 한 개(추가한 그룹)의 접이식 편집 영역
-function schExtraGroupHTML(p, g, gi){
-  const peIdx = -2-gi, n = g.schedule.days.length;
-  return `<details class="pe-labels sch-group-block" id="schDetails${peIdx}" ${advDetailsAttrs('d-schx-'+g.id, true)}>
-      <summary>🗓 <span data-sch-group-title="${g.id}">${escapeAttr(g.title||('일정 그룹 '+(gi+2)))}</span> ${n?advBadge(`${n}일`,'ok'):advBadge('비어 있음','empty')}</summary>
-      <div class="pe-labels-body">
-        <label>일정 제목 <span class="sch-fmt-hint">(상세페이지 일정 그룹 머리글에 그대로 노출 — 예: 3박 4일 일정)</span></label>
+// 일정 그룹 한 개(추가한 그룹)의 편집 영역(제목·일자·삭제)
+function schExtraGroupBodyHTML(p, g, gi){
+  const peIdx = -2-gi;
+  return `<label>일정 제목 <span class="sch-fmt-hint">(상세페이지 일정 그룹 머리글에 그대로 노출 — 예: 3박 4일 일정)</span></label>
         <input type="text" value="${escapeAttr(g.title||'')}" placeholder="일정 그룹 ${gi+2}" oninput="updateScheduleGroupTitle(${gi},this.value)">
         ${scheduleHTML(g, peIdx)}
-        <div style="margin-top:10px;text-align:right"><button type="button" class="apc-btn-sm apc-delete" onclick="removeScheduleGroup(${gi})">이 일정 그룹 삭제</button></div>
-      </div>
-    </details>`;
+        <div style="margin-top:10px;text-align:right"><button type="button" class="apc-btn-sm apc-delete" onclick="removeScheduleGroup(${gi})">이 일정 그룹 삭제</button></div>`;
 }
-// 일정 그룹 목록 — 그룹마다 카드 머리글의 ⠿ 손잡이를 마우스(또는 손가락)로 끌어 위치를 바꾼다. 표시 순서는 p.schedGroupOrder
+// 일정 그룹 목록 — 그룹 카드는 머리글을 눌러 그룹 단위로 접고 펼 수 있고, ⠿ 손잡이를 마우스(또는 손가락)로 끌어 위치를 바꾼다. 표시 순서는 p.schedGroupOrder
 function schGroupCardsHTML(p){
   const ord = p.schedGroupOrder || ['main'];
   return ord.map((id,i)=>{
     const g = id==='main' ? null : p.extraSchedules.find(x=>x.id===id);
     const gi = g ? p.extraSchedules.indexOf(g) : -1;
     const name = id==='main' ? (String(p.scheduleTitle||'').trim() || '공통 일정') : (String(g.title||'').trim() || ('일정 그룹 '+(gi+2)));
+    const sch = id==='main' ? p.schedule : g.schedule, n = sch.days.length;
     const body = id==='main'
-      ? `<div class="sch-group-main">
-          <label>일정 제목 <span class="sch-fmt-hint">(상세페이지 일정 머리글에 노출 — 비워 두면 "공통 일정", 예: 2박 3일 일정)</span></label>
+      ? `<label>일정 제목 <span class="sch-fmt-hint">(상세페이지 일정 머리글에 노출 — 비워 두면 "공통 일정", 예: 2박 3일 일정)</span></label>
           <input type="text" value="${escapeAttr(p.scheduleTitle||'')}" placeholder="공통 일정" oninput="updateAdvField('scheduleTitle',this.value);schGroupHeadSync()">
-          ${scheduleHTML(p, -1)}
-        </div>`
-      : schExtraGroupHTML(p, g, gi);
-    return `<div class="sch-group-card" data-gid="${id}">
-      <div class="sch-group-head"><span class="apc-drag-handle" title="끌어서 일정 그룹 순서 변경" onpointerdown="pointerSortStart(event,'#schGroupList > .sch-group-card',${i},schGroupReorder)" onclick="event.preventDefault();event.stopPropagation()">⠿</span><b>${i+1}번째 일정</b><span class="sch-group-name" data-sch-head-name="${id}">${escapeAttr(name)}</span></div>
-      ${body}
-    </div>`;
+          ${scheduleHTML(p, -1)}`
+      : schExtraGroupBodyHTML(p, g, gi);
+    return `<details class="sch-group-card" data-gid="${id}" ${id==='main' ? '' : `id="schDetails${-2-gi}"`} ${advDetailsAttrs('d-schg-'+id, true)}>
+      <summary class="sch-group-head"><span class="apc-drag-handle" title="끌어서 일정 그룹 순서 변경" onpointerdown="pointerSortStart(event,'#schGroupList > .sch-group-card',${i},schGroupReorder)" onclick="event.preventDefault();event.stopPropagation()">⠿</span><b>${i+1}번째 일정</b><span class="sch-group-name" data-sch-head-name="${id}">${escapeAttr(name)}</span>${n?advBadge(`${n}일`,'ok'):advBadge('비어 있음','empty')}</summary>
+      <div class="sch-group-body">${body}</div>
+    </details>`;
   }).join('');
+}
+// 일정 그룹 전체 접기·펼치기
+function schGroupsToggleAll(open){
+  document.querySelectorAll('#schGroupList > details.sch-group-card').forEach(d=>{ d.open = open; });
 }
 // 제목 입력에 맞춰 그룹 카드 머리글의 이름을 바로 갱신
 function schGroupHeadSync(){
@@ -22621,7 +22622,7 @@ function addScheduleGroup(){
   const g = {id:'sg'+Date.now().toString(36)+Math.random().toString(36).slice(2,6), title:'', schedule:Object.assign(newSchedule(), {enabled:true}), labels:{teeOffTimes:{day1:'',day2:'',day3:'',day4:''}}};
   g.schedule.days.push(newScheduleDay());
   p.extraSchedules.push(g); (p.schedGroupOrder = p.schedGroupOrder || ['main']).push(g.id);
-  advOpenState['d-sch'] = true; advOpenState['d-schx-'+g.id] = true;
+  advOpenState['d-sch'] = true; advOpenState['d-schg-'+g.id] = true;
   saveAdvChange(); renderAdvBody();
   const el = document.getElementById('schDetails'+(-2-(p.extraSchedules.length-1))); if (el) el.scrollIntoView({block:'nearest'});
 }

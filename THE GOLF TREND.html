@@ -1389,6 +1389,7 @@ section.block{padding:100px 24px;position:relative}
 .pd-guide-note .row.row-sub{padding-left:1.5em}
 .pd-schedule-note{padding:12px 14px;background:rgba(221,179,103,.1);border:1px solid rgba(221,179,103,.3);border-radius:10px;font-size:.76rem;line-height:1.6;color:rgba(10,23,48,.72)}
 .pd-sch-group{border:1px solid rgba(10,23,48,.08);border-radius:14px;overflow:hidden;background:rgba(10,23,48,.02)}
+.pd-sch-group + .pd-sch-group{margin-top:16px}   /* 일정 그룹이 여럿일 때 그룹 사이 간격 */
 .pd-sch-group-head{padding:12px 16px;background:rgba(221,179,103,.18);display:flex;align-items:center;justify-content:space-between;gap:10px}
 /* [수정] 타이틀은 검정색 볼드 + 1.2배 크기로 강조, 요금은 1.2배 크기 + 프레임 우측 끝으로 정렬 */
 .pd-sch-group-head .t{font-size:.84rem;color:#000000;font-weight:700;letter-spacing:.04em;min-width:0;flex:1}
@@ -7190,6 +7191,18 @@ function ensureExtended(p){
   // [수정] 요금 항목이 없어도 입력 가능한 상품 레벨 "공통" 레이블·일정
   p.labels = ensureLabels(p.labels);
   p.schedule = ensureSchedule(p.schedule);
+  // [추가] 일정 요약 타임라인을 여러 그룹으로 — 기존 공통 일정(p.schedule)은 첫 번째 그룹으로 그대로 두고(제목은 p.scheduleTitle, 비우면 '공통 일정'),
+  // 추가한 그룹은 p.extraSchedules에 {id, title, schedule:{enabled,days}, labels:{teeOffTimes}}로 저장한다
+  if (typeof p.scheduleTitle!=='string') p.scheduleTitle = '';
+  if (!Array.isArray(p.extraSchedules)) p.extraSchedules = [];
+  p.extraSchedules = p.extraSchedules.filter(g=>g && typeof g==='object').map(g=>{
+    if (!g.id) g.id = 'sg'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+    if (typeof g.title!=='string') g.title = '';
+    g.schedule = ensureSchedule(g.schedule);
+    if (!g.labels || typeof g.labels!=='object') g.labels = {};
+    g.labels.teeOffTimes = Object.assign({day1:'',day2:'',day3:'',day4:''}, g.labels.teeOffTimes||{});
+    return g;
+  });
   if (!p.galleryConfig) p.galleryConfig={layout:'slide',autoSlide:true};
   if (!p.priceEntries) p.priceEntries=[];
   if (!p.calendarMode) p.calendarMode='none';
@@ -17099,15 +17112,19 @@ function renderProductDetail(p,cat,idx){
 
   // [수정] 공통 일정 요약 타임라인 — 공통 일정(또는 모든 요금 항목이 같은 일정)을 여기서 한 번만
   // 보여준다. 공통과 다른 일정을 쓰는 요금 항목은 그 항목의 "상세보기" 안에서 따로 보여준다
-  if (plan.schedule.key){
-    const cs = plan.schedule.value;
+  // [추가] 일정 그룹 — 첫 번째는 공통 일정(제목은 관리자 입력값, 비우면 '공통 일정'), 그 뒤에 관리자가 추가한 일정 그룹(예: 3박 4일 일정)을 차례로 노출
+  const _extraSch = (p.extraSchedules||[]).map((g,gi)=>({g,gi})).filter(({g})=>g.schedule && g.schedule.enabled && g.schedule.days.length);
+  if (plan.schedule.key || _extraSch.length){
+    const grp = (title, days, tee)=>`<div class="pd-sch-group">
+          <div class="pd-sch-group-head"><div class="t">${escapeAttr(title)}</div><div class="h"></div></div>
+          <div class="pd-sch-days">${scheduleDaysHTML(days, tee)}</div>
+        </div>`;
+    const cs = plan.schedule.key ? plan.schedule.value : null;
     html += `<div class="pd-section-divider"></div><div class="pd-slot"><div class="pd-section-title">🗓️ 일정 요약 타임라인</div>
       <div class="pd-schedule">
-        <div class="pd-sch-group">
-          <div class="pd-sch-group-head"><div class="t">공통 일정</div><div class="h"></div></div>
-          <div class="pd-sch-days">${scheduleDaysHTML(cs.s.days, cs.t)}</div>
-        </div>
-        ${commonOverrideNote(['schedule'])}
+        ${cs ? grp(String(p.scheduleTitle||'').trim() || '공통 일정', cs.s.days, cs.t) : ''}
+        ${_extraSch.map(({g,gi})=>grp(String(g.title||'').trim() || ('일정 그룹 '+(gi+2)), g.schedule.days, g.labels.teeOffTimes)).join('')}
+        ${cs ? commonOverrideNote(['schedule']) : ''}
       </div>
     </div>`;
   }
@@ -20125,10 +20142,13 @@ function advBasicHTML(p){
           </div>
         </details>
         <details class="pe-labels" id="schDetails-1" ${advDetailsAttrs('d-sch', false)}>
-          <summary>🗓 일정 요약 타임라인 ${advFillBadge(schN,1)}</summary>
+          <summary>🗓 일정 요약 타임라인 ${advFillBadge(schN+(p.extraSchedules||[]).filter(g=>g.schedule.enabled&&g.schedule.days.length).length,1)}${(p.extraSchedules||[]).length?advBadge(`그룹 ${1+p.extraSchedules.length}개`,'ok'):''}</summary>
           <div class="pe-labels-body">
-            <label>공통 일정</label>
+            <label>${(p.extraSchedules||[]).length ? '일정 제목' : '공통 일정'} <span class="sch-fmt-hint">(상세페이지 일정 머리글에 노출 — 비워 두면 "공통 일정", 예: 2박 3일 일정)</span></label>
+            <input type="text" value="${escapeAttr(p.scheduleTitle||'')}" placeholder="공통 일정" oninput="updateAdvField('scheduleTitle',this.value)">
             ${scheduleHTML(p, -1)}
+            ${schGroupsHTML(p)}
+            <div style="margin-top:12px"><button type="button" class="add-product-btn" onclick="addScheduleGroup()">+ 일정 그룹 추가 <em style="font-style:normal;opacity:.7">(예: 3박 4일 일정을 따로)</em></button></div>
           </div>
         </details>
         <details class="pe-labels" ${advDetailsAttrs('d-fee', false)}>
@@ -22476,7 +22496,7 @@ function scheduleHTML(pe, peIdx){
   return `
   <label style="display:flex;align-items:center;gap:10px;margin-bottom:10px;cursor:pointer">
     <input type="checkbox" style="width:auto" ${S.enabled?'checked':''} onchange="updateScheduleField(${peIdx},'enabled',this.checked)">
-    <span>이 요금 항목의 일정 타임라인을 상세페이지 요금표에 노출</span>
+    <span>${peIdx<0 ? '이 일정을 상세페이지의 "일정 요약 타임라인"에 노출' : '이 요금 항목의 일정 타임라인을 상세페이지 요금표에 노출'}</span>
   </label>
   ${S.days.length?`<details class="pe-labels sch-days-group" id="schDaysGroup${peIdx}" open>
     <summary>일자별 상세 일정 (${S.days.length}일)</summary>
@@ -22539,7 +22559,44 @@ function reopenScheduleDetails(peIdx){
 }
 // peIdx===-1은 특정 요금 항목에 속하지 않는 "공통" 레이블·일정(상품 레벨 p.labels/p.schedule)을 가리킨다.
 // 요금 항목(항목1/2...)을 아직 추가하지 않은 상품도 레이블·일정 정보를 입력할 수 있도록 한다.
-function scheduleOwner(p, peIdx){ return peIdx===-1 ? p : p.priceEntries[peIdx]; }
+// [추가] peIdx -2, -3, ... 은 추가한 일정 그룹(p.extraSchedules[-2-peIdx])을 가리킨다
+function scheduleOwner(p, peIdx){ return peIdx===-1 ? p : (peIdx<=-2 ? p.extraSchedules[-2-peIdx] : p.priceEntries[peIdx]); }
+function schGroupsHTML(p){
+  return (p.extraSchedules||[]).map((g,gi)=>{
+    const peIdx = -2-gi, n = g.schedule.days.length;
+    return `<details class="pe-labels sch-group-block" id="schDetails${peIdx}" ${advDetailsAttrs('d-schx-'+g.id, true)}>
+      <summary>🗓 <span data-sch-group-title="${g.id}">${escapeAttr(g.title||('일정 그룹 '+(gi+2)))}</span> ${n?advBadge(`${n}일`,'ok'):advBadge('비어 있음','empty')}</summary>
+      <div class="pe-labels-body">
+        <label>일정 제목 <span class="sch-fmt-hint">(상세페이지 일정 그룹 머리글에 그대로 노출 — 예: 3박 4일 일정)</span></label>
+        <input type="text" value="${escapeAttr(g.title||'')}" placeholder="일정 그룹 ${gi+2}" oninput="updateScheduleGroupTitle(${gi},this.value)">
+        ${scheduleHTML(g, peIdx)}
+        <div style="margin-top:10px;text-align:right"><button type="button" class="apc-btn-sm apc-delete" onclick="removeScheduleGroup(${gi})">이 일정 그룹 삭제</button></div>
+      </div>
+    </details>`;
+  }).join('');
+}
+function addScheduleGroup(){
+  const p=getAdvProduct(); if (!p) return;
+  const g = {id:'sg'+Date.now().toString(36)+Math.random().toString(36).slice(2,6), title:'', schedule:Object.assign(newSchedule(), {enabled:true}), labels:{teeOffTimes:{day1:'',day2:'',day3:'',day4:''}}};
+  g.schedule.days.push(newScheduleDay());
+  p.extraSchedules.push(g);
+  advOpenState['d-sch'] = true; advOpenState['d-schx-'+g.id] = true;
+  saveAdvChange(); renderAdvBody();
+  const el = document.getElementById('schDetails'+(-2-(p.extraSchedules.length-1))); if (el) el.scrollIntoView({block:'nearest'});
+}
+function removeScheduleGroup(gi){
+  const p=getAdvProduct(); if (!p || !p.extraSchedules[gi]) return;
+  const g = p.extraSchedules[gi], n = g.schedule.days.length;
+  if (!confirm(`'${g.title||('일정 그룹 '+(gi+2))}' 일정 그룹을 삭제할까요?${n ? ` 입력한 일자 ${n}개가 함께 삭제되며 되돌릴 수 없습니다.` : ''}`)) return;
+  p.extraSchedules.splice(gi,1);
+  saveAdvChange(); renderAdvBody();
+}
+function updateScheduleGroupTitle(gi, val){
+  const p=getAdvProduct(); if (!p || !p.extraSchedules[gi]) return;
+  const g = p.extraSchedules[gi]; g.title = String(val==null?'':val).slice(0,80);
+  document.querySelectorAll(`[data-sch-group-title="${g.id}"]`).forEach(el=>{ el.textContent = g.title || ('일정 그룹 '+(gi+2)); });
+  saveAdvChange();
+}
 function updateScheduleField(peIdx, field, val){
   const p=getAdvProduct(); if (!p) return;
   scheduleOwner(p,peIdx).schedule[field]=val;

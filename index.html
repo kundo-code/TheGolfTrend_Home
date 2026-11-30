@@ -4928,6 +4928,9 @@ body.widgets-compact .widget-box{--widget-default-fc:#000}
 .ai-info-f.filled .ai-len select{font-weight:700;background:var(--ai-val-bg)!important}
 .ai-info-f[data-k="name"].filled,.ai-info-f[data-k="cat"].filled{border:1px solid #8ed0a3;background:#e8f5ec}
 .ai-info-f[data-k="cat"].filled select{border:1.5px solid #1f8a4c;color:#0b1530;background:var(--ai-val-bg)}
+/* 코스 조합별 칸 — 바깥 상자(.ai-combos-box)에는 filled가 없어 위의 :not(.filled) 규칙이 안쪽 칸까지 덮던 문제를, 조합 칸 기준으로 다시 지정해 해결 */
+.ai-combo-set .ai-info-f.filled select,.ai-combo-set .ai-info-f.filled input[type=text],.ai-combo-set .ai-info-f.filled input[type=number]{border:1.5px solid #c6a36a;color:#0b1530;font-weight:700;background:var(--ai-val-bg)}
+.ai-combo-set .ai-info-f:not(.filled) select,.ai-combo-set .ai-info-f:not(.filled) input[type=text],.ai-combo-set .ai-info-f:not(.filled) input[type=number]{border:1px solid #d5d9e0;color:#8a94a6;background:#f7f7fa}
 .ai-info-multi input[type=checkbox]{accent-color:#a67c3d}
 .ai-info-multi label:has(input:checked){color:#0b1530;font-weight:800}
 .ai-info-f:not(.filled) .ai-info-multi label{color:#6b7587}

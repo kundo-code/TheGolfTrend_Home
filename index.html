@@ -1383,6 +1383,7 @@ section.block{padding:100px 24px;position:relative}
 .pd-day-price-table + .pd-dp-sub,.pd-holiday-price-row + .pd-dp-sub{margin-top:18px}
 .pd-guide-slot{padding:16px 20px;display:flex;flex-direction:column;gap:10px}
 .pd-guide-overview{white-space:normal;font-size:.86rem;line-height:1.6;color:rgba(10,23,48,.78);font-weight:500}
+.pd-price-overview{margin:2px 0 14px}
 .pd-guide-note{padding:12px 14px!important;background:rgba(221,179,103,.1);border:1px solid rgba(221,179,103,.3);border-radius:10px;font-size:.8rem;gap:5px!important}
 .pd-guide-note .row{font-size:.8rem;color:rgba(10,23,48,.78)}
 .pd-guide-note .row .ic:empty{display:none}
@@ -16825,6 +16826,10 @@ function renderProductDetail(p,cat,idx){
   // 고객 화면에서 완전히 제외 — 삭제하지 않고도 노출만 끌 수 있음. 원래 요금 항목 순서(i)도 함께
   // 보관 — 관리자 패널에서 그 항목에 지정된 accent 색상(PE_ACCENT_COLORS)을 일정에도 반영하기 위함
   const visiblePriceEntries = (p.priceEntries||[]).map((pe,i)=>({pe,i})).filter(({pe})=>!pe.hidden);
+  // [수정] 상단 개요 문구 — "💳 요금표" 제목 바로 아래에 노출(요금표가 없는 상품만 예전 자리). ovTopPlaced: 요금표 카드에 이미 넣었는지
+  const ovTopTxt = richToPlain(p.scheduleOverview||'') ? String(p.scheduleOverview).trim() : '';
+  const ovTopHTML = ovTopTxt ? `<div class="pd-guide-overview pd-price-overview">${schActivityHTML(ovTopTxt)}</div>` : '';
+  let ovTopPlaced = false;
   let priceHeadHTML = ''; // [수정] 요금 항목이 있는 상품의 요금표 맨 위에 붙는 ①대표 금액·②공통 출발 요일별/공휴일 요금 카드
   const visiblePes = visiblePriceEntries.map(x=>x.pe);
   const plan = pdCommonPlan(p, visiblePes);
@@ -16904,8 +16909,10 @@ function renderProductDetail(p,cat,idx){
       // 지정일 + 출발 요일별 요금 + 공휴일 요금 + 연결 링크(블로그·밴드 등)·공유 버튼. 값이 하나도 없으면 만들지 않는다
       if (fbInquiry || fbFrom>0 || commonDayHTML || commonHolHTML){
         const fbBrand = p.linkUrl ? detectLinkBrand(p.linkUrl) : null;
+        ovTopPlaced = true;
         html += `<div class="pd-slot">
       <div class="pd-section-title">💳 요금표</div>
+      ${ovTopHTML}
       <div class="pd-price-entries">
         <div class="pd-price-entry layout-card pd-price-merged">
           ${fbTopHTML}
@@ -16969,9 +16976,11 @@ function renderProductDetail(p,cat,idx){
     const ovTxt = richToPlain(p.scheduleOverview||'') ? String(p.scheduleOverview).trim() : '';
     // 공통값(체크포인트1 - 주의사항)을 쓰는 안내 박스는 아래 "⚠️ 주의사항"과 같은 내용이라 위쪽에서는 보여 주지 않는다(중복 노출 방지). 이 상품 전용으로 직접 입력한 안내 박스만 위쪽에 노출
     const noteRows = p.scheduleNoteCommon!==false ? '' : bulletRowsRich(scheduleNoteRich(p.scheduleNote), '');
-    if (ovTxt || noteRows){
+    // [수정] 상단 개요 문구는 "💳 요금표" 제목 바로 아래로 옮겨 노출한다(아래 요금표 카드 두 곳). 요금표 카드가 없는 상품만 예전 자리에 그대로 둔다
+    const ovInGuide = (ovTxt && !ovTopPlaced && !visiblePriceEntries.length);
+    if (ovInGuide || noteRows){
       html += `<div class="pd-slot pd-guide-slot">
-        ${ovTxt?`<div class="pd-guide-overview">${schActivityHTML(ovTxt)}</div>`:''}
+        ${ovInGuide?`<div class="pd-guide-overview">${schActivityHTML(ovTxt)}</div>`:''}
         ${noteRows?`<div class="pd-guide-note pd-check-list plain">${noteRows}</div>`:''}
       </div>`;
     }
@@ -16981,6 +16990,7 @@ function renderProductDetail(p,cat,idx){
     const linkBrand = p.linkUrl ? detectLinkBrand(p.linkUrl) : null;
     html += `<div class="pd-slot">
       <div class="pd-section-title">💳 요금표</div>
+      ${ovTopHTML}
       <div class="pd-price-entries">
         ${priceHeadHTML}
         ${visiblePriceEntries.map(({pe,i},idx)=>{
@@ -20210,10 +20220,10 @@ function advBasicHTML(p){
 // ═══ 🤖 AI 추천 정보 — AI 골프여행 추천의 선호 스타일·세부 조건 판정에 쓰는 상품 정보(모두 선택 입력) ═══
 // 값 형식: text/num은 문자열·숫자, select는 옵션 문자열, yn은 'y'|'n', multi는 문자열 배열. 비워 두면 키를 지워 '미확인'으로 둔다
 // 가까운 정도 — 숙소 기준 이동 시간 단계. '가까움' 조건은 도보 15분 이내·차량 15분 이내까지(AI_PROX_NEAR)
-const AI_PROX_OPTS = [['in','숙소 안·도보 5분'], ['w10','도보 10분 이내'], ['w15','도보 15분 이내'], ['v15','차량 15분 이내'], ['v20','차량 20분 이내'], ['v30','차량 30분 이내'], ['v60','차량 1시간 이내'], ['far60','차량 1시간 초과'], ['none','없음']];
+const AI_PROX_OPTS = [['in','숙소 안·[도보] 5분'], ['w10','[도보] 10분 이내'], ['w15','[도보] 15분 이내'], ['v15','[차량] 15분 이내'], ['v20','[차량] 20분 이내'], ['v30','[차량] 30분 이내'], ['v60','[차량] 30분~1시간 이내'], ['far60','[차량] 1시간 초과'], ['none','없음']];   // 저장 값(in·w10…)은 그대로, 보이는 이름만 [도보]·[차량] 표기
 // 예전 단계 '30분 초과'(far)로 저장된 값은 '차량 1시간 초과'(far60)로 바꿔 저장한다(aiPlacesNorm이 불러올 때 변환, 다음 저장 때 반영)
 const AI_PROX_NEAR = ['in','w10','w15','v15'];
-const AI_PROX_HELP = '숙소에서 출발해 가는 데 걸리는 시간(편도). 숙소 안·도보 5분 / 도보 10분·15분 이내 / 차량 15분 이내까지를 \'가까움\'으로 판정하고, 20분·30분 이내는 \'조금 떨어짐\'으로 안내합니다. 시간이 범위로 알려진 곳은 \'차량/도보 몇 분~몇 분 소요\'를 고르고 분을 직접 입력하세요(최대 15분 이내면 \'가까움\'). 확인 안 되면 미확인.';
+const AI_PROX_HELP = '숙소에서 출발해 가는 데 걸리는 시간(편도). 숙소 안·도보 5분 / 도보 10분·15분 이내 / 차량 15분 이내까지를 \'가까움\'으로 판정하고, 20분·30분 이내는 \'조금 떨어짐\'으로 안내합니다. 시간이 범위로 알려진 곳은 \'[차량]/[도보] 몇 분~몇 분 이내\'를 고르고 분을 직접 입력하세요(최대 15분 이내면 \'가까움\'). 확인 안 되면 미확인.';
 // [추가] 소요 시간 값(골프장까지·공항에서) — 숫자(예전 입력 · 차량 기준 몇 분)는 그대로 두고, 'in:30'(30분 이내)·'vr:40-50'(차량 40~50분 소요)·'wr:10-15'(도보 10~15분 소요)를 같은 칸에 저장한다.
 // 분을 다 입력하기 전('vr:' · 'in:')에는 미확인으로 보고, 조건 판정(10분·30분·60분 이내)은 가장 긴 시간(이내는 그 시간, 범위는 최대)으로 한다
 function aiDurParse(v){
@@ -20233,9 +20243,9 @@ function aiDurClean(v){ return aiDurMax(v)==null ? '' : v; }   // 분을 다 입
 function aiDurLabel(v){
   const d = aiDurParse(v);
   if (d.mode==='vr' || d.mode==='wr'){
-    if (d.a==='' || d.b==='') return (d.mode==='vr'?'차량':'도보')+' 소요 시간 미입력';
+    if (d.a==='' || d.b==='') return `[${d.mode==='vr'?'차량':'도보'}] 소요 시간 미입력`;
     const lo = Math.min(d.a,d.b), hi = Math.max(d.a,d.b);
-    return `${d.mode==='vr'?'차량':'도보'} ${lo===hi ? lo : lo+'~'+hi}분 소요`;
+    return `[${d.mode==='vr'?'차량':'도보'}] ${lo===hi ? lo : lo+'~'+hi}분 이내`;
   }
   if (d.mode==='in') return d.a==='' ? '분 이내 미입력' : `${d.a}분 이내`;
   return d.a==='' ? String(v==null?'':v) : `약 ${d.a}분`;
@@ -20253,12 +20263,12 @@ function aiDurShow(sel){
   b.hidden = !rng; t.hidden = !rng; a.placeholder = rng ? '최소' : '미확인'; sf.textContent = md==='in' ? '분 이내' : '분 소요';
 }
 // 식사제공(숙소) 선택지 — 포함 / 호텔식 / 클럽식 / 자유식(불포함) / 불포함. 포함·호텔식·클럽식은 '식사 제공', 자유식·불포함은 '식사 미제공'으로 판정
-const AI_MEAL_OPTS = [['y','포함'], ['hotel','호텔식'], ['club','클럽식'], ['free','자유식(불포함)'], ['n','불포함']];
-const AI_MEAL_GIVEN = ['y','hotel','club'];
+const AI_MEAL_OPTS = [['y','전일정 식사(포함)'], ['hotel','호텔식(포함)'], ['club','클럽식(포함)'], ['freeIn','자유식(포함)'], ['free','자유식(불포함)'], ['n','전일정 식사(불포함)']];   // 저장 값(y·hotel·club·free·n)은 그대로, 이름만 변경 · freeIn(자유식 포함)은 새 값
+const AI_MEAL_GIVEN = ['y','hotel','club','freeIn'];
 function aiMealLabel(v){ const o = AI_MEAL_OPTS.find(x=>x[0]===v); return o ? o[1] : String(v); }
-// [추가] 소요 시간 범위 — "차량 또는 도보 몇 분~몇 분 소요"를 직접 입력한다. 값은 'vr:10-15'(차량 10~15분) · 'wr:5-10'(도보 5~10분) 형태로 같은 칸에 저장하고,
+// [추가] 소요 시간 범위 — "[차량] 또는 [도보] 몇 분~몇 분 이내"를 직접 입력한다. 값은 'vr:10-15'(차량 10~15분) · 'wr:5-10'(도보 5~10분) 형태로 같은 칸에 저장하고,
 // 분을 다 입력하기 전('vr:')에는 미확인으로 본다. 가까움 판정은 기존 기준과 같이 최대 시간이 15분 이내일 때(차량·도보 모두)
-const AI_PROX_RANGE_OPTS = [['vr','차량 몇 분~몇 분 소요'], ['wr','도보 몇 분~몇 분 소요']];
+const AI_PROX_RANGE_OPTS = [['vr','[차량] 몇 분~몇 분 이내'], ['wr','[도보] 몇 분~몇 분 이내']];
 function aiProxBase(v){ const s = String(v==null?'':v); return /^(vr|wr)(:|$)/.test(s) ? s.slice(0,2) : s; }
 function aiProxRange(v){
   const m = /^(vr|wr):(\d{1,3})-(\d{1,3})$/.exec(String(v==null?'':v)); if (!m) return null;
@@ -20268,9 +20278,9 @@ function aiProxRange(v){
 function aiProxClean(v){ const b = aiProxBase(v); return (b==='vr'||b==='wr') && !aiProxRange(v) ? '' : v; }   // 분을 다 입력하지 않은 범위값은 미확인
 function aiProxIsNear(v){ const r = aiProxRange(v); return r ? r.max<=15 : AI_PROX_NEAR.includes(v); }
 function aiProxLabel(v){
-  const r = aiProxRange(v); if (r) return r.min===r.max ? `${r.mode} ${r.min}분 소요` : `${r.mode} ${r.min}~${r.max}분 소요`;
-  const b = aiProxBase(v); if (b==='vr'||b==='wr') return (b==='vr'?'차량':'도보')+' 소요 시간 미입력';
-  const o = AI_PROX_OPTS.find(x=>x[0]===v); return o ? o[1] : (v==='far' ? '차량 1시간 초과' : v);
+  const r = aiProxRange(v); if (r) return r.min===r.max ? `[${r.mode}] ${r.min}분 이내` : `[${r.mode}] ${r.min}~${r.max}분 이내`;
+  const b = aiProxBase(v); if (b==='vr'||b==='wr') return `[${b==='vr'?'차량':'도보'}] 소요 시간 미입력`;
+  const o = AI_PROX_OPTS.find(x=>x[0]===v); return o ? o[1] : (v==='far' ? '[차량] 1시간 초과' : v);
 }
 // 선택·분 입력 칸에서 저장할 값 만들기 — 선택이 차량/도보 범위일 때만 분 입력 칸을 읽는다
 function aiProxCompose(el){
@@ -20296,8 +20306,8 @@ const AI_LODGE_FIELDS = [
   {grp:'room', k:'roomLayout', label:'객실 구성', type:'multi', opts:['침실1+욕실','침실1+거실+욕실','침실2+거실+주방+욕실','침실3+거실+주방+욕실'], help:'배정 가능한 객실의 공간 구성(여러 개 가능). 침실2+거실+주방+욕실은 콘도·빌라형처럼 일행이 한 객실을 함께 쓰는 구조.'},
   {grp:'room', k:'bedType', label:'침대 구성', type:'multi', opts:['트윈 2베드','더블 1베드','트리플 3베드','쿼드 4베드'], help:'기본 객실 기준 침대 구성(여러 개 선택 가능). 예전에 글자로 입력해 둔 값은 \'예전 입력값\'으로 남아 있습니다.'},
   {grp:'room', k:'roomSize', label:'객실 크기', type:'text', ph:'예: 32㎡', help:'상품에 배정되는 기본 객실의 면적(㎡).'},
-  {k:'golfDistance', label:'골프장까지', type:'dur', unit:'분', help:'차량 기준 편도 평균 시간. 골프장이 여러 곳이면 가장 자주 가는 곳 기준. 시간이 범위로 알려졌거나 \'몇 분 이내\'로만 확인되면 입력 방식에서 \'몇 분 이내\'·\'차량/도보 몇 분~몇 분 소요\'를 고르세요. 10분 이내·30분 이내 조건에는 가장 긴 시간(범위는 최대)으로 판정합니다.'},
-  {k:'airportMin', label:'공항에서', type:'dur', only:'overseas', unit:'분', help:'도착 공항→숙소 차량 편도 시간. 범위로 알려졌거나 \'몇 분 이내\'로만 확인되면 입력 방식에서 \'몇 분 이내\'·\'차량/도보 몇 분~몇 분 소요\'를 고르세요. 60분 이내 조건에는 가장 긴 시간(범위는 최대)으로 판정합니다.'},
+  {k:'golfDistance', label:'골프장까지', type:'dur', unit:'분', help:'차량 기준 편도 평균 시간. 골프장이 여러 곳이면 가장 자주 가는 곳 기준. 시간이 범위로 알려졌거나 \'몇 분 이내\'로만 확인되면 입력 방식에서 \'몇 분 이내\'·\'[차량]/[도보] 몇 분~몇 분 이내\'를 고르세요. 10분 이내·30분 이내 조건에는 가장 긴 시간(범위는 최대)으로 판정합니다.'},
+  {k:'airportMin', label:'공항에서', type:'dur', only:'overseas', unit:'분', help:'도착 공항→숙소 차량 편도 시간. 범위로 알려졌거나 \'몇 분 이내\'로만 확인되면 입력 방식에서 \'몇 분 이내\'·\'[차량]/[도보] 몇 분~몇 분 이내\'를 고르세요. 60분 이내 조건에는 가장 긴 시간(범위는 최대)으로 판정합니다.'},
   {k:'nearFood', label:'현지 맛집', type:'prox', help:AI_PROX_HELP},
   {k:'nearCity', label:'시내(번화가)', type:'prox', help:AI_PROX_HELP},
   {k:'nearSpot', label:'유명 관광지', type:'prox', help:AI_PROX_HELP},
@@ -20348,6 +20358,9 @@ const AI_COURSE_FIELDS = [
   {k:'memo', label:'메모', type:'area', rows:3, max:600, wide:true, help:'기타 참고 사항(고객에게는 보이지 않음).'}
 ];
 // 상품마다 다른 정보 — 숙소·골프장 자체 정보는 등록부에서 가져온다
+// 상품 구성 옵션 — VIP 전용은 예전 'VIP 전용' 예/아니오 칸을 옮긴 것(예전에 입력한 값은 지우지 않고 판정에 그대로 쓴다)
+const AI_PKG_OPTS = ['홀인원 플러스(항공, 그린피, 숙박, 식사, 카트, 캐디피 모두 포함)','올인원','올인원 구조(식사 일부 제외)','일반형','실속형','할인적용','VIP 전용'];
+function aiPkgIsAllIn(v){ return /^(올인원|홀인원 플러스)/.test(String(v||'')); }
 const AI_INFO_SCHEMA = [
   {key:'lodge', label:'① 숙박·객실', place:'lodge', fields:[
     {k:'sameLodge', label:'숙소 변경 없음(동일 숙소)', type:'yn', def:'y', help:'전 일정을 한 숙소에서 묵으면 \'예\'.'},
@@ -20366,8 +20379,7 @@ const AI_INFO_SCHEMA = [
   {key:'party', label:'⑤ 동반자·서비스·가격', note:'최소 출발 인원과 포함·불포함 항목은 기존 입력값(상품 카드의 최소 인원 · 자세히 보기의 포함/불포함)을 그대로 씁니다.', fields:[
     {k:'paxOk', label:'출발 가능 인원', type:'multi', opts:['2인','3인','4인','8인','단체'], help:'추가요금이 있어도 출발 가능하면 체크. 8인: 8명 출발 가능 · 단체: 8인 이상.'},
     {k:'singleSurcharge', label:'1인실 추가요금', type:'text', help:'1인실 사용 시 추가요금.'},
-    {k:'packageType', label:'상품 구성', type:'select', opts:['올인원','일반형','실속형','할인적용'], help:'올인원: 그린피·숙박·식사·카트·캐디피 포함 · 일반형: 기본 패키지 · 실속형: 그린피·숙박·조식 중심 · 할인적용: 할인이 적용된 상품. \'특가\'는 상품 카드의 \'특가\' 레이블로 정하며(예전에 상품 구성 \'특가\'로 저장한 값은 \'(예전 값)\'으로 남아 판정에 그대로 쓰입니다).'},
-    {k:'vip', label:'VIP 전용', type:'yn', help:'고급 숙박에 전담 가이드·의전 등이 포함된 상품이면 \'예\'.'},
+    {k:'packageType', label:'상품 구성', type:'select', opts:AI_PKG_OPTS, help:'홀인원 플러스: 항공·그린피·숙박·식사·카트·캐디피 모두 포함 · 올인원: 그린피·숙박·식사·카트·캐디피 포함 · 올인원 구조(식사 일부 제외): 올인원 구성이지만 식사 일부는 제외 · 일반형: 기본 패키지 · 실속형: 그린피·숙박·조식 중심 · 할인적용: 할인이 적용된 상품 · VIP 전용: 고급 숙박에 전담 가이드·의전 등이 포함된 상품(예전의 \'VIP 전용\' 예/아니오 칸을 이 옵션으로 옮겼습니다). \'특가\'는 상품 카드의 \'특가\' 레이블로 정하며(예전에 상품 구성 \'특가\'로 저장한 값은 \'(예전 값)\'으로 남아 판정에 그대로 쓰입니다).'},
     {k:'private', label:'프라이빗(단독 진행)', type:'yn', help:'다른 팀과 합류 없이 일행만 진행하면 \'예\'.'},
     {k:'optionalTour', label:'선택 관광', type:'yn', yes:'있음', no:'없음', help:'원하는 사람만 추가하는 관광이 있으면 \'있음\'.'},
     {k:'localMandatory', label:'현지 필수 지불금', type:'text', ph:'없으면 비워 두세요', help:'현지에서 반드시 내야 하는 비용(캐디팁·리조트피 등).'},
@@ -20593,7 +20605,7 @@ function aiFieldHTML(fd, v, save, saveMulti, extraInput, hint, obj){
   if (fd.type==='dur'){
     const D = aiDurParse(v), md = D.mode, rng = (md==='vr' || md==='wr'), done = aiDurMax(v)!=null;
     const dbox = `class="ai-info-f${done ? ' filled' : ''}${fd.wide ? ' ai-wide' : ''}" data-k="${k}"`;
-    const opts = [['n','몇 분 소요 (차량 기준)'], ['in','몇 분 이내'], ['vr','차량 몇 분~몇 분 소요'], ['wr','도보 몇 분~몇 분 소요']];
+    const opts = [['n','몇 분 소요 (차량 기준)'], ['in','몇 분 이내'], ['vr','[차량] 몇 분~몇 분 이내'], ['wr','[도보] 몇 분~몇 분 이내']];
     const inp = (cls, val, ph, hid) => `<input type="number" class="${cls}" min="0" max="999" step="1" inputmode="numeric" value="${val===''?'':escapeAttr(val)}" placeholder="${ph}" ${hid?'hidden':''} oninput="${save(k,'aiDurCompose(this)')}">`;
     return `<div ${dbox}>${lab}<select data-nofill aria-label="소요 시간 입력 방식" onchange="${save(k,'aiDurCompose(this)')};aiDurShow(this)">${opts.map(([ov,ol])=>`<option value="${ov}" ${md===ov?'selected':''}>${ol}</option>`).join('')}</select><div class="ai-dur-row">${inp('ai-dur-a', D.a, rng?'최소':'미확인', false)}<em class="ai-dur-tilde" ${rng?'':'hidden'}>~</em>${inp('ai-dur-b', D.b, '최대', !rng)}<span class="ai-dur-suf">${md==='in'?'분 이내':'분 소요'}</span></div>${D.bad ? `<small class="ai-inh ai-legacy-val">예전 입력값(참고): ${escapeAttr(String(v))}</small>` : ''}</div>`;
   }
@@ -20788,7 +20800,7 @@ function advAiInfoHTML(p){
     </details>`;
 }
 // 정리되어 입력칸에서 빠진 예전 항목(숙소 변경 횟수·포함 식사·포함 식사 횟수·관광 포함 여부·현지 추가 비용·공항 픽업시간·날짜별 골프장 이동시간·티오프 시간대·이동 지원 범위) — 이미 입력해 둔 값은 지우지 않고 참고용으로 보여 준다
-const AI_RETIRED = {lodge:[['lodgeChanges','숙소 변경 횟수']], meal:[['mealsIncl','포함 식사'],['mealCount','포함 식사 횟수'],['tourIncluded','관광 포함 여부'],['localExtra','현지 추가 비용']], party:[['paxSurcharge','인원별 추가요금'],['dealPeriod','특가 기간']], move:[['pickupTime','공항 픽업시간'],['dailyMove','날짜별 골프장 이동시간'],['teeOff','티오프 시간대'],['moveSupport','이동 지원 범위']]};
+const AI_RETIRED = {lodge:[['lodgeChanges','숙소 변경 횟수']], meal:[['mealsIncl','포함 식사'],['mealCount','포함 식사 횟수'],['tourIncluded','관광 포함 여부'],['localExtra','현지 추가 비용']], party:[['vip','VIP 전용(상품 구성으로 이동)'],['paxSurcharge','인원별 추가요금'],['dealPeriod','특가 기간']], move:[['pickupTime','공항 픽업시간'],['dailyMove','날짜별 골프장 이동시간'],['teeOff','티오프 시간대'],['moveSupport','이동 지원 범위']]};
 // 숙소 등록부에서 정리된 항목(셔틀) — 이미 입력한 값은 참고용으로 보여 준다
 function aiPlaceRetiredNote(kind, x){
   if (kind!=='lodge' || !x) return '';
@@ -20799,7 +20811,7 @@ function aiPlaceRetiredNote(kind, x){
   return items.length ? `<small class="ai-inh ai-legacy-val">예전 입력값(참고 · 입력칸에서 정리된 항목): ${items.join(' · ')}</small>` : '';
 }
 function aiRetiredNoteHTML(gKey, ai){
-  const items = (AI_RETIRED[gKey]||[]).filter(([k])=>aiInfoFilled(ai[k])).map(([k,l])=>`${l}: ${escapeAttr(Array.isArray(ai[k]) ? ai[k].join('·') : aiPlainText(ai[k]))}`);
+  const items = (AI_RETIRED[gKey]||[]).filter(([k])=>aiInfoFilled(ai[k])).map(([k,l])=>`${l}: ${escapeAttr(Array.isArray(ai[k]) ? ai[k].join('·') : (k==='vip' ? (ai[k]==='y' ? '예' : (ai[k]==='n' ? '아니오' : aiPlainText(ai[k]))) : aiPlainText(ai[k])))}`);
   return items.length ? `<small class="ai-inh ai-legacy-val">예전 입력값(참고 · 입력칸에서 정리된 항목): ${items.join(' · ')}</small>` : '';
 }
 // 칸 하나에 값이 있는지 — 식사제공처럼 여러 키(조·중·석)를 쓰는 칸은 하나라도 있으면 입력된 것
@@ -21103,8 +21115,8 @@ function aiImgParseField(fd, reg, ctx, xl){
     const nums = (darkTxt.match(/\d{1,3}/g)||[]).map(Number);
     if (!nums.length) return res;
     const dt = aiImgNorm(darkTxt);
-    if (/이내/.test(dt)) res.value = `in:${nums[0]}`;
-    else if (nums.length>=2 && /도보|차량/.test(dt)) res.value = `${/도보/.test(dt)?'wr':'vr'}:${Math.min(nums[0],nums[1])}-${Math.max(nums[0],nums[1])}`;
+    if (nums.length>=2 && /도보|차량/.test(dt)) res.value = `${/도보/.test(dt)?'wr':'vr'}:${Math.min(nums[0],nums[1])}-${Math.max(nums[0],nums[1])}`;
+    else if (/이내/.test(dt)) res.value = `in:${nums[0]}`;
     else if (/도보/.test(dt)) res.value = `wr:${nums[0]}-${nums[0]}`;
     else res.value = String(nums[0]);
     return res;
@@ -24171,7 +24183,7 @@ function aiInfoTest(key, F){
     return {v:null, t:'식사 정보 미등록 — 상담 시 확인'};
   }
   if (key==='meal:all' && pMeal.some(aiInfoFilled)){ if (pMeal.some(v=>aiInfoFilled(v) && !AI_MEAL_GIVEN.includes(v))) return {v:false, t:`식사제공: ${['조식','중식','석식'].map((l,i)=>aiInfoFilled(pMeal[i]) ? l+' '+aiMealLabel(pMeal[i]) : '').filter(Boolean).join(' · ')}${sfx('mealB')}`}; if (pMeal.every(aiInfoFilled)) return {v:true, t:`식사제공: 조식·중식·석식 모두 제공${sfx('mealB')}`}; }
-  if (key==='meal:free' && aiInfoFilled(pMeal[1]) && aiInfoFilled(pMeal[2])) return {v:!(AI_MEAL_GIVEN.includes(pMeal[1]) && AI_MEAL_GIVEN.includes(pMeal[2])), t:`식사제공: 중식 ${aiMealLabel(pMeal[1])} · 석식 ${aiMealLabel(pMeal[2])}${sfx('mealB')}`};
+  if (key==='meal:free' && aiInfoFilled(pMeal[1]) && aiInfoFilled(pMeal[2])) return {v:!(AI_MEAL_GIVEN.includes(pMeal[1]) && pMeal[1]!=='freeIn' && AI_MEAL_GIVEN.includes(pMeal[2]) && pMeal[2]!=='freeIn'), t:`식사제공: 중식 ${aiMealLabel(pMeal[1])} · 석식 ${aiMealLabel(pMeal[2])}${sfx('mealB')}`};
   if (key==='meal:all'){ if (mealsSet) return {v:['조식','중식','석식'].every(m=>mealsSet.includes(m)), t:`포함 식사: ${mealsSet.join('·')}${sfx('mealsIncl')}`};
     if (/전\s*일정|3식|전식|올인클|all/i.test(F.meals) || ['조식','중식','석식'].every(m=>F.meals.includes(m))) return {v:true, t:`식사: ${F.meals.slice(0,40)}`}; return {v:null, t:'식사 정보 미등록 — 상담 시 확인'}; }
   if (key==='meal:free'){ if (mealsSet) return {v:!(mealsSet.includes('중식') && mealsSet.includes('석식')), t:`포함 식사: ${mealsSet.join('·')} (나머지 자유식)${sfx('mealsIncl')}`}; return aiKwRes(F, ['자유식'], true, '식사 정보 미등록 — 상담 시 확인'); }
@@ -24209,12 +24221,12 @@ function aiInfoTest(key, F){
     return {v:null, t:'최소 인원 미등록 — 상담 시 확인'};
   }
   if (key==='pax:group'){ if (Array.isArray(ai.paxOk) && ai.paxOk.length) return {v:ai.paxOk.includes('단체'), t:`출발 가능 인원: ${ai.paxOk.join('·')}${sfx('paxOk')}`}; return aiKwRes(F, ['단체','동호회','모임','그룹'], false, '단체 출발 가능 여부 미등록 — 상담 시 확인'); }
-  if (key==='svc:vip') return yn('vip', 'VIP 전용', ['VIP']);
+  if (key==='svc:vip'){ if (ai.packageType==='VIP 전용') return {v:true, t:`상품 구성: VIP 전용${sfx('packageType')}`}; return yn('vip', 'VIP 전용', ['VIP']); }   // 예전 'VIP 전용' 예/아니오 값도 그대로 인정
   if (key==='svc:private') return yn('private', '프라이빗', ['프라이빗','단독 진행','단독 라운드']);
-  const PKG = {'pkg:allin':['올인원',['올인원']], 'pkg:value':['실속형',['실속']], 'pkg:normal':['일반형',['일반형']], 'pkg:deal':['특가',['특가']]};
+  const PKG = {'pkg:allin':['올인원',['올인원','홀인원 플러스']], 'pkg:value':['실속형',['실속']], 'pkg:normal':['일반형',['일반형']], 'pkg:deal':['특가',['특가']]};
   if (PKG[key]){
     const [name, words] = PKG[key];
-    if (ai.packageType) return {v:ai.packageType===name, t:`상품 구성: ${ai.packageType}${sfx('packageType')}`};
+    if (ai.packageType) return {v:(key==='pkg:allin' ? aiPkgIsAllIn(ai.packageType) : ai.packageType===name), t:`상품 구성: ${ai.packageType}${sfx('packageType')}`};
     if (key==='pkg:deal' && F.grade && F.grade.isSpecial) return {v:true, t:'특가 레이블 적용 상품'};
     return aiKwRes(F, words, false, '상품 구성 미등록 — 상담 시 확인');
   }

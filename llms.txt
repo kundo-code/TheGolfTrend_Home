@@ -1,6 +1,6 @@
 # THE GOLF TREND (더골프트렌드)
 
-> (주)더골프트렌드가 상담·예약을 받는 국내·해외 골프여행 패키지 29개의 안내입니다. 상품마다 일정·요금·포함 사항·골프장과 숙소 정보를 확인할 수 있습니다. 요금·일정은 변동될 수 있으니 상담 시 최종 확인이 필요합니다. (등록 정보 기준일 2026-11-29)
+> (주)더골프트렌드가 상담·예약을 받는 국내·해외 골프여행 패키지 22개의 안내입니다. 상품마다 일정·요금·포함 사항·골프장과 숙소 정보를 확인할 수 있습니다. 요금·일정은 변동될 수 있으니 상담 시 최종 확인이 필요합니다. (등록 정보 기준일 2026-12-01)
 
 ## 회사·상담
 
@@ -17,22 +17,23 @@
 ## 주요 페이지
 
 - [홈페이지](https://thegolftrend.co.kr/): 회사 소개와 상담 안내
-- [골프 패키지 전체 목록](https://thegolftrend.co.kr/golf/): 국내·해외 상품 29개
-- [해외 골프여행](https://thegolftrend.co.kr/golf/overseas/): 14개
-- [국내 골프여행](https://thegolftrend.co.kr/golf/domestic/): 15개
+- [골프 패키지 전체 목록](https://thegolftrend.co.kr/golf/): 국내·해외 상품 22개
+- [해외 골프여행](https://thegolftrend.co.kr/golf/overseas/): 15개
+- [국내 골프여행](https://thegolftrend.co.kr/golf/domestic/): 7개
 
 ## 해외 골프여행
 
-### [일본](https://thegolftrend.co.kr/golf/japan/) (3개)
+### [일본](https://thegolftrend.co.kr/golf/japan/) (5개)
 
 - [구마모토 시내숙박 & 3색 골프 여행 【10~12월】](https://thegolftrend.co.kr/golf/japan/p-mvm8ojp62o4pit/): 3박 · 그린피·3R · 골프장 外 숙박 · 항공 포함 · 999,000원 ~부터
-- [누마즈시 "품격" 2색 골프&온천+시내호텔 【동계시즌(12~2월) · 3·11월】](https://thegolftrend.co.kr/golf/japan/p-mvm8ojp6o6jfd2/): 3박 · 그린피·3R + 카트·3회 · 골프장 外 숙박 · 항공 포함 · 1,590,000원 ~부터
-- [누마즈시 "명문" 2색 골프&온천+시내호텔 【동계시즌(12~2월) · 3·11월】](https://thegolftrend.co.kr/golf/japan/p-mwuhbac4d77pow/): 2박 / 3박 · 그린피·3R + 카트·3회 · 골프장 外 숙박 · 항공 포함 · 1,440,000원 ~부터
+- [누마즈시 "실속" 2색 골프&온천+시내호텔 【동계시즌(12~2월) · 3·11월】](https://thegolftrend.co.kr/golf/japan/p-mwuhbac4d77pow/): 3박 · 그린피 + 카트비 · 골프장 外 숙박 · 항공 포함 · 1,440,000원 ~부터
+- [누마즈시 "명문" 2색 골프&온천+시내호텔 【동계시즌(12~2월) · 3·11월】](https://thegolftrend.co.kr/golf/japan/p-mx2x4ltd867uvt/): 2박 / 3박 · 그린피 + 카트비 · 골프장 外 숙박 · 항공 포함 · 1,440,000원 ~부터
+- [유가시마 골프리조트 & 천연 온천 호텔 【가을(9~11월) · 겨울(12~2월) · 3월】](https://thegolftrend.co.kr/golf/japan/p-mvm8ojp6iapii5/): 3박 / 4박 · 그린피·2R · 골프장 內 숙박 · 항공 포함 · 별도 문의
+- [후지산 고텐바 다색 골프&리조트 호텔 【3~11월】](https://thegolftrend.co.kr/golf/japan/p-mvm8ojp6hd5qmr/): 3박 / 4박 · 그린피·3R/4R · 골프장 外 숙박 · 별도 문의
 
-### [중국](https://thegolftrend.co.kr/golf/china/) (2개)
+### [중국](https://thegolftrend.co.kr/golf/china/) (1개)
 
 - [역사와 함께하는 임기 빈하cc 골프여행 【연중】](https://thegolftrend.co.kr/golf/china/p-mvm8ojp6qbfinv/): 3박 / 4박 · 그린피·3R / 4R · 골프장 內 숙박 · 항공 포함 · 999,000원 ~부터
-- [메릴랜드 리조트 & 2색 골프 【10~11월】](https://thegolftrend.co.kr/golf/china/p-mvm8ojp6lfttg6/): 3박 / 4박 · 그린피·3R / 4R · 항공 포함 · 1,199,000원 ~부터
 
 ### [베트남](https://thegolftrend.co.kr/golf/vietnam/) (4개)
 
@@ -50,33 +51,22 @@
 
 - [사우자나 임피안cc & 시내호텔 한달살기~! 【1~2월】](https://thegolftrend.co.kr/golf/malaysia/p-mwszkr9x1wb9gm/): 25박 / 장박 · 그린피·1R (1박 기준) · 골프장 外 숙박 · 항공 포함 · 4,490,000원
 - [사우자나 임피안cc & 시내호텔_ 7박 이상 【1~2월】](https://thegolftrend.co.kr/golf/malaysia/p-mvm8ojp7oqm7kz/): 장박 · 그린피·1R (1박 기준) · 골프장 外 숙박 · 항공 불포함 · 170,000원
-- [사우자나 임피안cc_단박일정 【1~2월】](https://thegolftrend.co.kr/golf/malaysia/p-mvm8ojp77h163g/): 3박 / 4박 / 5박 · 그린피·3R / 4R / 5R · 골프장 外 숙박 · 항공 포함 · 1,400,000원 ~부터
+- [사우자나 임피안cc_단박일정 【1~2월】](https://thegolftrend.co.kr/golf/malaysia/p-mvm8ojp77h163g/): 4박 / 5박 · 그린피· 4R / 5R · 골프장 外 숙박 · 항공 포함 · 1,400,000원 ~부터
 
 ## 국내 골프여행
 
-### [강원권](https://thegolftrend.co.kr/golf/gangwon/) (2개)
+### [강원권](https://thegolftrend.co.kr/golf/gangwon/) (1개)
 
 - [벨라45 마스터스 클럽 【12월】](https://thegolftrend.co.kr/golf/gangwon/p-mwj1elfa3aqh3z/): 1박 · 그린피·2R · 골프장 外 숙박 · 379,000원 ~부터
-- [벨라45 마스터스 클럽 【11월】](https://thegolftrend.co.kr/golf/gangwon/p-mvm8ojp7b2ed5q/): 1박 · 그린피·2R · 골프장 外 숙박 · 379,000원 ~부터
 
-### [충청권](https://thegolftrend.co.kr/golf/chungcheong/) (1개)
-
-- [대호단양cc 【11월】](https://thegolftrend.co.kr/golf/chungcheong/p-mvm8ojp7hej706/): 1박 · 그린피·2R · 골프장 內 숙박 · 317,000원 ~부터
-
-### [호남권](https://thegolftrend.co.kr/golf/honam/) (4개)
+### [호남권](https://thegolftrend.co.kr/golf/honam/) (2개)
 
 - [파인힐스 골프 & 호텔 【12월】](https://thegolftrend.co.kr/golf/honam/p-mvm8ojp7qclcpt/): 1박 · 그린피·2R · 골프장 內 숙박 · 199,000원 ~부터
 - [아크로cc 【12월】](https://thegolftrend.co.kr/golf/honam/p-mvm8ojp7cnp6yd/): 1박 / 2박 · 그린피·2R / 3R · 골프텔 or 외부숙소 · 225,000원 ~부터
-- [파인힐스 골프 & 호텔 【11월】](https://thegolftrend.co.kr/golf/honam/p-mvm8ojp77lwa3p/): 1박 · 그린피·2R · 골프장 內 숙박 · 315,000원 ~부터
-- [아크로cc 【11월】](https://thegolftrend.co.kr/golf/honam/p-mvm8ojp71zfk81/): 1박 / 2박 · 그린피·2R / 3R · 골프텔 or 외부숙소 · 315,000원 ~부터
 
-### [영남권](https://thegolftrend.co.kr/golf/yeongnam/) (8개)
+### [영남권](https://thegolftrend.co.kr/golf/yeongnam/) (4개)
 
 - [동원로얄cc 골프 & 리조트 - 지정일특가 【12월】](https://thegolftrend.co.kr/golf/yeongnam/p-mwhf9hrvjohf8s/): 1박 · 그린피·2R · 골프장 內 숙박 · 235,000원 ~부터
 - [동원로얄cc 골프 & 리조트 【12월】](https://thegolftrend.co.kr/golf/yeongnam/p-mwiyg8um1iuhuw/): 1박 · 그린피·2R · 골프장 內 숙박 · 280,000원 ~부터
 - [한맥컨트리클럽 【12월】](https://thegolftrend.co.kr/golf/yeongnam/p-mvoz6my0qeshyx/): 1박 / 2박 / 3박 · 그린피·2R / 3R / 4R · 골프장 內 숙박 · 219,000원 ~부터
 - [스카이뷰cc 골프&리조트 【12월】](https://thegolftrend.co.kr/golf/yeongnam/p-mvm8ojp7swwyxr/): 1박 · 그린피·2R · 골프장 內 숙박 · 168,000원 ~부터
-- [한맥컨트리클럽 【11월】](https://thegolftrend.co.kr/golf/yeongnam/p-mvm8ojp7rj7wqd/): 1박 / 2박 / 3박 · 그린피·2R / 3R / 4R · 골프장 內 숙박 · 289,000원 ~부터
-- [스카이뷰cc 골프&리조트 【11월】](https://thegolftrend.co.kr/golf/yeongnam/p-mvm8ojp7ybmssk/): 1박 · 그린피·2R · 골프장 內 숙박 · 263,000원 ~부터
-- [이지스카이cc 시내숙박 패키지 【11월】](https://thegolftrend.co.kr/golf/yeongnam/p-mvm8ojp70a46o0/): 1박 · 그린피·2R · 골프장 外 숙박 · 199,000원 ~부터
-- [동원로얄cc 골프 & 리조트 【11월】](https://thegolftrend.co.kr/golf/yeongnam/p-mvm8ojp7ptw18f/): 1박 · 그린피·2R + 카트비(2회) · 골프장 內 숙박 · 315,000원 ~부터

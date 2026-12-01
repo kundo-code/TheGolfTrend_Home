@@ -2541,7 +2541,9 @@ table.rtf-table.rtf-tind3{margin-left:4.5em!important;width:calc(100% - 4.5em)!i
    확대해 보여준다. 팝업 카드 자신에는 popupIn 진입 애니메이션이 이미 transform을 사용 중이라
    같은 요소에 정적 scale을 더하면 애니메이션 종료 시점의 값에 덮어써지므로, 한 단계 바깥인
    .popup-stage(뷰포트를 덮는 배경 레이어)에 스케일을 적용한다 */
-@media(min-width:781px){ .popup-stage{ transform:scale(1.4); } }
+/* [수정] 데스크톱에서는 카드를 140%로 키워 보여 준다 — 예전에는 배경 레이어(.popup-stage) 전체를 scale(1.4)로 키워서 노트북처럼 화면이 낮으면 카드가 위·아래로 잘렸다.
+   이제 카드 자체를 zoom(레이아웃에 반영되는 확대)으로 키우고, 화면에 안 들어오면 fitPopupStage()가 한 화면에 들어오는 배율로 줄인다 */
+@media(min-width:781px){ .popup-stage .popup-card{ zoom:var(--popup-zoom,1.4); } }
 .popup-card{width:320px;background:linear-gradient(180deg,var(--pine),var(--pine-deep));border:1px solid var(--glass-border-soft);border-radius:22px;overflow:hidden;box-shadow:0 40px 90px rgba(0,0,0,.6),0 4px 20px rgba(0,0,0,.4);position:relative;animation:popupIn .4s cubic-bezier(.22,1,.36,1) both}
 .popup-card.closing{animation:popupOut .25s ease-in both}
 @keyframes popupIn{from{opacity:0;transform:translateY(30px) scale(.94)}to{opacity:1;transform:translateY(0) scale(1)}}
@@ -25260,16 +25262,30 @@ function showEntryPopups(){
     </div>`;
   }).join('');
   stage.classList.add('show');
+  fitPopupStage();
   tgtScrollLock('entryPopup', true);
   sessionStorage.setItem('popupShown','1');
   return true;
 }
+// 상품카드 팝업(데스크톱에서 140% 확대)이 화면(노트북 등)보다 커서 위·아래가 잘리는 것을 막는다 — 카드 전체(여러 장이면 묶음)가
+// 한 화면에 들어오는 가장 큰 배율(최대 1.4, 최소 0.5)을 찾아 --popup-zoom으로 지정한다
+function fitPopupStage(){
+  const stage = document.getElementById('popupStage'); if (!stage) return;
+  if (!stage.classList.contains('show') || window.innerWidth<=780 || !stage.querySelector('.popup-card')){ stage.style.removeProperty('--popup-zoom'); return; }
+  let z = 1.4;
+  for (; z>0.5; z=Math.round((z-0.05)*100)/100){
+    stage.style.setProperty('--popup-zoom', String(z));
+    if (stage.scrollHeight<=stage.clientHeight+1 && stage.scrollWidth<=stage.clientWidth+1) break;
+  }
+  stage.style.setProperty('--popup-zoom', String(Math.max(0.5, z)));
+}
+window.addEventListener('resize', ()=>{ try{ fitPopupStage(); }catch(e){} });
 function closeSinglePopup(btn){
   const card = btn.closest('.popup-card');
   card.classList.add('closing');
   setTimeout(()=>{
     card.remove();
-    if (!document.querySelectorAll('#popupStage .popup-card').length) closePopupStage();
+    if (!document.querySelectorAll('#popupStage .popup-card').length) closePopupStage(); else fitPopupStage();
   }, 250);
 }
 function closePopupStage(){

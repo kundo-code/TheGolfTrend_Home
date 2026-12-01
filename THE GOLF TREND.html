@@ -7450,8 +7450,8 @@ function _peTextKey(v){
 // 표식이 들어갈 수 있다. 금액이 하나도 없으면 표식만 있어도 "값 없음"이고, 있으면 표식 위치도 비교 키에 포함한다
 function _dpMarkKey(x){ return x.kind==='divider' ? (x.showLine ? '#L' : '#') : (x.kind==='group' ? '@'+(Number(x.indent)||0)+(x.box?'B'+(x.bg||'')+(x.shadow?'S':''):'')+String(x.title||'').trim() : null); }
 function _peDayKey(list){
-  const l=list||[]; if (!l.some(d=>d.day && d.price)) return '';
-  return l.map(d=>{ const m=_dpMarkKey(d); return m!==null ? m : ((d.day && d.price) ? d.day+':'+Number(d.price)+(Number(d.original)>0 ? '^'+Number(d.original) : '')+(d.currency && d.currency!=='KRW' ? '$'+d.currency : '')+(d.start||d.end ? '~'+(d.start||'')+'~'+(d.end||'') : '') : ''); }).filter(Boolean).join('|');
+  const l=list||[]; if (!l.some(d=>d.price)) return '';   // 출발 요일을 고르지 않아도 금액이 있으면 값으로 본다(요금표에 노출)
+  return l.map(d=>{ const m=_dpMarkKey(d); return m!==null ? m : ((d.price) ? d.day+':'+Number(d.price)+(Number(d.original)>0 ? '^'+Number(d.original) : '')+(d.currency && d.currency!=='KRW' ? '$'+d.currency : '')+(d.start||d.end ? '~'+(d.start||'')+'~'+(d.end||'') : '') : ''); }).filter(Boolean).join('|');
 }
 // 특정일 지정 — 날짜 목록(정렬) 자체가 비교 키
 // 값 형태: {dates:['YYYY-MM-DD',..], sep:'none'|'br'|'line'|'month'(요일 묶음 사이 줄 나눔/구분선/월별 줄 나눔), merge:'화수'(바로 다음 요일과 한 묶음으로 합칠 요일들),
@@ -7466,7 +7466,7 @@ function normDayDates(v){
   return {dates:(Array.isArray(o.dates)?o.dates:[]).filter(Boolean).slice().sort(), sep:(o.sep==='br'||o.sep==='line'||o.sep==='month')?o.sep:'none', merge:String(o.merge||''), groups:normDayDateGroups(o.groups)};
 }
 function _peDatesKey(v){
-  const o=normDayDates(v), gs=o.groups.filter(g=>g.dates.length && g.price);
+  const o=normDayDates(v), gs=o.groups.filter(g=>g.price);
   if (!o.dates.length && !gs.length) return '';
   return o.dates.join('|')+'#'+o.sep+'#'+o.merge + (gs.length ? '#G'+gs.map(g=>[g.title.trim(), g.dates.join(','), g.price, g.currency].join(':')).join(';') : '');
 }
@@ -7623,9 +7623,9 @@ function dpInPeriod(d, x){
 // 이런 날짜는 어느 요금 칸에도 붙지 않아 고객 화면에 나오지 않았다 → "출발 요일" 바로 아래에 따로 보여 준다
 function leftoverSpecificDates(dayPrices, dd){
   dd = normDayDates(dd);
-  const rows = (dayPrices||[]).filter(d=>d && !dpIsMarker(d) && d.day && d.price);
+  const rows = (dayPrices||[]).filter(d=>d && !dpIsMarker(d) && d.price);
   return dd.dates.map(dateYMD).filter(Boolean)
-    .filter(x=>{ const wd=new Date(x.y,x.m-1,x.d).getDay(); return !rows.some(r=>dayValHasWeekday(r.day, wd) && dpInPeriod(r, x)); })
+    .filter(x=>{ const wd=new Date(x.y,x.m-1,x.d).getDay(); return !rows.some(r=>(r.day ? dayValHasWeekday(r.day, wd) : !!(r.start||r.end)) && dpInPeriod(r, x)); })
     .sort((a,b)=>(a.y-b.y)||(a.m-b.m)||(a.d-b.d));
 }
 // 월을 항상 붙여 단독으로 읽히게(예: 1월 7일(목), 14일(목)) — 올해가 아닌 해는 연도도 함께
@@ -7640,7 +7640,7 @@ function specificDatesRowHTML(hit, cls){
 }
 function specificDatesHTML(dayVal, dd, item){
   dd = normDayDates(dd);
-  const hit = dd.dates.map(dateYMD).filter(x=>x && dayValHasWeekday(dayVal, new Date(x.y,x.m-1,x.d).getDay()) && dpInPeriod(item, x))
+  const hit = dd.dates.map(dateYMD).filter(x=>x && (dayVal ? dayValHasWeekday(dayVal, new Date(x.y,x.m-1,x.d).getDay()) : !!(item && (item.start||item.end))) && dpInPeriod(item, x))
     .sort((a,b)=>(a.y-b.y)||(a.m-b.m)||(a.d-b.d));
   if (!hit.length) return dd.dates.length ? '<div class="dt dt-empty"></div>' : ''; // 다른 칸에만 지정일이 있어도 두 칸 높이를 맞추도록 빈 칸 유지
   if (dd.sep==='none') return `<div class="dt">${datesJoinHTML(hit)}</div>`;
@@ -7656,24 +7656,30 @@ function specificDatesHTML(dayVal, dd, item){
 }
 // [추가] 특정일 그룹 요금 — 날짜 묶음마다 따로 지정한 요금. 요일별 요금 칸 아래에 "월 + 날짜들 | 요금" 한 줄씩(월별 줄 나눔)으로 노출
 function specificGroupsHTML(dd, cls){
-  const gs = normDayDates(dd).groups.filter(g=>g.dates.length && g.price);
+  const gs = normDayDates(dd).groups.filter(g=>g.price);   // 요금이 있으면 날짜를 아직 안 정했어도 노출(그룹명만 · 날짜 줄은 생략)
   if (!gs.length) return '';
   const one = x=>{ const wd = WEEKDAY_KO[new Date(x.y,x.m-1,x.d).getDay()]; return `<span class="dt sd-d ${wd==='토'?'sd-sat':(wd==='일'?'sd-sun':'sd-wk')}">${x.d}일(${wd})</span>`; };
   const rows = gs.map(g=>{
     const hit = g.dates.map(dateYMD).filter(Boolean).sort((a,b)=>(a.y-b.y)||(a.m-b.m)||(a.d-b.d)), byM = {}, order = [];
     hit.forEach(x=>{ const k=x.y*100+x.m; if (!byM[k]){ byM[k]=[]; order.push(k); } if (!byM[k].some(z=>z.d===x.d)) byM[k].push(x); });
     const lines = order.map(k=>`<div class="hs-line"><span class="hs-m">${byM[k][0].m}월</span><span class="hs-ds">${byM[k].map(one).join('')}</span></div>`).join('');
-    const title = g.title.trim() ? `<div class="sg-title">${escapeAttr(g.title.trim())}</div>` : '';
+    const title = (g.title.trim() || !lines) ? `<div class="sg-title">${escapeAttr(g.title.trim() || '특정일 요금')}</div>` : '';
     return `<div class="pd-holiday-price-row hol-same sg-row${cls?' '+cls:''}"><div class="hs-dates">${title}${lines}</div><div class="hs-price"><span class="v">${fmtPrice(g.price)}<span class="unit">${curUnit(g.currency)}</span></span></div></div>`;
   }).join('');
   return `<div class="pd-sg-wrap${cls?' '+cls:''}">${rows}</div>`;
+}
+// 요금 칸 제목 — 출발 요일을 골랐으면 "목 출발", 고르지 않았으면 적용 기간("01.07(목)~01.12(화) 출발"), 기간도 없으면 "요금"
+function dpCellLabelHTML(d){
+  if (d.day) return dpDayDisplayHTML(d.day);
+  const per = [d.start, d.end].filter(Boolean).map(fmtHolidayDate).join('~');
+  return per ? `${escapeAttr(per)} 출발` : '요금';
 }
 function dayPriceSectionsHTML(list, cls, dd){ return dayPriceCellsHTML(list, cls, dd) + specificGroupsHTML(dd, cls); }
 function dayPriceCellsHTML(list, cls, dd){
   return dpRenderSections(list, d=>{
     const dcls = d.day==='토' ? 'sat' : (d.day==='일' ? 'sun' : (d.day==='금' ? 'fri' : '')); // 구간(일~화 등)·여러 요일은 요일 글자만 각자 색
-    return `<div class="pd-day-price-cell ${dcls}"><div class="d${dpDayList(d.day).length>1?' multi':''}">${dpDayDisplayHTML(d.day)}</div><div class="v">${fmtPrice(d.price)}<span class="unit">${curUnit(d.currency)}</span></div>${priceDiscountPct(d.original, d.price) ? `<div class="was"><s>${fmtMoney(d.original, d.currency)}</s><em>${priceDiscountPct(d.original, d.price)}% ↓</em></div>` : ''}${specificDatesHTML(d.day, dd, d)}</div>`;
-  }, d=>d.day && d.price, cells=>`<div class="pd-day-price-table dp-n${cells.length>=3?'m':cells.length}${cls?' '+cls:''}">${cells.join('')}</div>`, false, cls);
+    return `<div class="pd-day-price-cell ${dcls}"><div class="d${dpDayList(d.day).length>1?' multi':''}">${dpCellLabelHTML(d)}</div><div class="v">${fmtPrice(d.price)}<span class="unit">${curUnit(d.currency)}</span></div>${priceDiscountPct(d.original, d.price) ? `<div class="was"><s>${fmtMoney(d.original, d.currency)}</s><em>${priceDiscountPct(d.original, d.price)}% ↓</em></div>` : ''}${specificDatesHTML(d.day, dd, d)}</div>`;
+  }, d=>d.price, cells=>`<div class="pd-day-price-table dp-n${cells.length>=3?'m':cells.length}${cls?' '+cls:''}">${cells.join('')}</div>`, false, cls);
 }
 // 공휴일 요금 한 칸의 금액 부분(외화 추가요금은 원화 환산 값, 할인 표시 포함)
 function holValueHTML(h){
@@ -22157,8 +22163,8 @@ function peInhPreview(f, v){
     case 'airfare': return AIRFARE_TXT[v]||'';
     case 'stayNights': return stayText(v);
     case 'airPattern': case 'departureAirport': case 'departureDay': return (v||[]).filter(Boolean).join(', ');
-    case 'dayPrices': return (v||[]).filter(d=>d.day && d.price).map(d=>`${dpDayList(d.day).join(' ㅣ ')}${d.start||d.end?` (${d.start||''}~${d.end||''})`:''} ${fmtMoney(d.price, d.currency)}`).join(' / ');
-    case 'dayDates': { const o=normDayDates(v); return o.dates.map(fmtHolidayDate).concat(o.groups.filter(g=>g.dates.length && g.price).map(g=>`[${g.title.trim()||'특정일 그룹'}] ${g.dates.map(fmtHolidayDate).join(', ')} ${fmtMoney(g.price, g.currency)}`)).join(', '); }
+    case 'dayPrices': return (v||[]).filter(d=>d.price).map(d=>`${dpDayList(d.day).join(' ㅣ ')||'요금'}${d.start||d.end?` (${d.start||''}~${d.end||''})`:''} ${fmtMoney(d.price, d.currency)}`).join(' / ');
+    case 'dayDates': { const o=normDayDates(v); return o.dates.map(fmtHolidayDate).concat(o.groups.filter(g=>g.price).map(g=>`[${g.title.trim()||'특정일 그룹'}] ${g.dates.map(fmtHolidayDate).join(', ')} ${fmtMoney(g.price, g.currency)}`)).join(', '); }
     case 'holidayPrices': return holResolve(v).filter(h=>h.date && h.price)
       .map(h=>`${(h.type==='range' && h.endDate) ? fmtHolidayDate(h.date)+'~'+fmtHolidayDate(h.endDate) : fmtHolidayDate(h.date)} ${holIsFx(h)?'+':''}${fmtMoney(h.price, h.currency)}`).join(' / ');
     case 'included': case 'notIncluded': case 'precautions': {
@@ -23149,7 +23155,7 @@ function dayDateGroupsEditorHTML(p, peIdx, dd){
     const byM = {}, order = [];
     g.dates.forEach(dt=>{ const x=dateYMD(dt); if (!x) return; const k=x.y*100+x.m; if (!byM[k]){ byM[k]=[]; order.push(k); } byM[k].push(dt); });
     const chips = order.length ? order.map(k=>`<div class="dd-grp">${byM[k].map(dt=>chip(gi, dt)).join('')}</div>`).join('') : '<span class="dd-empty">지정한 날짜가 없습니다</span>';
-    return `<div class="dd-sg-card${(g.dates.length && g.price)?' filled':''}">
+    return `<div class="dd-sg-card${g.price?' filled':''}">
       <div class="dd-sg-head"><span class="dd-sg-no">그룹 ${gi+1}</span><input type="text" class="dd-sg-title" value="${escapeAttr(g.title)}" placeholder="그룹명 (선택) 예: 설 연휴, 성수기" oninput="${call('title')}"><button type="button" class="apc-btn-sm apc-delete" onclick="removeDayDateGroup(${peIdx},${gi})">삭제</button></div>
       <div class="dd-chips">${chips}</div>
       <div class="dd-add"><input type="date" id="dd-g-in-${tag}-${gi}" onkeydown="if(event.key==='Enter'){event.preventDefault();addGroupDate(${peIdx},${gi});}"><button class="apc-btn-sm" type="button" onclick="addGroupDate(${peIdx},${gi})">+ 날짜 추가</button></div>

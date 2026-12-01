@@ -1225,10 +1225,11 @@ section.block{padding:100px 24px;position:relative}
 .pd-sg-wrap{border-top:1px dashed rgba(10,23,48,.22);margin-top:2px;container-type:inline-size}
 /* 좁은 화면(모바일) — 날짜·텍스트와 금액을 가능한 한 한 줄에, 공간이 모자랄 때만 금액을 아래 줄로 */
 @container (max-width:400px){
-  .pd-holiday-price-row.hol-same.sg-row{flex-wrap:wrap;gap:6px 12px;padding-left:0}
+  .pd-holiday-price-row.hol-same.sg-row{flex-wrap:wrap;gap:6px 10px;padding-left:10px;padding-right:10px}   /* 좌우 여백 — 구분선 안쪽으로 글자·금액이 붙지 않게 */
   .pd-holiday-price-row.hol-same.sg-row .hs-dates{flex:1 1 max-content;min-width:0}
   .pd-holiday-price-row.hol-same.sg-row .hs-price{flex:0 0 auto;margin-left:auto;border-left:0;padding:0}
-  .pd-holiday-price-row.hol-same.sg-row .hs-price .v{font-size:1.6rem}
+  .pd-holiday-price-row.hol-same.sg-row .hs-price .v{font-size:1.45rem}
+  .pd-holiday-price-row.hol-same.sg-row .hs-price .was{font-size:.68rem}
 }
 .pd-sg-wrap .sg-row + .sg-row{border-top:1px dashed rgba(10,23,48,.22)}
 .pd-dp-gap.dp-line + .pd-sg-wrap{border-top:0;margin-top:0}

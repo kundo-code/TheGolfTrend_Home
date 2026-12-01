@@ -1230,6 +1230,7 @@ section.block{padding:100px 24px;position:relative}
 .pd-holiday-price-row.hol-same.sg-row .dt{color:#000}
 .pd-holiday-price-row.hol-same.sg-row .dt.sd-sat{color:#1877F2}
 .pd-holiday-price-row.hol-same.sg-row .dt.sd-sun{color:#DC2626}
+.pd-holiday-price-row.hol-same.sg-row .sg-meta{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:.78rem;font-weight:700;color:rgba(10,23,48,.7)}
 .pd-holiday-price-row.hol-same.sg-row .sg-title{font-size:.78rem;font-weight:800;color:var(--gold-deep)}
 .pd-holiday-price-row.hol-same.sg-row .hs-price .v{color:#0a1730}
 @media(max-width:560px){.pd-holiday-price-row.hol-same .hs-line{gap:2px 8px}.pd-holiday-price-row.hol-same .hs-ds{gap:2px 8px}.pd-holiday-price-row.hol-same .hs-price .v{font-size:1.725rem}.pd-holiday-price-row.hol-same .hs-price .v .unit{font-size:.8rem}.pd-holiday-price-row.hol-same .hs-price{padding:0 10px}.pd-holiday-price-row.hol-same .dt{font-size:.78rem}}   /* 모바일에서도 '월' 배지와 날짜를 한 줄에(넘칠 때만 날짜가 아래 줄로) */
@@ -2706,6 +2707,7 @@ table.rtf-table.rtf-tind3{margin-left:4.5em!important;width:calc(100% - 4.5em)!i
 .dd-sg-no{font-size:.8rem;font-weight:800;color:var(--nm-blue-deep,#1d4ed8);white-space:nowrap}
 .dd-sg-head .dd-sg-title{flex:1 1 auto;min-width:0}
 .dd-sg-price{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.dp-ptype{min-width:0;width:auto;max-width:120px;font-size:.78rem;padding:3px 24px 3px 8px;margin:0 4px}
 .dd-chips .dd-line + .dd-line{border-top:1px dashed rgba(10,23,48,.25);padding-top:6px;margin-top:2px}
 .dd-fmt{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-bottom:8px}
 .dd-fmt-t{font-size:.78rem;font-weight:600;color:rgba(10,23,48,.6)}
@@ -7460,7 +7462,15 @@ function _peDayKey(list){
 //          groups:[{title, dates:['YYYY-MM-DD',..], price, currency}](특정일 그룹 요금 — 날짜 묶음마다 따로 지정한 요금)}
 function newDayDates(){ return {dates:[], sep:'none', merge:'', groups:[]}; }
 function normDayDateGroups(v){
-  return (Array.isArray(v)?v:[]).filter(g=>g && typeof g==='object').map(g=>({title:String(g.title||''), dates:(Array.isArray(g.dates)?g.dates:[]).filter(x=>x && dateYMD(x)).slice().sort(), price:Number(g.price)||0, currency:g.currency||'KRW'}));
+  return (Array.isArray(v)?v:[]).filter(g=>g && typeof g==='object').map(g=>{
+    const o = {title:String(g.title||''), dates:(Array.isArray(g.dates)?g.dates:[]).filter(x=>x && dateYMD(x)).slice().sort(), price:Number(g.price)||0, currency:g.currency||'KRW'};
+    // 출발 요일(여러 개) · 적용 기간(기간 지정 / 단일 지정) — 선택 사항
+    if (g.days) o.days = String(g.days);
+    if (g.start) o.start = String(g.start);
+    if (g.end) o.end = String(g.end);
+    if (g.ptype==='single') o.ptype = 'single';
+    return o;
+  });
 }
 function normDayDates(v){
   if (Array.isArray(v)) return {dates:v.filter(Boolean).slice().sort(), sep:'none', merge:'', groups:[]};
@@ -7470,7 +7480,7 @@ function normDayDates(v){
 function _peDatesKey(v){
   const o=normDayDates(v), gs=o.groups.filter(g=>g.price);
   if (!o.dates.length && !gs.length) return '';
-  return o.dates.join('|')+'#'+o.sep+'#'+o.merge + (gs.length ? '#G'+gs.map(g=>[g.title.trim(), g.dates.join(','), g.price, g.currency].join(':')).join(';') : '');
+  return o.dates.join('|')+'#'+o.sep+'#'+o.merge + (gs.length ? '#G'+gs.map(g=>[g.title.trim(), g.dates.join(','), g.price, g.currency, g.days||'', g.start||'', g.end||''].join(':')).join(';') : '');
 }
 function _peHolKey(list){
   const l=holResolve(list); if (!l.some(h=>h.date && h.price)) return '';
@@ -7665,15 +7675,21 @@ function specificGroupsHTML(dd, cls){
     const hit = g.dates.map(dateYMD).filter(Boolean).sort((a,b)=>(a.y-b.y)||(a.m-b.m)||(a.d-b.d)), byM = {}, order = [];
     hit.forEach(x=>{ const k=x.y*100+x.m; if (!byM[k]){ byM[k]=[]; order.push(k); } if (!byM[k].some(z=>z.d===x.d)) byM[k].push(x); });
     const lines = order.map(k=>`<div class="hs-line"><span class="hs-m">${byM[k][0].m}월</span><span class="hs-ds">${byM[k].map(one).join('')}</span></div>`).join('');
-    const title = (g.title.trim() || !lines) ? `<div class="sg-title">${escapeAttr(g.title.trim() || '특정일 요금')}</div>` : '';
-    return `<div class="pd-holiday-price-row hol-same sg-row${cls?' '+cls:''}"><div class="hs-dates">${title}${lines}</div><div class="hs-price"><span class="v">${fmtPrice(g.price)}<span class="unit">${curUnit(g.currency)}</span></span></div></div>`;
+    const per = dpPeriodText(g), meta = (g.days || per) ? `<div class="sg-meta">${g.days?`<span>📅 ${dpDayDisplayHTML(g.days)}</span>`:''}${per?`<span>🗓 ${escapeAttr(per)}</span>`:''}</div>` : '';
+    const title = (g.title.trim() || (!lines && !meta)) ? `<div class="sg-title">${escapeAttr(g.title.trim() || '특정일 요금')}</div>` : '';
+    return `<div class="pd-holiday-price-row hol-same sg-row${cls?' '+cls:''}"><div class="hs-dates">${title}${meta}${lines}</div><div class="hs-price"><span class="v">${fmtPrice(g.price)}<span class="unit">${curUnit(g.currency)}</span></span></div></div>`;
   }).join('');
   return `<div class="pd-sg-wrap${cls?' '+cls:''}">${rows}</div>`;
 }
 // 요금 칸 제목 — 출발 요일을 골랐으면 "목 출발", 고르지 않았으면 적용 기간("01.07(목)~01.12(화) 출발"), 기간도 없으면 "요금"
+// 적용 기간 글자 — 시작일~종료일(단일 지정이면 하루만)
+function dpPeriodText(d){
+  const a = d.start ? fmtHolidayDate(d.start) : '', b = d.end ? fmtHolidayDate(d.end) : '';
+  return (a && b && a===b) ? a : [a, b].filter(Boolean).join('~');
+}
 function dpCellLabelHTML(d){
   if (d.day) return dpDayDisplayHTML(d.day);
-  const per = [d.start, d.end].filter(Boolean).map(fmtHolidayDate).join('~');
+  const per = dpPeriodText(d);
   return per ? `${escapeAttr(per)} 출발` : '요금';
 }
 function dayPriceSectionsHTML(list, cls, dd){ return dayPriceCellsHTML(list, cls, dd) + specificGroupsHTML(dd, cls); }
@@ -23161,12 +23177,25 @@ function dayDateGroupsEditorHTML(p, peIdx, dd){
       <div class="dd-sg-head"><span class="dd-sg-no">그룹 ${gi+1}</span><input type="text" class="dd-sg-title" value="${escapeAttr(g.title)}" placeholder="그룹명 (선택) 예: 설 연휴, 성수기" oninput="${call('title')}"><button type="button" class="apc-btn-sm apc-delete" onclick="removeDayDateGroup(${peIdx},${gi})">삭제</button></div>
       <div class="dd-chips">${chips}</div>
       <div class="dd-add"><input type="date" id="dd-g-in-${tag}-${gi}" onkeydown="if(event.key==='Enter'){event.preventDefault();addGroupDate(${peIdx},${gi});}"><button class="apc-btn-sm" type="button" onclick="addGroupDate(${peIdx},${gi})">+ 날짜 추가</button></div>
+      <div class="dp-days"><span class="dp-days-lab">출발 요일 <em>(선택 · 여러 개 선택 가능)</em></span><div class="adv-chip-group">${DAY_OPTS.map(o=>`<button type="button" class="adv-chip ${dpDayList(g.days).includes(o[0])?'active':''}" onclick="toggleGroupDay(${peIdx},${gi},'${o[0]}')">${o[1]}</button>`).join('')}</div></div>
+      ${dpPeriodEditorHTML(g, 'grp', peIdx, gi, '선택 · 요금표에 요일·기간으로 함께 안내')}
       <div class="dd-sg-price"><span class="dd-fmt-t">이 날짜들의 요금</span><span class="dp-pw"><input type="number" min="0" value="${g.price||''}" placeholder="적용가" oninput="${call('price')}">${curSelHTML(call('currency'), g.currency, {compact:true})}</span></div>
     </div>`;
   }).join('');
   return `<label style="margin-top:16px">💰 특정일 그룹 요금 <span style="color:var(--gold);font-size:.7rem;letter-spacing:.05em">(날짜 묶음마다 따로 요금 지정 · 요금표에 "월 + 날짜들 | 요금"으로 노출)</span></label>
     <div class="dd-sg-list">${cards || '<span class="dd-empty">그룹이 없습니다 — 아래 버튼으로 추가하세요</span>'}</div>
     <div class="dd-add"><button class="apc-btn-sm" type="button" onclick="addDayDateGroup(${peIdx})">+ 특정일 그룹 추가</button></div>`;
+}
+function toggleGroupDay(peIdx, gi, val){
+  const p=getAdvProduct(); if (!p) return;
+  const g=dayDatesOf(p, peIdx).groups[gi]; if (!g) return;
+  let cur = dpDayList(g.days);
+  if (cur.includes(val)) cur = cur.filter(x=>x!==val);
+  else cur = (val==='매일출발') ? [val] : cur.filter(x=>x!=='매일출발').concat(val);
+  const order = DAY_OPTS.map(o=>o[0]);
+  const v = cur.sort((a,b)=>order.indexOf(a)-order.indexOf(b)).join(',');
+  if (v) g.days = v; else delete g.days;
+  saveAdvChange(); renderAdvBody();
 }
 function addDayDateGroup(peIdx){
   const p=getAdvProduct(); if (!p) return;
@@ -23234,8 +23263,32 @@ function dpDayChipsHTML(d, peIdx, di){
   const on = dpDayList(d.day);
   const upd = f => peIdx<0 ? `updateCommonDayPrice(${di},'${f}',this.value)` : `updateDayPrice(${peIdx},${di},'${f}',this.value)`;
   return `<div class="dp-days"><span class="dp-days-lab">출발 요일 <em>(여러 개 선택 가능${on.length?` · ${on.length}개`:''})</em></span><div class="adv-chip-group">${DAY_OPTS.map(o=>`<button type="button" class="adv-chip ${on.includes(o[0])?'active':''}" onclick="toggleDayPriceDay(${peIdx},${di},'${o[0]}')">${o[1]}</button>`).join('')}</div></div>
-    <div class="dp-period"><span class="dp-days-lab">적용 기간 <em>(선택 · 비우면 전체 기간 · 특정일 지정의 날짜가 이 기간에 속하면 이 요금 아래에 노출)</em></span>
-      <div class="dp-period-in"><input type="date" value="${escapeAttr(d.start||'')}" aria-label="기간 시작일" onchange="${upd('start')}"><span>~</span><input type="date" value="${escapeAttr(d.end||'')}" aria-label="기간 종료일" onchange="${upd('end')}"></div></div>`;
+    ${dpPeriodEditorHTML(d, 'day', peIdx, di, '선택 · 비우면 전체 기간 · 특정일 지정의 날짜가 이 기간에 속하면 이 요금 아래에 노출')}`;
+}
+// [추가] 적용 기간 입력 — "기간 지정"(시작일~종료일) 또는 "단일 지정"(하루). 단일은 시작일=종료일로 저장해 기존 기간 판정을 그대로 쓴다
+// kind: 'day'(출발 요일별 요금 행) · 'grp'(특정일 그룹 요금)
+function dpPeriodEditorHTML(d, kind, peIdx, i, hint){
+  const single = d.ptype==='single';
+  const a = `'${kind}',${peIdx},${i}`;
+  return `<div class="dp-period"><span class="dp-days-lab">적용 기간 <select class="dp-ptype" aria-label="적용 방식" onchange="setPeriodType(${a},this.value)"><option value="range" ${single?'':'selected'}>기간 지정</option><option value="single" ${single?'selected':''}>단일 지정</option></select> <em>(${hint})</em></span>
+      <div class="dp-period-in">${single
+        ? `<input type="date" value="${escapeAttr(d.start||'')}" aria-label="적용일" onchange="setPeriodDate(${a},'single',this.value)">`
+        : `<input type="date" value="${escapeAttr(d.start||'')}" aria-label="기간 시작일" onchange="setPeriodDate(${a},'start',this.value)"><span>~</span><input type="date" value="${escapeAttr(d.end||'')}" aria-label="기간 종료일" onchange="setPeriodDate(${a},'end',this.value)">`}</div></div>`;
+}
+function periodTarget(kind, peIdx, i){
+  const p=getAdvProduct(); if (!p) return null;
+  if (kind==='grp') return dayDatesOf(p, peIdx).groups[i] || null;
+  return (peIdx<0 ? p.commonDayPrices : p.priceEntries[peIdx].dayPrices)[i] || null;
+}
+function setPeriodType(kind, peIdx, i, v){
+  const d=periodTarget(kind, peIdx, i); if (!d) return;
+  if (v==='single'){ d.ptype='single'; d.end=d.start||''; } else { delete d.ptype; }
+  saveAdvChange(); renderAdvBody();
+}
+function setPeriodDate(kind, peIdx, i, f, v){
+  const d=periodTarget(kind, peIdx, i); if (!d) return;
+  if (f==='single'){ d.start=v; d.end=v; } else d[f]=v;
+  saveAdvChange();
 }
 // [추가] "가격 · 태그" 카드 표시 최저가의 출발 요일(복수 선택)·적용 기간 — +요일별 요금의 입력 방식과 같다(p.fromDay·fromStart·fromEnd)
 function fromDayChipsHTML(p){

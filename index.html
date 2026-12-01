@@ -1407,6 +1407,7 @@ section.block{padding:100px 24px;position:relative}
 .pd-dp-sub + .pd-day-price-table{border-top:0;margin-top:0}   /* 부제목 박스 바로 아래 점선 제거 */
 .pd-dp-gap.dp-line + .pd-day-price-table{border-top:0}   /* 구분선 바로 아래 선이 겹쳐 두 줄이 되지 않게 */
 .pd-dp-gap + .sg-row{border-top:0}
+.pd-sg-wrap > .sg-row:first-child{border-top:0;margin-top:0}   /* 그룹 묶음 위쪽 선(.pd-sg-wrap)과 첫 행 선이 겹쳐 두 줄이 되지 않게 */
 /* 단일 지정 구간 두 개를 좌우로 나란히 */
 .pd-dp-pairw{container-type:inline-size}
 .pd-dp-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;align-items:stretch}
@@ -7737,7 +7738,7 @@ function specificGroupsHTML(dd, cls){
     const hit = g.dates.map(dateYMD).filter(Boolean).sort((a,b)=>(a.y-b.y)||(a.m-b.m)||(a.d-b.d)), byM = {}, order = [];
     hit.forEach(x=>{ const k=x.y*100+x.m; if (!byM[k]){ byM[k]=[]; order.push(k); } if (!byM[k].some(z=>z.d===x.d)) byM[k].push(x); });
     const lines = order.map(k=>`<div class="hs-line"><span class="hs-m">${byM[k][0].m}월</span><span class="hs-ds">${byM[k].map(one).join('')}</span></div>`).join('');
-    const mon = dpMonthsHTML(g.months), per = dpPeriodText(g), meta = (g.days || per) ? `<div class="sg-meta">${g.days?`<span>📅 ${dpDayDisplayHTML(g.days)}</span>`:''}${per?`<span>🗓 ${escapeAttr(per)}</span>`:''}</div>` : '';
+    const mon = '', per = dpPeriodText(g)   /* 그룹의 월은 날짜를 추가하면 자동 표시(직접 월 선택은 없앰) */, meta = (g.days || per) ? `<div class="sg-meta">${g.days?`<span>📅 ${dpDayDisplayHTML(g.days)}</span>`:''}${per?`<span>🗓 ${escapeAttr(per)}</span>`:''}</div>` : '';
     const title = (g.title.trim() || (!lines && !meta && !mon)) ? `<div class="sg-title">${escapeAttr(g.title.trim() || '특정일 요금')}</div>` : '';
     out += pendGap + `<div class="pd-holiday-price-row hol-same sg-row${cls?' '+cls:''}"><div class="hs-dates">${title}${mon}${meta}${lines}</div><div class="hs-price"><span class="v">${fmtPrice(g.price)}<span class="unit">${curUnit(g.currency)}</span></span>${priceDiscountPct(g.original, g.price) ? `<div class="was"><s>${fmtMoney(g.original, g.currency)}</s><em>${priceDiscountPct(g.original, g.price)}% ↓</em></div>` : ''}</div></div>`;
     pendGap = '';
@@ -23270,7 +23271,6 @@ function dayDateGroupsEditorHTML(p, peIdx, dd){
       <div class="dd-sg-head">${mv(gi)}<span class="dd-sg-no">그룹 ${gno}</span><input type="text" class="dd-sg-title" value="${escapeAttr(g.title)}" placeholder="그룹명 (선택) 예: 설 연휴, 성수기" oninput="${call('title')}"><button type="button" class="apc-btn-sm apc-delete" onclick="removeDayDateGroup(${peIdx},${gi})">삭제</button></div>
       <div class="dd-chips">${chips}</div>
       <div class="dd-add"><input type="date" id="dd-g-in-${tag}-${gi}" onkeydown="if(event.key==='Enter'){event.preventDefault();addGroupDate(${peIdx},${gi});}"><button class="apc-btn-sm" type="button" onclick="addGroupDate(${peIdx},${gi})">+ 날짜 추가</button></div>
-      ${dpMonthChipsHTML(g.months, 'grp', peIdx, gi)}
       <div class="dp-days"><span class="dp-days-lab">출발 요일 <em>(선택 · 여러 개 선택 가능)</em></span><div class="adv-chip-group">${DAY_OPTS.map(o=>`<button type="button" class="adv-chip ${dpDayList(g.days).includes(o[0])?'active':''}" onclick="toggleGroupDay(${peIdx},${gi},'${o[0]}')">${o[1]}</button>`).join('')}</div></div>
       ${dpPeriodEditorHTML(g, 'grp', peIdx, gi, '선택 · 요금표에 요일·기간으로 함께 안내')}
       <div class="dd-sg-price"><span class="dd-fmt-t">이 날짜들의 요금</span><span class="dp-pw"><input type="number" min="0" class="dp-orig" value="${g.original||''}" placeholder="정가(선택)" title="정가(할인 전) — 비우면 할인 표시 없음" oninput="${call('original')}"><input type="number" min="0" value="${g.price||''}" placeholder="적용가" oninput="${call('price')}">${curSelHTML(call('currency'), g.currency, {compact:true})}</span></div>

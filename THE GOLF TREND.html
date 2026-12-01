@@ -1221,6 +1221,15 @@ section.block{padding:100px 24px;position:relative}
 .pd-holiday-price-row.hol-same .hs-price .v{min-width:0;text-align:right;font-family:'Bebas Neue','Noto Sans KR',sans-serif;font-size:2.05rem;line-height:1.1;font-weight:500;color:#DC2626;white-space:nowrap}
 .pd-holiday-price-row.hol-same .hs-price .v .unit{font-family:'Pretendard','Noto Sans KR',sans-serif;font-size:.93rem;color:#DC2626;font-weight:500;margin-left:2px}
 .pd-holiday-price-row.hol-same .hs-price .v .was{display:block;font-size:.8rem}
+/* [추가] 특정일 그룹 요금 — 공휴일 요금 한 줄과 같은 배치(날짜 | 요금), 색은 요일별 요금처럼 평일 검정·토 파랑·일 빨강 */
+.pd-sg-wrap{border-top:1px dashed rgba(10,23,48,.22);margin-top:2px}
+.pd-sg-wrap .sg-row + .sg-row{border-top:1px dashed rgba(10,23,48,.22)}
+.pd-holiday-price-row.hol-same.sg-row .hs-m{background:var(--gold-deep)}
+.pd-holiday-price-row.hol-same.sg-row .dt{color:#000}
+.pd-holiday-price-row.hol-same.sg-row .dt.sd-sat{color:#1877F2}
+.pd-holiday-price-row.hol-same.sg-row .dt.sd-sun{color:#DC2626}
+.pd-holiday-price-row.hol-same.sg-row .sg-title{font-size:.78rem;font-weight:800;color:var(--gold-deep)}
+.pd-holiday-price-row.hol-same.sg-row .hs-price .v{color:#0a1730}
 @media(max-width:560px){.pd-holiday-price-row.hol-same .hs-line{gap:2px 8px}.pd-holiday-price-row.hol-same .hs-ds{gap:2px 8px}.pd-holiday-price-row.hol-same .hs-price .v{font-size:1.725rem}.pd-holiday-price-row.hol-same .hs-price .v .unit{font-size:.8rem}.pd-holiday-price-row.hol-same .hs-price{padding:0 10px}.pd-holiday-price-row.hol-same .dt{font-size:.78rem}}   /* 모바일에서도 '월' 배지와 날짜를 한 줄에(넘칠 때만 날짜가 아래 줄로) */
 /* [수정] 공휴일 요금의 화폐 기호(원·¥·$ 등)를 요금표 요일별 금액의 "원"과 같은 색상(금색)·글자 크기로 통일 */
 .pd-holiday-price-row .pd-holiday-price-item .v .unit,.pd-holiday-price-row.hol-same .hs-price .v .unit{color:var(--gold-deep);font-size:calc(.775rem * 1.2)}
@@ -2689,6 +2698,12 @@ table.rtf-table.rtf-tind3{margin-left:4.5em!important;width:calc(100% - 4.5em)!i
 .dd-chip{display:inline-flex;align-items:center;gap:4px;padding:4px 6px 4px 10px;border-radius:999px;background:rgba(47,111,237,.1);color:var(--nm-blue-deep,#1d4ed8);font-size:.8rem;font-weight:600}
 .dd-chip button{border:0;background:transparent;color:inherit;cursor:pointer;font-size:.95rem;line-height:1;padding:0 4px}
 .dd-chips .dd-grp{display:flex;flex-wrap:wrap;gap:6px;width:100%}
+.dd-sg-list{display:flex;flex-direction:column;gap:8px;margin:6px 0 8px}
+.dd-sg-card{display:flex;flex-direction:column;gap:6px;padding:8px 10px;border:1px dashed rgba(10,23,48,.25);border-radius:14px;background:rgba(255,255,255,.55)}
+.dd-sg-head{display:flex;align-items:center;gap:8px}
+.dd-sg-no{font-size:.8rem;font-weight:800;color:var(--nm-blue-deep,#1d4ed8);white-space:nowrap}
+.dd-sg-head .dd-sg-title{flex:1 1 auto;min-width:0}
+.dd-sg-price{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .dd-chips .dd-line + .dd-line{border-top:1px dashed rgba(10,23,48,.25);padding-top:6px;margin-top:2px}
 .dd-fmt{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-bottom:8px}
 .dd-fmt-t{font-size:.78rem;font-weight:600;color:rgba(10,23,48,.6)}
@@ -7439,14 +7454,22 @@ function _peDayKey(list){
   return l.map(d=>{ const m=_dpMarkKey(d); return m!==null ? m : ((d.day && d.price) ? d.day+':'+Number(d.price)+(Number(d.original)>0 ? '^'+Number(d.original) : '')+(d.currency && d.currency!=='KRW' ? '$'+d.currency : '')+(d.start||d.end ? '~'+(d.start||'')+'~'+(d.end||'') : '') : ''); }).filter(Boolean).join('|');
 }
 // 특정일 지정 — 날짜 목록(정렬) 자체가 비교 키
-// 값 형태: {dates:['YYYY-MM-DD',..], sep:'none'|'br'|'line'(요일 묶음 사이 줄 나눔/구분선), merge:'화수'(바로 다음 요일과 한 묶음으로 합칠 요일들)}
-function newDayDates(){ return {dates:[], sep:'none', merge:''}; }
-function normDayDates(v){
-  if (Array.isArray(v)) return {dates:v.filter(Boolean).slice().sort(), sep:'none', merge:''};
-  const o = (v && typeof v==='object') ? v : {};
-  return {dates:(Array.isArray(o.dates)?o.dates:[]).filter(Boolean).slice().sort(), sep:(o.sep==='br'||o.sep==='line')?o.sep:'none', merge:String(o.merge||'')};
+// 값 형태: {dates:['YYYY-MM-DD',..], sep:'none'|'br'|'line'|'month'(요일 묶음 사이 줄 나눔/구분선/월별 줄 나눔), merge:'화수'(바로 다음 요일과 한 묶음으로 합칠 요일들),
+//          groups:[{title, dates:['YYYY-MM-DD',..], price, currency}](특정일 그룹 요금 — 날짜 묶음마다 따로 지정한 요금)}
+function newDayDates(){ return {dates:[], sep:'none', merge:'', groups:[]}; }
+function normDayDateGroups(v){
+  return (Array.isArray(v)?v:[]).filter(g=>g && typeof g==='object').map(g=>({title:String(g.title||''), dates:(Array.isArray(g.dates)?g.dates:[]).filter(x=>x && dateYMD(x)).slice().sort(), price:Number(g.price)||0, currency:g.currency||'KRW'}));
 }
-function _peDatesKey(v){ const o=normDayDates(v); return o.dates.length ? o.dates.join('|')+'#'+o.sep+'#'+o.merge : ''; }
+function normDayDates(v){
+  if (Array.isArray(v)) return {dates:v.filter(Boolean).slice().sort(), sep:'none', merge:'', groups:[]};
+  const o = (v && typeof v==='object') ? v : {};
+  return {dates:(Array.isArray(o.dates)?o.dates:[]).filter(Boolean).slice().sort(), sep:(o.sep==='br'||o.sep==='line'||o.sep==='month')?o.sep:'none', merge:String(o.merge||''), groups:normDayDateGroups(o.groups)};
+}
+function _peDatesKey(v){
+  const o=normDayDates(v), gs=o.groups.filter(g=>g.dates.length && g.price);
+  if (!o.dates.length && !gs.length) return '';
+  return o.dates.join('|')+'#'+o.sep+'#'+o.merge + (gs.length ? '#G'+gs.map(g=>[g.title.trim(), g.dates.join(','), g.price, g.currency].join(':')).join(';') : '');
+}
 function _peHolKey(list){
   const l=holResolve(list); if (!l.some(h=>h.date && h.price)) return '';
   return l.map(h=>{ const m=_dpMarkKey(h); return m!==null ? m : ((h.date && h.price) ? [h.type==='range'?'r':'s', h.date, h.type==='range'?(h.endDate||''):'', Number(h.price)].join(':')+(Number(h.original)>0 ? '^'+Number(h.original) : '')+(h.currency && h.currency!=='KRW' ? '$'+h.currency : '')+(h.show==='local'?'L':'') : ''); }).filter(Boolean).join('|');
@@ -7621,12 +7644,32 @@ function specificDatesHTML(dayVal, dd, item){
     .sort((a,b)=>(a.y-b.y)||(a.m-b.m)||(a.d-b.d));
   if (!hit.length) return dd.dates.length ? '<div class="dt dt-empty"></div>' : ''; // 다른 칸에만 지정일이 있어도 두 칸 높이를 맞추도록 빈 칸 유지
   if (dd.sep==='none') return `<div class="dt">${datesJoinHTML(hit)}</div>`;
+  if (dd.sep==='month'){   // 월별 줄 나눔 — 같은 달의 날짜를 한 줄에("1월 14(목), 21(목)")
+    const byM = {}, order = [];
+    hit.forEach(x=>{ const k=x.y*100+x.m; if (!byM[k]){ byM[k]=[]; order.push(k); } byM[k].push(x); });
+    return `<div class="dt dt-grp">${order.map(k=>`<div>${byM[k][0].m}월 ${datesJoinHTML(byM[k])}</div>`).join('')}</div>`;
+  }
   const gm = ddGroupOf(dd.merge), byG = {};
   hit.forEach(x=>{ const g=gm[WEEKDAY_KO[new Date(x.y,x.m-1,x.d).getDay()]]; (byG[g]=byG[g]||[]).push(x); });
   const rows = Object.keys(byG).map(Number).sort((a,b)=>a-b).map(g=>datesJoinHTML(byG[g]));
   return `<div class="dt dt-grp${dd.sep==='line'?' dt-line':''}">${rows.map(t=>`<div>${t}</div>`).join('')}</div>`;
 }
-function dayPriceSectionsHTML(list, cls, dd){
+// [추가] 특정일 그룹 요금 — 날짜 묶음마다 따로 지정한 요금. 요일별 요금 칸 아래에 "월 + 날짜들 | 요금" 한 줄씩(월별 줄 나눔)으로 노출
+function specificGroupsHTML(dd, cls){
+  const gs = normDayDates(dd).groups.filter(g=>g.dates.length && g.price);
+  if (!gs.length) return '';
+  const one = x=>{ const wd = WEEKDAY_KO[new Date(x.y,x.m-1,x.d).getDay()]; return `<span class="dt sd-d ${wd==='토'?'sd-sat':(wd==='일'?'sd-sun':'sd-wk')}">${x.d}일(${wd})</span>`; };
+  const rows = gs.map(g=>{
+    const hit = g.dates.map(dateYMD).filter(Boolean).sort((a,b)=>(a.y-b.y)||(a.m-b.m)||(a.d-b.d)), byM = {}, order = [];
+    hit.forEach(x=>{ const k=x.y*100+x.m; if (!byM[k]){ byM[k]=[]; order.push(k); } if (!byM[k].some(z=>z.d===x.d)) byM[k].push(x); });
+    const lines = order.map(k=>`<div class="hs-line"><span class="hs-m">${byM[k][0].m}월</span><span class="hs-ds">${byM[k].map(one).join('')}</span></div>`).join('');
+    const title = g.title.trim() ? `<div class="sg-title">${escapeAttr(g.title.trim())}</div>` : '';
+    return `<div class="pd-holiday-price-row hol-same sg-row${cls?' '+cls:''}"><div class="hs-dates">${title}${lines}</div><div class="hs-price"><span class="v">${fmtPrice(g.price)}<span class="unit">${curUnit(g.currency)}</span></span></div></div>`;
+  }).join('');
+  return `<div class="pd-sg-wrap${cls?' '+cls:''}">${rows}</div>`;
+}
+function dayPriceSectionsHTML(list, cls, dd){ return dayPriceCellsHTML(list, cls, dd) + specificGroupsHTML(dd, cls); }
+function dayPriceCellsHTML(list, cls, dd){
   return dpRenderSections(list, d=>{
     const dcls = d.day==='토' ? 'sat' : (d.day==='일' ? 'sun' : (d.day==='금' ? 'fri' : '')); // 구간(일~화 등)·여러 요일은 요일 글자만 각자 색
     return `<div class="pd-day-price-cell ${dcls}"><div class="d${dpDayList(d.day).length>1?' multi':''}">${dpDayDisplayHTML(d.day)}</div><div class="v">${fmtPrice(d.price)}<span class="unit">${curUnit(d.currency)}</span></div>${priceDiscountPct(d.original, d.price) ? `<div class="was"><s>${fmtMoney(d.original, d.currency)}</s><em>${priceDiscountPct(d.original, d.price)}% ↓</em></div>` : ''}${specificDatesHTML(d.day, dd, d)}</div>`;
@@ -22115,7 +22158,7 @@ function peInhPreview(f, v){
     case 'stayNights': return stayText(v);
     case 'airPattern': case 'departureAirport': case 'departureDay': return (v||[]).filter(Boolean).join(', ');
     case 'dayPrices': return (v||[]).filter(d=>d.day && d.price).map(d=>`${dpDayList(d.day).join(' ㅣ ')}${d.start||d.end?` (${d.start||''}~${d.end||''})`:''} ${fmtMoney(d.price, d.currency)}`).join(' / ');
-    case 'dayDates': return normDayDates(v).dates.map(fmtHolidayDate).join(', ');
+    case 'dayDates': { const o=normDayDates(v); return o.dates.map(fmtHolidayDate).concat(o.groups.filter(g=>g.dates.length && g.price).map(g=>`[${g.title.trim()||'특정일 그룹'}] ${g.dates.map(fmtHolidayDate).join(', ')} ${fmtMoney(g.price, g.currency)}`)).join(', '); }
     case 'holidayPrices': return holResolve(v).filter(h=>h.date && h.price)
       .map(h=>`${(h.type==='range' && h.endDate) ? fmtHolidayDate(h.date)+'~'+fmtHolidayDate(h.endDate) : fmtHolidayDate(h.date)} ${holIsFx(h)?'+':''}${fmtMoney(h.price, h.currency)}`).join(' / ');
     case 'included': case 'notIncluded': case 'precautions': {
@@ -23071,9 +23114,9 @@ function dayDatesEditorHTML(p, peIdx){
   let chips;
   if (!list.length) chips = '<span class="dd-empty">지정한 날짜가 없습니다</span>';
   else if (dd.sep==='none') chips = list.map(chip).join('');
-  else { // 요일 묶음별로 한 줄씩 — 구분선을 고르면 묶음 사이에 선을 긋는다
+  else { // 요일 묶음별(월별 줄 나눔이면 월별)로 한 줄씩 — 구분선을 고르면 묶음 사이에 선을 긋는다
     const gm = ddGroupOf(dd.merge), byG = {};
-    list.forEach(dt=>{ const x=dateYMD(dt); if (!x) return; const g=gm[WEEKDAY_KO[new Date(x.y,x.m-1,x.d).getDay()]]; (byG[g]=byG[g]||[]).push(dt); });
+    list.forEach(dt=>{ const x=dateYMD(dt); if (!x) return; const g = dd.sep==='month' ? x.y*100+x.m : gm[WEEKDAY_KO[new Date(x.y,x.m-1,x.d).getDay()]]; (byG[g]=byG[g]||[]).push(dt); });
     chips = Object.keys(byG).map(Number).sort((a,b)=>a-b).map(g=>`<div class="dd-grp${dd.sep==='line'?' dd-line':''}">${byG[g].map(chip).join('')}</div>`).join('');
   }
   const has = {}; list.forEach(dt=>{ const x=dateYMD(dt); if (x) has[WEEKDAY_KO[new Date(x.y,x.m-1,x.d).getDay()]]=1; });
@@ -23091,9 +23134,64 @@ function dayDatesEditorHTML(p, peIdx){
         <option value="none" ${dd.sep==='none'?'selected':''}>구분 없음 (한 줄로)</option>
         <option value="br" ${dd.sep==='br'?'selected':''}>요일별 줄 나눔</option>
         <option value="line" ${dd.sep==='line'?'selected':''}>요일별 구분선</option>
+        <option value="month" ${dd.sep==='month'?'selected':''}>월별 줄 나눔</option>
       </select>
-      ${dd.sep!=='none' ? `<div class="dd-strip" title="요일 사이의 ｜를 눌러 ＋로 바꾸면 그 두 요일의 날짜를 한 묶음으로 보여줍니다 (예: 화＋수＋목)">${strip}</div>` : ''}
+      ${(dd.sep==='br' || dd.sep==='line') ? `<div class="dd-strip" title="요일 사이의 ｜를 눌러 ＋로 바꾸면 그 두 요일의 날짜를 한 묶음으로 보여줍니다 (예: 화＋수＋목)">${strip}</div>` : ''}
+    </div>
+    ${dayDateGroupsEditorHTML(p, peIdx, dd)}`;
+}
+// [추가] 특정일 그룹 요금 — 날짜 묶음(예: 1월 14·21·28일)마다 따로 요금을 지정. 위 "특정일 지정"(요일별 요금 아래 날짜 안내)과 별개이며, 요금표에 "월 + 날짜들 | 요금"으로 노출
+function dayDateGroupsEditorHTML(p, peIdx, dd){
+  const tag = peIdx<0 ? 'c' : peIdx;
+  const chip = (gi, dt)=>`<span class="dd-chip">${escapeAttr(fmtHolidayDate(dt))}<button type="button" title="삭제" onclick="removeGroupDate(${peIdx},${gi},'${dt}')">×</button></span>`;
+  const cards = dd.groups.map((g,gi)=>{
+    const call = f=>`updateDayDateGroup(${peIdx},${gi},'${f}',this.value)`;
+    const byM = {}, order = [];
+    g.dates.forEach(dt=>{ const x=dateYMD(dt); if (!x) return; const k=x.y*100+x.m; if (!byM[k]){ byM[k]=[]; order.push(k); } byM[k].push(dt); });
+    const chips = order.length ? order.map(k=>`<div class="dd-grp">${byM[k].map(dt=>chip(gi, dt)).join('')}</div>`).join('') : '<span class="dd-empty">지정한 날짜가 없습니다</span>';
+    return `<div class="dd-sg-card${(g.dates.length && g.price)?' filled':''}">
+      <div class="dd-sg-head"><span class="dd-sg-no">그룹 ${gi+1}</span><input type="text" class="dd-sg-title" value="${escapeAttr(g.title)}" placeholder="그룹명 (선택) 예: 설 연휴, 성수기" oninput="${call('title')}"><button type="button" class="apc-btn-sm apc-delete" onclick="removeDayDateGroup(${peIdx},${gi})">삭제</button></div>
+      <div class="dd-chips">${chips}</div>
+      <div class="dd-add"><input type="date" id="dd-g-in-${tag}-${gi}" onkeydown="if(event.key==='Enter'){event.preventDefault();addGroupDate(${peIdx},${gi});}"><button class="apc-btn-sm" type="button" onclick="addGroupDate(${peIdx},${gi})">+ 날짜 추가</button></div>
+      <div class="dd-sg-price"><span class="dd-fmt-t">이 날짜들의 요금</span><span class="dp-pw"><input type="number" min="0" value="${g.price||''}" placeholder="적용가" oninput="${call('price')}">${curSelHTML(call('currency'), g.currency, {compact:true})}</span></div>
     </div>`;
+  }).join('');
+  return `<label style="margin-top:16px">💰 특정일 그룹 요금 <span style="color:var(--gold);font-size:.7rem;letter-spacing:.05em">(날짜 묶음마다 따로 요금 지정 · 요금표에 "월 + 날짜들 | 요금"으로 노출)</span></label>
+    <div class="dd-sg-list">${cards || '<span class="dd-empty">그룹이 없습니다 — 아래 버튼으로 추가하세요</span>'}</div>
+    <div class="dd-add"><button class="apc-btn-sm" type="button" onclick="addDayDateGroup(${peIdx})">+ 특정일 그룹 추가</button></div>`;
+}
+function addDayDateGroup(peIdx){
+  const p=getAdvProduct(); if (!p) return;
+  dayDatesOf(p, peIdx).groups.push({title:'', dates:[], price:0, currency:'KRW'});
+  saveAdvChange(); renderAdvBody();
+}
+function removeDayDateGroup(peIdx, gi){
+  const p=getAdvProduct(); if (!p) return;
+  const g=dayDatesOf(p, peIdx).groups; if (!g[gi]) return;
+  if ((g[gi].dates.length || g[gi].price) && !confirm('이 특정일 그룹(날짜·요금)을 삭제할까요?')) return;
+  g.splice(gi,1);
+  saveAdvChange(); renderAdvBody();
+}
+function updateDayDateGroup(peIdx, gi, f, v){
+  const p=getAdvProduct(); if (!p) return;
+  const g=dayDatesOf(p, peIdx).groups[gi]; if (!g) return;
+  if (f==='price') g.price = Number(v)||0; else if (f==='currency') g.currency = curOf(v); else g[f] = String(v);
+  saveAdvChange();   // 입력 중인 칸 유지를 위해 다시 그리지 않는다
+}
+function addGroupDate(peIdx, gi){
+  const p=getAdvProduct(); if (!p) return;
+  const inp=document.getElementById('dd-g-in-'+(peIdx<0?'c':peIdx)+'-'+gi); const v=inp && inp.value;
+  if (!v || !dateYMD(v)) return;
+  const g=dayDatesOf(p, peIdx).groups[gi]; if (!g) return;
+  if (g.dates.indexOf(v)<0) g.dates.push(v);
+  g.dates.sort();
+  saveAdvChange(); renderAdvBody();
+}
+function removeGroupDate(peIdx, gi, dt){
+  const p=getAdvProduct(); if (!p) return;
+  const g=dayDatesOf(p, peIdx).groups[gi]; if (!g) return;
+  const i=g.dates.indexOf(dt); if (i>=0) g.dates.splice(i,1);
+  saveAdvChange(); renderAdvBody();
 }
 function addDayDate(peIdx){
   const p=getAdvProduct(); if (!p) return;
@@ -23112,7 +23210,7 @@ function removeDayDate(peIdx, dt){
 }
 function setDayDatesSep(peIdx, v){
   const p=getAdvProduct(); if (!p) return;
-  dayDatesOf(p, peIdx).sep = (v==='br'||v==='line') ? v : 'none';
+  dayDatesOf(p, peIdx).sep = (v==='br'||v==='line'||v==='month') ? v : 'none';
   saveAdvChange(); renderAdvBody();
 }
 // 요일 w를 바로 다음 요일과 한 묶음으로 합치거나(＋) 다시 나눈다(｜)

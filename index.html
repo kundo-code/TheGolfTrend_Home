@@ -1222,7 +1222,14 @@ section.block{padding:100px 24px;position:relative}
 .pd-holiday-price-row.hol-same .hs-price .v .unit{font-family:'Pretendard','Noto Sans KR',sans-serif;font-size:.93rem;color:#DC2626;font-weight:500;margin-left:2px}
 .pd-holiday-price-row.hol-same .hs-price .v .was{display:block;font-size:.8rem}
 /* [추가] 특정일 그룹 요금 — 공휴일 요금 한 줄과 같은 배치(날짜 | 요금), 색은 요일별 요금처럼 평일 검정·토 파랑·일 빨강 */
-.pd-sg-wrap{border-top:1px dashed rgba(10,23,48,.22);margin-top:2px}
+.pd-sg-wrap{border-top:1px dashed rgba(10,23,48,.22);margin-top:2px;container-type:inline-size}
+/* 좁은 화면(모바일) — 날짜·텍스트와 금액을 가능한 한 한 줄에, 공간이 모자랄 때만 금액을 아래 줄로 */
+@container (max-width:400px){
+  .pd-holiday-price-row.hol-same.sg-row{flex-wrap:wrap;gap:6px 12px;padding-left:0}
+  .pd-holiday-price-row.hol-same.sg-row .hs-dates{flex:1 1 max-content;min-width:0}
+  .pd-holiday-price-row.hol-same.sg-row .hs-price{flex:0 0 auto;margin-left:auto;border-left:0;padding:0}
+  .pd-holiday-price-row.hol-same.sg-row .hs-price .v{font-size:1.6rem}
+}
 .pd-sg-wrap .sg-row + .sg-row{border-top:1px dashed rgba(10,23,48,.22)}
 .pd-dp-gap.dp-line + .pd-sg-wrap{border-top:0;margin-top:0}
 .pd-dp-gap.dp-line + .pd-sg-wrap .sg-row:first-child{border-top:0}   /* 바로 위 구분선(선 노출)이 있으면 겹쳐 두 줄이 되지 않게 그 선만 쓴다 */
@@ -1401,8 +1408,18 @@ section.block{padding:100px 24px;position:relative}
 .pd-dp-gap.dp-line + .pd-day-price-table{border-top:0}   /* 구분선 바로 아래 선이 겹쳐 두 줄이 되지 않게 */
 .pd-dp-gap + .sg-row{border-top:0}
 /* 단일 지정 구간 두 개를 좌우로 나란히 */
-.pd-dp-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px;align-items:start}
-.pd-dp-pcol{min-width:0}
+.pd-dp-pairw{container-type:inline-size}
+.pd-dp-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;align-items:stretch}
+.pd-dp-pcol{min-width:0;padding:0 16px}
+.pd-dp-pcol:first-child{padding-left:0}
+.pd-dp-pcol:last-child{padding-right:0}
+.pd-dp-pcol + .pd-dp-pcol{border-left:1px dashed rgba(10,23,48,.22)}   /* 두 구간 사이 세로 구분선 */
+/* 좁은 화면(모바일) — 단일 지정 두 구간을 위·아래로, 구분선은 가로선으로 */
+@container (max-width:400px){
+  .pd-dp-pair{grid-template-columns:minmax(0,1fr)}
+  .pd-dp-pcol,.pd-dp-pcol:first-child,.pd-dp-pcol:last-child{padding-left:0;padding-right:0}
+  .pd-dp-pcol + .pd-dp-pcol{border-left:0;border-top:1px dashed rgba(10,23,48,.22);margin-top:10px;padding-top:10px}
+}
 .pd-dp-pcol .pd-day-price-table{border-top:0;margin-top:0}
 .dp-sd{align-items:center;gap:6px}
 .dp-sd b{font-size:1rem;font-weight:800;color:#0a1730}
@@ -7617,7 +7634,7 @@ function dpRenderSections(list, cellFn, valid, wrapFn, lead, xcls, pairFn){
     let nk = -1;
     if (it.pair) for (let j=k+1; j<info.length; j++){ if (info[j].show){ nk = info[j].pair ? j : -1; break; } }
     if (nk>=0){   // 단일 지정 구간 두 개를 양쪽으로 나눠 출력(둘 사이 구분선은 쓰지 않는다)
-      out += `<div class="pd-dp-pair${X}"><div class="pd-dp-pcol">${renderEls(it.els)}</div><div class="pd-dp-pcol">${renderEls(info[nk].els)}</div></div>`;
+      out += `<div class="pd-dp-pairw${X}"><div class="pd-dp-pair"><div class="pd-dp-pcol">${renderEls(it.els)}</div><div class="pd-dp-pcol">${renderEls(info[nk].els)}</div></div></div>`;
       k = nk;
     } else out += renderEls(it.els);
   }

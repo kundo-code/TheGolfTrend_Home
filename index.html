@@ -1225,10 +1225,11 @@ section.block{padding:100px 24px;position:relative}
 .pd-sg-wrap{border-top:1px dashed rgba(10,23,48,.22);margin-top:2px;container-type:inline-size}
 /* 좁은 화면(모바일) — 날짜·텍스트와 금액을 가능한 한 한 줄에, 공간이 모자랄 때만 금액을 아래 줄로 */
 @container (max-width:400px){
-  .pd-holiday-price-row.hol-same.sg-row{flex-wrap:wrap;gap:6px 12px;padding-left:0}
+  .pd-holiday-price-row.hol-same.sg-row{flex-wrap:wrap;gap:6px 10px;padding-left:10px;padding-right:10px}   /* 좌우 여백 — 구분선 안쪽으로 글자·금액이 붙지 않게 */
   .pd-holiday-price-row.hol-same.sg-row .hs-dates{flex:1 1 max-content;min-width:0}
   .pd-holiday-price-row.hol-same.sg-row .hs-price{flex:0 0 auto;margin-left:auto;border-left:0;padding:0}
-  .pd-holiday-price-row.hol-same.sg-row .hs-price .v{font-size:1.6rem}
+  .pd-holiday-price-row.hol-same.sg-row .hs-price .v{font-size:1.45rem}
+  .pd-holiday-price-row.hol-same.sg-row .hs-price .was{font-size:.68rem}
 }
 .pd-sg-wrap .sg-row + .sg-row{border-top:1px dashed rgba(10,23,48,.22)}
 .pd-dp-gap.dp-line + .pd-sg-wrap{border-top:0;margin-top:0}
@@ -1624,6 +1625,15 @@ html.pa-open,html.pa-open body{overflow:hidden}
 .pc-opt.pc-opt-map.google{background:#4285F4}
 .pc-opt.pc-opt-map.naver{background:#03C75A}
 .pc-opt.pc-opt-map.other{background:var(--pine-deep)}
+.pc-opt.pc-opt-guide{background:linear-gradient(135deg,#E9C77E,#C99A45);color:#2a1d05}
+.pc-opt.pc-opt-guide .pc-opt-emoji{background:rgba(42,29,5,.12)}
+/* [추가] 주변 정보 가이드(등록한 HTML 파일) 전체 화면 보기 */
+#locGuideView{position:fixed;inset:0;z-index:100001;display:flex;flex-direction:column;background:#fff}
+#locGuideView .lg-head{flex:0 0 auto;display:flex;align-items:center;gap:10px;padding:10px 14px;background:#0a1730;color:#fff;font-weight:800;font-size:.95rem}
+#locGuideView .lg-head span{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#locGuideView .lg-x{flex:0 0 auto;border:0;border-radius:999px;background:#E9C77E;color:#2a1d05;font:inherit;font-weight:800;padding:6px 14px;cursor:pointer}
+#locGuideView iframe{flex:1 1 auto;width:100%;border:0;background:#fff;min-height:0}
+#locGuideView .lg-msg{flex:1 1 auto;display:flex;align-items:center;justify-content:center;color:rgba(10,23,48,.6);font-weight:700;padding:20px;text-align:center}
 /* [추가] 관리자 — 위치 정보 노출 링크 편집 */
 .loc-editor{margin-top:14px;padding-top:10px;border-top:1px dashed rgba(10,23,48,.12)}
 .loc-group{margin:10px 0;padding:10px;border:1px solid rgba(10,23,48,.1);border-radius:10px;background:rgba(10,23,48,.02)}
@@ -2540,7 +2550,9 @@ table.rtf-table.rtf-tind3{margin-left:4.5em!important;width:calc(100% - 4.5em)!i
    확대해 보여준다. 팝업 카드 자신에는 popupIn 진입 애니메이션이 이미 transform을 사용 중이라
    같은 요소에 정적 scale을 더하면 애니메이션 종료 시점의 값에 덮어써지므로, 한 단계 바깥인
    .popup-stage(뷰포트를 덮는 배경 레이어)에 스케일을 적용한다 */
-@media(min-width:781px){ .popup-stage{ transform:scale(1.4); } }
+/* [수정] 데스크톱에서는 카드를 140%로 키워 보여 준다 — 예전에는 배경 레이어(.popup-stage) 전체를 scale(1.4)로 키워서 노트북처럼 화면이 낮으면 카드가 위·아래로 잘렸다.
+   이제 카드 자체를 zoom(레이아웃에 반영되는 확대)으로 키우고, 화면에 안 들어오면 fitPopupStage()가 한 화면에 들어오는 배율로 줄인다 */
+@media(min-width:781px){ .popup-stage .popup-card{ zoom:var(--popup-zoom,1.4); } }
 .popup-card{width:320px;background:linear-gradient(180deg,var(--pine),var(--pine-deep));border:1px solid var(--glass-border-soft);border-radius:22px;overflow:hidden;box-shadow:0 40px 90px rgba(0,0,0,.6),0 4px 20px rgba(0,0,0,.4);position:relative;animation:popupIn .4s cubic-bezier(.22,1,.36,1) both}
 .popup-card.closing{animation:popupOut .25s ease-in both}
 @keyframes popupIn{from{opacity:0;transform:translateY(30px) scale(.94)}to{opacity:1;transform:translateY(0) scale(1)}}
@@ -7212,6 +7224,7 @@ function ensureExtended(p){
   // [추가] 상세 "문의하기 > 📍 위치보기" 링크 — 숙박 위치·골프장 위치(각각 여러 개, 국내는 카카오맵·해외는 구글맵)
   if (!p.locLinks || typeof p.locLinks!=='object') p.locLinks={stay:[],golf:[],food:[],sight:[]};
   ['stay','golf','food','sight'].forEach(k=>{ if (!Array.isArray(p.locLinks[k])) p.locLinks[k]=[]; });
+  if (p.locGuide && (typeof p.locGuide!=='object' || !p.locGuide.url)) delete p.locGuide;   // 주변 정보 가이드(HTML 파일) — {url, name, size, at}
   if (p.pkgPoster===undefined) p.pkgPoster=null; // [Phase 3 상품등록 개선]
   if (p.editorsPick===undefined) p.editorsPick=false; // [Phase 3 상품등록 개선]
   if (p.editorsPickPopup===undefined) p.editorsPickPopup=false; // [수정] EDITOR'S PICK 상품을 홈 진입 팝업으로도 노출할지 여부
@@ -15417,9 +15430,17 @@ function locMapBrand(url){
   if (/(^|\.)(naver\.com|naver\.me)(\/|$|:)/i.test(url.replace(/^https?:\/\//i,''))) return 'naver';
   return 'other';
 }
+// [추가] 주변 정보 가이드(HTML 파일) — 등록돼 있으면 미식·관광/쇼핑 링크 대신 이것을 보여 준다(예전 링크는 지우지 않고 보관만 함)
+function pdLocGuide(p){
+  const g = p && p.locGuide; if (!g || typeof g!=='object') return null;
+  const url = locSafeUrl(g.url); return url ? {url, name:String(g.name||'').trim(), size:Number(g.size)||0, at:g.at||''} : null;
+}
+function pdLocCount(p){ return pdLocLinks(p).length + (pdLocGuide(p)?1:0); }
 function pdLocLinks(p){
   const out = [];
+  const hasGuide = !!pdLocGuide(p);
   LOC_KINDS.forEach(([kind,title])=>{
+    if (hasGuide && (kind==='food' || kind==='sight')) return;
     ((p && p.locLinks && p.locLinks[kind]) || []).forEach(it=>{
       const url = locSafeUrl(it && it.url); if (!url) return;
       out.push({kind, title, label:String((it&&it.label)||'').trim(), url, brand:locMapBrand(url)});
@@ -15427,12 +15448,51 @@ function pdLocLinks(p){
   });
   return out;
 }
+// 주변 정보 가이드 보기 — 등록한 HTML 파일을 내려받아 전체 화면 창(iframe)에 보여 준다.
+// 스크립트는 실행하지 않고(sandbox) 링크는 새 창으로 열며, 관리자용 도구 막대(PNG·HTML 저장, 사진 넣기 등 .nocap)는 숨긴다
+const _locGuideCache = {};
+async function openLocGuide(gArg){
+  let g = gArg;
+  if (!g){
+    if (!currentPd) return;
+    g = pdLocGuide(getProducts(currentPd.catId)[currentPd.idx]);
+  }
+  if (!g) return;
+  closeLocGuide();
+  const el = document.createElement('div');
+  el.id = 'locGuideView'; el.setAttribute('role','dialog'); el.setAttribute('aria-modal','true');
+  el.innerHTML = `<div class="lg-head"><span>📖 주변 정보 가이드</span><button type="button" class="lg-x" onclick="closeLocGuide()">닫기 ✕</button></div><div class="lg-msg">가이드를 불러오는 중…</div>`;
+  document.body.appendChild(el);
+  tgtScrollLock('locGuide', true);
+  try{
+    let html = _locGuideCache[g.url];
+    if (!html){
+      const res = await fetch(g.url); if (!res.ok) throw new Error('HTTP '+res.status);
+      html = await res.text(); _locGuideCache[g.url] = html;
+    }
+    if (!document.getElementById('locGuideView')) return;   // 불러오는 동안 닫음
+    const doc = html.replace(/<script\b[\s\S]*?<\/script>/gi, '').replace(/<head([^>]*)>/i, '<head$1><base target="_blank"><style>.nocap,#bar{display:none!important}</style>');
+    const fr = document.createElement('iframe');
+    fr.setAttribute('sandbox', 'allow-popups allow-popups-to-escape-sandbox');
+    fr.setAttribute('title', '주변 정보 가이드');
+    fr.srcdoc = doc;
+    const msg = el.querySelector('.lg-msg'); if (msg) msg.replaceWith(fr);
+  }catch(e){
+    const msg = el.querySelector('.lg-msg'); if (msg) msg.textContent = '가이드를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.';
+  }
+}
+function closeLocGuide(){
+  const el = document.getElementById('locGuideView'); if (!el) return;
+  el.remove(); tgtScrollLock('locGuide', false);
+}
+document.addEventListener('keydown', e=>{ if (e.key==='Escape' && document.getElementById('locGuideView')) closeLocGuide(); });
 function openLocChooser(){
   if (!currentPd) return;
   const p = getProducts(currentPd.catId)[currentPd.idx]; if (!p) return;
-  const items = pdLocLinks(p); if (!items.length) return;
-  // 링크가 하나뿐이면 선택창 없이 바로 이동
-  if (items.length===1){ window.open(items[0].url, '_blank', 'noopener'); return; }
+  const items = pdLocLinks(p), guide = pdLocGuide(p); if (!items.length && !guide) return;
+  // 링크가 하나뿐이면 선택창 없이 바로 이동(가이드만 있으면 가이드를 바로 연다)
+  if (items.length===1 && !guide){ window.open(items[0].url, '_blank', 'noopener'); return; }
+  if (!items.length && guide){ openLocGuide(); return; }
   closePostChooser();
   const brandName = {kakao:'카카오맵', google:'구글맵', naver:'네이버', other:'지도'};
   const groups = LOC_KINDS.map(([kind,title])=>{
@@ -15440,7 +15500,9 @@ function openLocChooser(){
     return `<div class="pc-loc-group">${title}</div>` + list.map(x=>`<a class="pc-opt pc-opt-map ${x.brand}" href="${escapeAttr(x.url)}" target="_blank" rel="noopener" onclick="closePostChooser()">
       <span class="pc-opt-ic pc-opt-emoji">${LOC_EMOJI[kind]||'📍'}</span>
       <span class="pc-opt-tx"><b>${escapeAttr(x.label||title.replace(/^\S+\s/,''))}</b><em>${x.brand==='naver' && /map/i.test(x.url) ? '네이버지도' : brandName[x.brand]}에서 보기</em></span><span class="pc-opt-arr">→</span></a>`).join('');
-  }).join('');
+  }).join('') + (guide ? `<div class="pc-loc-group">📖 주변 정보</div><a class="pc-opt pc-opt-guide" href="#" onclick="event.preventDefault();closePostChooser();openLocGuide()">
+      <span class="pc-opt-ic pc-opt-emoji">📖</span>
+      <span class="pc-opt-tx"><b>주변 정보 가이드</b><em>호텔 정보와 주변 맛집·관광·쇼핑 안내</em></span><span class="pc-opt-arr">→</span></a>` : '');
   const el = document.createElement('div');
   el.className = 'pc-chooser'; el.id = 'postChooser';
   el.setAttribute('role','dialog'); el.setAttribute('aria-modal','true');
@@ -17392,7 +17454,7 @@ function renderProductDetail(p,cat,idx){
   contactBtns.push(`<a onclick="closeProductDetail();tkPickDest(DEST_LABELS['${cat.id}']||'${cat.ko}');window.scrollTo({top:scrollTargetY(document.getElementById('booking')),behavior:'smooth'})"><img class="pd-contact-ic" src="assets/icons/icon-inquiry.png" alt="" width="64" height="64" draggable="false"> 예약 문의</a>`);
   // [추가] 예약 문의 오른쪽에 "📍 위치보기" — 관리자에서 등록한 숙박·골프장 위치 링크(국내 카카오맵 / 해외 구글맵)로 이동.
   // 등록된 링크가 하나도 없으면 버튼을 노출하지 않는다
-  if (pdLocLinks(p).length) contactBtns.push(`<a class="loc" role="button" tabindex="0" onclick="openLocChooser()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openLocChooser()}">📍 위치보기</a>`);
+  if (pdLocCount(p)) contactBtns.push(`<a class="loc" role="button" tabindex="0" onclick="openLocChooser()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openLocChooser()}">📍 위치보기</a>`);
   html += `<div class="pd-slot"><div class="pd-section-title">📞 문의하기</div>
     <div class="pd-contact">${contactBtns.join('')}</div></div>`;
 
@@ -22016,7 +22078,7 @@ function locListOf(p, kind){
   if (!Array.isArray(p.locLinks[kind])) p.locLinks[kind]=[];
   return p.locLinks[kind];
 }
-function locLinkCount(p){ return LOC_KINDS.reduce((n,[k])=>n+locListOf(p,k).filter(x=>x && String(x.url||'').trim()).length, 0); }
+function locLinkCount(p){ return LOC_KINDS.reduce((n,[k])=>n+locListOf(p,k).filter(x=>x && String(x.url||'').trim()).length, 0) + (pdLocGuide(p)?1:0); }
 function locLinksEditorHTML(p, isDomestic){
   const mapName = isDomestic ? '카카오맵' : '구글맵';
   const ph = isDomestic ? 'https://map.kakao.com/... 또는 https://kko.to/...' : 'https://maps.app.goo.gl/... 또는 https://www.google.com/maps/...';
@@ -22024,6 +22086,11 @@ function locLinksEditorHTML(p, isDomestic){
     <div class="adv-sub-title">📍 위치 정보 노출 링크 <span class="adv-sub-note">자세히 보기 "문의하기"의 📍 위치보기 버튼 · ${isDomestic?'국내 상품: 카카오맵':'해외 상품: 구글맵'} 주소를 입력하세요</span></div>
     ${LOC_KINDS.map(([kind,title])=>{
       const list = locListOf(p, kind);
+      // 미식·관광/쇼핑 장소는 HTML 가이드로 대체 — 예전에 입력한 링크가 있고 가이드가 없을 때만 그대로 보여 주고, 가이드를 등록하면 지우지 않고 보관만 한다
+      if (kind==='food' || kind==='sight'){
+        if (!list.length) return '';
+        if (pdLocGuide(p)) return `<div class="loc-group"><div class="loc-empty">${title} 예전 링크 ${list.length}건은 지우지 않고 보관 중입니다 (주변 정보 가이드를 삭제하면 다시 노출됩니다)</div></div>`;
+      }
       return `<div class="loc-group">
         <div class="loc-group-title">${title} <span class="loc-count">${list.filter(x=>String(x.url||'').trim()).length}건</span></div>
         ${list.length ? `<div class="loc-rows" data-kind="${kind}">` + list.map((it,i)=>`<div class="loc-row" data-i="${i}">
@@ -22039,8 +22106,50 @@ function locLinksEditorHTML(p, isDomestic){
         <button type="button" class="apc-btn-sm" onclick="addLocLink('${kind}')">+ ${title.replace(/^\S+\s/,'')} 링크 추가 (${mapName})</button>
       </div>`;
     }).join('')}
+    ${locGuideEditorHTML(p)}
   </div>`;
 }
+// [추가] 주변 정보 가이드(HTML 파일) — 호텔 정보와 주변 쇼핑·관광·미식 위치·링크·안내 카드가 들어 있는 HTML 파일 하나를 등록한다.
+// 전용 Supabase 버킷(TGT_guide-html)에 올리고, 고객 화면의 📍 위치보기 선택창에 "주변 정보 가이드"로 노출된다
+const LOC_GUIDE_BUCKET = 'TGT_guide-html', LOC_GUIDE_MAX = 20*1024*1024;
+function locGuideEditorHTML(p){
+  const g = pdLocGuide(p);
+  const kb = n=>n>=1048576 ? (n/1048576).toFixed(1)+'MB' : Math.max(1,Math.round(n/1024))+'KB';
+  return `<div class="loc-group loc-guide">
+    <div class="loc-group-title">📖 주변 정보 가이드 (HTML 파일) <span class="loc-count">${g?'등록됨':'없음'}</span></div>
+    <div class="loc-empty" style="text-align:left">호텔 정보와 호텔 주변의 쇼핑·관광·미식 위치·링크 및 안내 카드가 담긴 HTML 파일 하나를 올리면, 고객 화면 "📍 위치보기"에 "주변 정보 가이드"로 노출됩니다. (골프장·숙박 위치 링크는 위에서 그대로 입력)</div>
+    ${g ? `<div class="loc-row loc-guide-row"><span class="loc-guide-name">📄 ${escapeAttr(g.name||'가이드.html')}${g.size?` <em>${kb(g.size)}</em>`:''}${g.at?` <em>${escapeAttr(String(g.at).slice(0,10))}</em>`:''}</span>
+      <div class="loc-btns"><a class="apc-btn-sm" href="${escapeAttr(g.url)}" target="_blank" rel="noopener" onclick="event.preventDefault();previewLocGuide()">미리보기</a><button type="button" class="apc-btn-sm apc-delete" onclick="removeLocGuide()">연결 해제</button></div></div>` : ''}
+    <label class="apc-btn-sm loc-guide-pick" style="cursor:pointer;display:inline-block">${g?'파일 교체':'+ HTML 파일 선택'}<input type="file" accept=".html,.htm,text/html" hidden onchange="uploadLocGuide(this)"></label>
+    <span class="loc-guide-st" id="locGuideSt"></span>
+  </div>`;
+}
+async function uploadLocGuide(input){
+  const p=getAdvProduct(); if (!p) return;
+  const file = input.files && input.files[0]; input.value='';
+  const st = document.getElementById('locGuideSt'); const say = t=>{ if (st) st.textContent = t; };
+  if (!file) return;
+  if (!/\.html?$/i.test(file.name||'')){ say('HTML 파일(.html)만 올릴 수 있습니다.'); return; }
+  if (file.size > LOC_GUIDE_MAX){ say('파일이 너무 큽니다(최대 20MB).'); return; }
+  const client = getSupabaseClient();
+  if (!client){ say('Supabase에 연결하지 못했습니다(인터넷 연결을 확인하세요).'); return; }
+  if (!adminSession){ say('로그인이 필요합니다. 관리자 패널에서 먼저 로그인해주세요.'); return; }
+  say('업로드 중… ('+Math.max(1,Math.round(file.size/1024))+'KB)');
+  try{
+    const path = storagePath('guide', file);
+    const { error } = await client.storage.from(LOC_GUIDE_BUCKET).upload(path, file, {cacheControl:'31536000', upsert:false, contentType:'text/html'});
+    if (error) throw error;
+    const { data } = client.storage.from(LOC_GUIDE_BUCKET).getPublicUrl(path);
+    p.locGuide = {url:data.publicUrl, name:file.name, size:file.size, at:new Date().toISOString()};   // 예전 파일은 저장소에 그대로 남긴다(지우지 않음)
+    saveAdvChange(); renderAdvBody();
+  }catch(e){ say('업로드 실패: '+(e && e.message ? e.message : e)); }
+}
+function removeLocGuide(){
+  const p=getAdvProduct(); if (!p || !p.locGuide) return;
+  if (!confirm('주변 정보 가이드 연결을 해제할까요? (파일 자체는 저장소에 남아 있고, 예전 미식·관광/쇼핑 링크가 있으면 다시 노출됩니다)')) return;
+  delete p.locGuide; saveAdvChange(); renderAdvBody();
+}
+function previewLocGuide(){ const g = pdLocGuide(getAdvProduct()); if (g) openLocGuide(g); }   // 관리자: 고객 화면과 같은 전체 화면 보기로 미리보기
 // [추가] 위아래로 끌어 순서를 바꾸는 공용 정렬 — 손잡이(handleSel)를 누른 채 끌면 그 줄이 포인터를 따라 움직이고, 다른 줄 중간선을 넘으면 자리를 바꾼다.
 // 마우스·터치(포인터 이벤트)를 함께 지원하고, 목록이 스크롤 영역보다 길면 가장자리에서 자동으로 스크롤한다. 놓으면 onDone(새 순서의 data-i 배열)을 부른다
 function tgtStartSort(e, handle, listEl, itemSel, onDone){
@@ -25259,16 +25368,30 @@ function showEntryPopups(){
     </div>`;
   }).join('');
   stage.classList.add('show');
+  fitPopupStage();
   tgtScrollLock('entryPopup', true);
   sessionStorage.setItem('popupShown','1');
   return true;
 }
+// 상품카드 팝업(데스크톱에서 140% 확대)이 화면(노트북 등)보다 커서 위·아래가 잘리는 것을 막는다 — 카드 전체(여러 장이면 묶음)가
+// 한 화면에 들어오는 가장 큰 배율(최대 1.4, 최소 0.5)을 찾아 --popup-zoom으로 지정한다
+function fitPopupStage(){
+  const stage = document.getElementById('popupStage'); if (!stage) return;
+  if (!stage.classList.contains('show') || window.innerWidth<=780 || !stage.querySelector('.popup-card')){ stage.style.removeProperty('--popup-zoom'); return; }
+  let z = 1.4;
+  for (; z>0.5; z=Math.round((z-0.05)*100)/100){
+    stage.style.setProperty('--popup-zoom', String(z));
+    if (stage.scrollHeight<=stage.clientHeight+1 && stage.scrollWidth<=stage.clientWidth+1) break;
+  }
+  stage.style.setProperty('--popup-zoom', String(Math.max(0.5, z)));
+}
+window.addEventListener('resize', ()=>{ try{ fitPopupStage(); }catch(e){} });
 function closeSinglePopup(btn){
   const card = btn.closest('.popup-card');
   card.classList.add('closing');
   setTimeout(()=>{
     card.remove();
-    if (!document.querySelectorAll('#popupStage .popup-card').length) closePopupStage();
+    if (!document.querySelectorAll('#popupStage .popup-card').length) closePopupStage(); else fitPopupStage();
   }, 250);
 }
 function closePopupStage(){

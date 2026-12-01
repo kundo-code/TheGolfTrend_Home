@@ -1224,6 +1224,8 @@ section.block{padding:100px 24px;position:relative}
 /* [추가] 특정일 그룹 요금 — 공휴일 요금 한 줄과 같은 배치(날짜 | 요금), 색은 요일별 요금처럼 평일 검정·토 파랑·일 빨강 */
 .pd-sg-wrap{border-top:1px dashed rgba(10,23,48,.22);margin-top:2px}
 .pd-sg-wrap .sg-row + .sg-row{border-top:1px dashed rgba(10,23,48,.22)}
+.pd-dp-gap.dp-line + .pd-sg-wrap{border-top:0;margin-top:0}
+.pd-dp-gap.dp-line + .pd-sg-wrap .sg-row:first-child{border-top:0}   /* 바로 위 구분선(선 노출)이 있으면 겹쳐 두 줄이 되지 않게 그 선만 쓴다 */
 .pd-holiday-price-row.hol-same.sg-row .hs-m{background:var(--gold-deep)}
 .pd-holiday-price-row.hol-same.sg-row .dt{color:#000}
 .pd-holiday-price-row.hol-same.sg-row .dt.sd-sat{color:#1877F2}

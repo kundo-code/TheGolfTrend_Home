@@ -1643,6 +1643,7 @@ html.pa-open,html.pa-open body{overflow:hidden}
 #locGuideView .lg-head{flex:0 0 auto;display:flex;align-items:center;gap:10px;padding:10px 14px;background:#0a1730;color:#fff;font-weight:800;font-size:.95rem}
 #locGuideView .lg-head span{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #locGuideView .lg-x{flex:0 0 auto;border:0;border-radius:999px;background:#E9C77E;color:#2a1d05;font:inherit;font-weight:800;padding:6px 14px;cursor:pointer}
+#locGuideView,#locGuideView iframe{touch-action:pan-x pan-y}
 #locGuideView iframe{flex:1 1 auto;width:100%;border:0;background:#fff;min-height:0}
 #locGuideView .lg-msg{flex:1 1 auto;display:flex;align-items:center;justify-content:center;color:rgba(10,23,48,.6);font-weight:700;padding:20px;text-align:center}
 /* [추가] 관리자 — 위치 정보 노출 링크 편집 */
@@ -15471,14 +15472,66 @@ function pdLocLinks(p){
 }
 // 주변 정보 가이드 보기 — 등록한 HTML 파일을 내려받아 전체 화면 창(iframe)에 보여 준다.
 // 스크립트는 실행하지 않고(sandbox) 링크는 새 창으로 열며, 관리자용 도구 막대(PNG·HTML 저장, 사진 넣기 등 .nocap)는 숨긴다
-const _locGuideCache = {};
+const _locGuideCache = {};   // 가공한 가이드 문서의 blob 주소(큰 문자열은 들고 있지 않는다)
+// 가이드 안에서 지도·사진을 크게 보는 확대 보기 — 휴대폰에서 손가락으로 화면 전체를 확대하면 사진이 큰 이 문서가 메모리를 너무 써서 브라우저가 멈추는 일이 있어(iOS 사파리),
+// 화면 전체 확대는 막고 대신 사진 위 "🔍 크게 보기" 버튼(또는 사진 위 두 손가락 확대)으로 사진 한 장만 크게 띄워 두 손가락 확대·한 손가락 이동·두 번 탭 확대를 지원한다.
+// (이 스크립트는 우리가 넣는 것이며 가이드 파일 안의 스크립트는 모두 제거한다)
+const LOC_GUIDE_ZOOM_JS = `(function(){
+  var ov=null, MAXR=8;
+  function open(src){
+    if(ov||!src) return;
+    ov=document.createElement('div'); ov.style.cssText='position:fixed;left:0;top:0;right:0;bottom:0;z-index:2147483647;background:#000;touch-action:none;overflow:hidden;-webkit-user-select:none;user-select:none';
+    var im=new Image(); im.draggable=false; im.alt=''; im.style.cssText='position:absolute;left:0;top:0;max-width:none;transform-origin:0 0;-webkit-user-drag:none;pointer-events:none';
+    var x=document.createElement('button'); x.type='button'; x.textContent='닫기 ✕'; x.style.cssText='position:fixed;top:12px;right:12px;z-index:3;border:0;border-radius:999px;background:#E9C77E;color:#2a1d05;font:700 15px/1 sans-serif;padding:11px 16px';
+    var hint=document.createElement('div'); hint.textContent='두 손가락으로 확대 · 한 손가락으로 이동 · 두 번 탭하면 확대/원래대로'; hint.style.cssText='position:fixed;left:0;right:0;bottom:14px;text-align:center;color:rgba(255,255,255,.75);font:600 12px/1.4 sans-serif;pointer-events:none;padding:0 12px';
+    ov.appendChild(im); ov.appendChild(x); ov.appendChild(hint); document.body.appendChild(ov);
+    var vw=window.innerWidth, vh=window.innerHeight, iw=0, ih=0, base=1, s=1, tx=0, ty=0, pts={}, pinch=null, lastTap=0, moved=0;
+    function clamp(){ var w=iw*s,h=ih*s; tx = w<=vw ? (vw-w)/2 : Math.min(0,Math.max(vw-w,tx)); ty = h<=vh ? (vh-h)/2 : Math.min(0,Math.max(vh-h,ty)); }
+    function apply(){ clamp(); im.style.transform='translate('+tx+'px,'+ty+'px) scale('+s+')'; }
+    function fit(){ iw=im.naturalWidth; ih=im.naturalHeight; if(!iw||!ih) return; base=Math.min(vw/iw, vh/ih); s=base; apply(); }
+    function zoomAt(ns,cx,cy){ ns=Math.max(base,Math.min(base*MAXR,ns)); var ix=(cx-tx)/s, iy=(cy-ty)/s; s=ns; tx=cx-ix*s; ty=cy-iy*s; apply(); }
+    im.onload=fit; im.src=src;
+    function close(){ if(!ov) return; ov.remove(); ov=null; document.removeEventListener('keydown',key); window.removeEventListener('resize',rs); }
+    function key(e){ if(e.key==='Escape') close(); }
+    function rs(){ vw=window.innerWidth; vh=window.innerHeight; fit(); }
+    document.addEventListener('keydown',key); window.addEventListener('resize',rs);
+    x.addEventListener('click',close);
+    function two(){ var k=Object.keys(pts); return [pts[k[0]],pts[k[1]]]; }
+    ov.addEventListener('pointerdown',function(e){ if(e.target===x) return; try{ov.setPointerCapture(e.pointerId);}catch(_){} pts[e.pointerId]={x:e.clientX,y:e.clientY}; moved=0;
+      if(Object.keys(pts).length===2){ var p=two(); pinch={d:Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)||1,s:s,mx:(p[0].x+p[1].x)/2,my:(p[0].y+p[1].y)/2}; } });
+    ov.addEventListener('pointermove',function(e){ var p0=pts[e.pointerId]; if(!p0) return; var n=Object.keys(pts).length;
+      if(n===2 && pinch){ pts[e.pointerId]={x:e.clientX,y:e.clientY}; var p=two(), d=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)||1, mx=(p[0].x+p[1].x)/2, my=(p[0].y+p[1].y)/2;
+        var ns=Math.max(base,Math.min(base*MAXR,pinch.s*d/pinch.d)); var ix=(pinch.mx-tx)/s, iy=(pinch.my-ty)/s; s=ns; tx=mx-ix*s; ty=my-iy*s; pinch.mx=mx; pinch.my=my; pinch.s=s; pinch.d=d; apply(); moved=9; }
+      else if(n===1){ var dx=e.clientX-p0.x, dy=e.clientY-p0.y; moved+=Math.abs(dx)+Math.abs(dy); tx+=dx; ty+=dy; pts[e.pointerId]={x:e.clientX,y:e.clientY}; apply(); } });
+    function up(e){ var had=pts[e.pointerId]; delete pts[e.pointerId]; if(Object.keys(pts).length<2) pinch=null;
+      if(had && Object.keys(pts).length===0 && moved<8){ var t=Date.now(); if(t-lastTap<320){ if(s>base*1.05){ s=base; apply(); } else zoomAt(base*3,e.clientX,e.clientY); lastTap=0; } else lastTap=t; } }
+    ov.addEventListener('pointerup',up); ov.addEventListener('pointercancel',up);
+    ov.addEventListener('wheel',function(e){ e.preventDefault(); zoomAt(s*Math.exp(-e.deltaY*0.0015),e.clientX,e.clientY); },{passive:false});
+  }
+  function bigImg(el){ if(!el||!el.closest) return null; var i=el.tagName==='IMG'?el:null; if(!i){ var w=el.closest('.mapwrap,.photo'); i=w&&w.querySelector('img'); } return (i&&i.naturalWidth>=500)?i:null; }
+  function addBtns(){
+    var imgs=document.querySelectorAll('img');
+    for(var k=0;k<imgs.length;k++){ (function(im){
+      if(im.__z||im.naturalWidth<500||im.closest('header')||im.classList.contains('ctalogo')) return; im.__z=1;   // 머리글·하단 로고는 제외
+      var host=im.closest('.mapwrap,.photo')||im.parentElement; if(!host) return;
+      if(getComputedStyle(host).position==='static') host.style.position='relative';
+      var b=document.createElement('button'); b.type='button'; b.textContent='🔍 크게 보기'; b.className='nocap2';
+      b.style.cssText='position:absolute;top:8px;right:8px;z-index:5;border:0;border-radius:999px;background:rgba(10,23,48,.86);color:#fff;font:700 13px/1 sans-serif;padding:9px 13px;box-shadow:0 2px 8px rgba(0,0,0,.3)';
+      b.addEventListener('click',function(e){ e.preventDefault(); e.stopPropagation(); open(im.currentSrc||im.src); });
+      host.appendChild(b);
+    })(imgs[k]); }
+  }
+  document.addEventListener('touchstart',function(e){ if(e.touches.length===2){ var i=bigImg(e.target)||bigImg(document.elementFromPoint(e.touches[0].clientX,e.touches[0].clientY)); if(i){ e.preventDefault(); open(i.currentSrc||i.src); } } },{passive:false});
+  document.addEventListener('gesturestart',function(e){ e.preventDefault(); },{passive:false});
+  window.addEventListener('load',addBtns); setTimeout(addBtns,600); setTimeout(addBtns,2000);
+})();`;
 async function openLocGuide(gArg){
   let g = gArg;
   if (!g){
     if (!currentPd) return;
     const prod = getProducts(currentPd.catId)[currentPd.idx];
     g = pdLocGuide(prod);
-    // 고객이 처음 열람할 때는 신청자 정보(이름·연락처·성별·출발지역·동의)를 먼저 받는다 — 관리자 미리보기나 이미 입력한 고객(같은 브라우저)은 바로 연다
+    // 고객이 처음 열람할 때는 신청자 정보(이름·연락처·성별·출발지역·동의)를 먼저 받는다 — 관리자 미리보기나 이미 입력한 고객(같은 탭)은 바로 연다
     if (g && !guideGateDone()){ openGuideGate(g, prod && prod.title || ''); return; }   // 관리자 로그인 중에도 동일하게 입력창을 띄운다(관리자 화면의 미리보기만 예외)
   }
   if (!g) return;
@@ -15489,17 +15542,24 @@ async function openLocGuide(gArg){
   document.body.appendChild(el);
   tgtScrollLock('locGuide', true);
   try{
-    let html = _locGuideCache[g.url];
-    if (!html){
+    let url = _locGuideCache[g.url];
+    if (!url){
       const res = await fetch(g.url); if (!res.ok) throw new Error('HTTP '+res.status);
-      html = await res.text(); _locGuideCache[g.url] = html;
+      let html = await res.text();
+      // 가이드 파일 안의 스크립트·인라인 이벤트는 모두 제거하고, 화면 전체 확대는 막되(touch-action) 사진은 확대 보기로 크게 볼 수 있게 한다
+      html = html.replace(/<script\b[\s\S]*?<\/script>/gi, '').replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*')/gi, '')
+        .replace(/<meta[^>]+name=["']viewport["'][^>]*>/gi, '')
+        .replace(/<head([^>]*)>/i, '<head$1><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><base target="_blank"><style>.nocap,#bar{display:none!important}html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}</style>');
+      html = html.replace(/<\/body>/i, '<script>' + LOC_GUIDE_ZOOM_JS + '<\/script></body>');
+      if (!/<script>\(function\(\)\{\s*var ov=null/.test(html)) html += '<script>' + LOC_GUIDE_ZOOM_JS + '<\/script>';
+      url = URL.createObjectURL(new Blob([html], {type:'text/html;charset=utf-8'})); html = '';
+      _locGuideCache[g.url] = url;
     }
     if (!document.getElementById('locGuideView')) return;   // 불러오는 동안 닫음
-    const doc = html.replace(/<script\b[\s\S]*?<\/script>/gi, '').replace(/<head([^>]*)>/i, '<head$1><base target="_blank"><style>.nocap,#bar{display:none!important}</style>');
     const fr = document.createElement('iframe');
-    fr.setAttribute('sandbox', 'allow-popups allow-popups-to-escape-sandbox');
-    fr.setAttribute('title', '주변 정보 가이드');
-    fr.srcdoc = doc;
+    fr.setAttribute('sandbox', 'allow-scripts allow-popups allow-popups-to-escape-sandbox');   // 스크립트는 이 확대 보기용만(같은 출처 권한 없음)
+    fr.setAttribute('title', '호텔 주변 정보 가이드');
+    fr.src = url;
     const msg = el.querySelector('.lg-msg'); if (msg) msg.replaceWith(fr);
   }catch(e){
     const msg = el.querySelector('.lg-msg'); if (msg) msg.textContent = '가이드를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.';

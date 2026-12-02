@@ -10,7 +10,7 @@
 
   const KEY = 'kundo_chat_v1', PROF_KEY = 'kundo_chat_profile_v1';
   const CONSENT_VERSION = 'chat-2026-10-29';   // 성별·출발지역 추가
-  // 상담 업무시간: 관리자 패널 💬 실시간 상담 → ⚙️ 설정에서 바꾼다(index.html getChatHours/chatInHours). 아래는 그 함수가 없을 때의 기본값
+  // 상담 업무시간: 관리자 패널 💬 고객・실시간 상담 → ⚙️ 설정에서 바꾼다(index.html getChatHours/chatInHours). 아래는 그 함수가 없을 때의 기본값
   const HOURS = {days:[1,2,3,4,5], start:9, end:18, label:'평일 09:00–18:00'};   // 한국 시간
   function hoursLabel(){ try{ return chatHoursLabel(); }catch(e){ return HOURS.label; } }
   function offNotice(){ try{ return chatOffHoursNotice(); }catch(e){ return '지금은 상담 업무시간('+HOURS.label+')이 아니에요. 남겨 주신 메시지는 다음 업무일에 확인 후 상담을 진행해 드립니다.'; } }

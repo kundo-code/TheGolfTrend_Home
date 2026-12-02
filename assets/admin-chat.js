@@ -22,7 +22,7 @@
     avail: localStorage.getItem(AVAIL_KEY) !== '0', sound: localStorage.getItem(SOUND_KEY) !== '0', push: localStorage.getItem(PUSH_KEY) === '1',
     root:null, view:'chat', bgTimer:null, uiTimer:null, pingTimer:null, busy:false, baseTitle:document.title, sending:false, loadedList:false,
     uid:null, myName:'', floatOpen:false, floatRoot:null, threadTab:'chat', reveal:{},
-    cust:{period:'90', status:'', gender:'', sido:'', src:'', q:'', rows:[], loaded:false, loading:false, error:'', withMsgs:false},
+    cust:{period:'90', status:'', gender:'', sido:'', src:'', q:'', unmask:false, rows:[], loaded:false, loading:false, error:'', withMsgs:false},
     stats:{period:'30', data:null, loading:false, error:''}};
 
   const $ = (sel, root) => (root||document).querySelector(sel);
@@ -535,6 +535,7 @@
       <button type="button" class="tca-mini" data-act="creload">새로 고침</button></div>`;
     const acts = `<div class="tcc-acts"><b>${rows.length}명</b><span class="tca-hint">(목록의 이름·연락처는 개인정보 보호를 위해 일부 가려서 표시합니다)</span>
       <span style="flex:1"></span>
+      <button type="button" class="tca-mini ${C.unmask?'pri':''}" data-act="cunmask" title="2중 관리자 비밀번호 확인 후 이름·연락처의 가림을 풀어서 봅니다">${C.unmask?'🔓 고객정보 (가림 해제 중 · 누르면 다시 가림)':'🔒 고객정보'}</button>
       <label class="tca-sw" style="font-size:.78rem"><input type="checkbox" data-act="cmsgs" ${C.withMsgs?'checked':''}> 대화 내용 포함</label>
       <button type="button" class="tca-mini pri" data-act="xlsx">📊 엑셀(.xlsx) 내보내기</button><button type="button" class="tca-mini" data-act="csv">⬇ CSV 내려받기</button></div>`;
     let table;
@@ -542,7 +543,7 @@
     else if (C.error) table = `<div class="tca-warn">불러오기 실패: ${esc(C.error)}</div>`;
     else if (!rows.length) table = '<div class="tca-empty">조건에 맞는 고객이 없어요.</div>';
     else table = `<div class="tcc-tbl-wrap"><table class="tcc-tbl"><thead><tr><th>상담 시작</th><th>이름</th><th>연락처</th><th>성별</th><th>출발지역</th><th>수집 경로</th><th>상태</th><th>담당</th><th>메모</th><th></th></tr></thead><tbody>${
-      rows.slice(0, 500).map(r=>`<tr><td>${esc(when(r.created_at))}</td><td>${esc(maskName(r.name))}</td><td>${esc(maskPhone(r.phone))}</td><td>${esc(r.gender||'미확인')}</td><td>${esc(region(r)||'미확인')}</td><td>${esc(srcOf(r.page).short)}</td>
+      rows.slice(0, 500).map(r=>`<tr><td>${esc(when(r.created_at))}</td><td>${esc(C.unmask ? r.name : maskName(r.name))}</td><td>${esc(C.unmask ? r.phone : maskPhone(r.phone))}</td><td>${esc(r.gender||'미확인')}</td><td>${esc(region(r)||'미확인')}</td><td>${esc(srcOf(r.page).short)}</td>
         <td><span class="tca-chip ${statusCls(r)}">${esc(r.status)}</span></td><td>${esc(r.assigned_name||'-')}</td>
         <td>${S.v2 ? `<div class="memo"><input data-cmemo="${esc(r.id)}" maxlength="2000" value="${esc(r.memo||'')}" placeholder="간단 메모"><button type="button" data-act="cmemo" data-id="${esc(r.id)}">저장</button></div>` : '-'}</td>
         <td><button type="button" class="tca-mini" data-act="copen" data-id="${esc(r.id)}">대화</button></td></tr>`).join('')}</tbody></table></div>${rows.length > 500 ? '<div class="tcc-note">화면에는 최근 500명까지 표시합니다. 내보내기 파일에는 조건에 맞는 전체가 담깁니다.</div>' : ''}`;
@@ -575,6 +576,17 @@
     const fr = r.first_response_at ? Math.max(0, Math.round((new Date(r.first_response_at) - new Date(r.created_at))/60000)) : '';
     return [i+1, fullTime(r.created_at), r.name, r.phone, r.gender||'', r.region_sido||'', r.region_sigungu||'', r.status, r.assigned_name||'', fr,
       fullTime(r.last_message_at), fullTime(r.closed_at), r.memo||'', r.marketing_opt_in ? '동의' : '미동의', r.consent_version||'', r.crm_consultation_id||'', r.page||'', srcOf(r.page).label];
+  }
+  // 고객 정보 목록의 이름·연락처 가림 해제 — 2중 관리자 비밀번호(숫자 4자리) 확인 후에만 풀고, 10분 뒤 또는 다른 탭으로 나가면 다시 가린다
+  async function unmaskCustomers(){
+    const C = S.cust;
+    if (C.unmask){ C.unmask = false; clearTimeout(C._unT); render(); return; }
+    try{ await loadPin(); }catch(e){ alert('2중 비밀번호 확인 기능을 불러오지 못했어요. 새로고침 후 다시 시도해 주세요.'); return; }
+    const ok = await window.TGT_PIN.require('reveal_customers', '고객정보 가림 해제', {desc:'고객 정보 목록의 이름·연락처를 가리지 않고 보려면 2중 관리자 비밀번호(숫자 4자리)를 입력하세요. 10분 뒤 자동으로 다시 가려집니다.'});
+    if (!ok) return;
+    C.unmask = true;
+    clearTimeout(C._unT); C._unT = setTimeout(()=>{ C.unmask = false; render(); }, 10*60*1000);
+    render();
   }
   async function doExport(kind){
     const rows = custFiltered();
@@ -806,7 +818,7 @@
       const act = t.dataset.act, s = S.sessions.find(x=>x.id===S.sel);
       if (t.tagName === 'INPUT') return;   // 체크박스는 change에서 처리
       switch (act){
-        case 'view': S.view = t.dataset.v; render(); if (S.view === 'chat') startUi(); break;
+        case 'view': S.cust.unmask = false; clearTimeout(S.cust._unT); S.view = t.dataset.v; render(); if (S.view === 'chat') startUi(); break;
         case 'sel': select(t.dataset.id); break;
         case 'back': S.sel = null; S.msgs = []; S.reveal = {}; renderAll(); break;
         case 'send': reply(container); break;
@@ -822,6 +834,7 @@
         case 'visitor': closeFloat(); if (typeof tgtChatOpenVisitor === 'function') tgtChatOpenVisitor(); break;
         case 'fclose': closeFloat(); break;
         case 'creload': S.cust.loaded = false; loadCustomers(); break;
+        case 'cunmask': unmaskCustomers(); break;
         case 'cmemo': { const inp = container.querySelector(`input[data-cmemo="${CSS_ESC(t.dataset.id)}"]`); if (inp && await saveMemo(t.dataset.id, inp.value, t)){ inp.dataset.dirty = ''; t.classList.remove('dirty'); t.textContent = '✓'; setTimeout(()=>{ t.textContent = '저장'; }, 1500); } break; }
         case 'copen': S.view = 'chat'; select(t.dataset.id); break;
         case 'xlsx': doExport('xlsx'); break;

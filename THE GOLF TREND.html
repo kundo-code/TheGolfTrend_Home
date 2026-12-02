@@ -6817,7 +6817,7 @@ button.spot-region-tag:active{filter:brightness(.95);transform:translateY(1px)}
     <button data-tab="legal" onclick="switchTab('legal')">법적고지 및 이용안내</button>
     <button data-tab="leads" onclick="switchTab('leads')">AI 리드</button>
     <button data-tab="crm" onclick="switchTab('crm')">상담·예약</button>
-    <button data-tab="chat" onclick="switchTab('chat')">💬 실시간 상담 <span class="tgt-chat-badge" id="chatTabBadge" hidden style="position:static;margin-left:4px"></span></button>
+    <button data-tab="chat" onclick="switchTab('chat')">💬 고객・실시간 상담 <span class="tgt-chat-badge" id="chatTabBadge" hidden style="position:static;margin-left:4px"></span></button>
     <button data-tab="notices" onclick="switchTab('notices')">전체 공지</button>
     <button class="admin-pwchange-toggle" id="adminPwChangeToggle" onclick="togglePwChangeForm()" style="display:none">비밀번호 변경</button>
     <button class="admin-logout" id="adminLogoutBtn" onclick="adminLogout()" style="display:none">로그아웃</button>
@@ -9817,7 +9817,7 @@ const KR_REGIONS = {
 };
 function krSigungu(sido){ const v = KR_REGIONS[sido]; return v ? v.split(' ') : []; }
 
-// ── 상담 업무시간(한국 시간) — 관리자 패널 💬 실시간 상담 → ⚙️ 설정에서 바꾸면 모든 기기에 공유된다(사이트 상태) ──
+// ── 상담 업무시간(한국 시간) — 관리자 패널 💬 고객・실시간 상담 → ⚙️ 설정에서 바꾸면 모든 기기에 공유된다(사이트 상태) ──
 // 업무시간에는 상담 신청서 접수 후 실시간 상담 창이 바로 열리고, 그 외 시간에는 다음 업무일에 확인 후 연락드린다고 안내한다
 const CHAT_HOURS_KEY = 'kundo_chat_hours_v1';
 const CHAT_HOURS_DEFAULT = {days:[1,2,3,4,5], start:'09:00', end:'18:00'};
@@ -15479,7 +15479,7 @@ async function openLocGuide(gArg){
     const prod = getProducts(currentPd.catId)[currentPd.idx];
     g = pdLocGuide(prod);
     // 고객이 처음 열람할 때는 신청자 정보(이름·연락처·성별·출발지역·동의)를 먼저 받는다 — 관리자 미리보기나 이미 입력한 고객(같은 브라우저)은 바로 연다
-    if (g && !guideGateAdmin() && !guideGateDone()){ openGuideGate(g, prod && prod.title || ''); return; }
+    if (g && !guideGateDone()){ openGuideGate(g, prod && prod.title || ''); return; }   // 관리자 로그인 중에도 동일하게 입력창을 띄운다(관리자 화면의 미리보기만 예외)
   }
   if (!g) return;
   closeLocGuide();
@@ -15508,8 +15508,8 @@ async function openLocGuide(gArg){
 // ── 주변 정보 가이드 열람 전 신청자 정보 수집 ──
 // 하단 "신청자 정보"와 같은 항목(이름·연락처·성별·출발지역 + 개인정보 수집·이용 동의 / 소식 수신 동의)을 받아 실시간 상담의 고객 정보로 등록한다.
 // 수집 경로는 방문 페이지 값('/#location-guide · 상품명')으로 구분해, 신청서(#booking)·실시간 상담 창과 따로 보인다. 등록에 성공해야 가이드가 열린다
-const GUIDE_GATE_KEY = 'tgt_guide_gate_v1', GUIDE_GATE_DAYS = 180;
-function guideGateDone(){ try{ const o = JSON.parse(localStorage.getItem(GUIDE_GATE_KEY)||'null'); return !!(o && o.at && Date.now()-o.at < GUIDE_GATE_DAYS*864e5); }catch(e){ return false; } }
+const GUIDE_GATE_KEY = 'tgt_guide_gate_v2';
+function guideGateDone(){ try{ return !!sessionStorage.getItem(GUIDE_GATE_KEY); }catch(e){ return false; } }   // 같은 탭에서 한 번 입력했으면 다시 묻지 않는다(탭을 닫거나 새로 방문하면 다시 받는다)
 function guideGateAdmin(){ try{ return !!adminSession || _tgtAuthed===true; }catch(e){ return false; } }
 function closeGuideGate(){ const el = document.getElementById('guideGate'); if (!el) return; el.remove(); tgtScrollLock('guideGate', false); }
 function ggErr(t){ const e = document.getElementById('ggError'); if (e){ e.textContent = t; e.hidden = !t; } }
@@ -15574,7 +15574,7 @@ function openGuideGate(g, prodTitle){
     }catch(err){ ok = false; }
     btn.disabled = false; btn.textContent = label;
     if (!ok){ ggErr('등록 중 문제가 발생했습니다. 잠시 후 다시 시도해 주세요. (계속되면 전화 또는 카카오톡으로 문의해 주세요)'); return; }
-    try{ localStorage.setItem(GUIDE_GATE_KEY, JSON.stringify({at:Date.now()})); }catch(err){}   // 같은 브라우저에서는 다시 묻지 않는다(개인정보는 저장하지 않음)
+    try{ sessionStorage.setItem(GUIDE_GATE_KEY, '1'); }catch(err){}   // 같은 탭에서는 다시 묻지 않는다(개인정보는 저장하지 않음)
     closeGuideGate();
     openLocGuide(g);
   });

@@ -61,6 +61,7 @@
     const p = String(page||'');
     if (/location-guide/i.test(p)){ const prod = p.split('·').slice(1).join('·').trim(); return {key:'guide', label:'📍 위치보기 · 호텔 주변 정보 가이드' + (prod ? ' (' + prod + ')' : ''), short:'📍 위치보기'}; }
     if (/#booking/i.test(p)) return {key:'booking', label:'📝 상담 신청서 (신청자 정보)', short:'📝 신청서'};
+    if (/#manual/i.test(p)) return {key:'manual', label:'✍️ 관리자 직접 등록', short:'✍️ 직접 등록'};
     if (/#import/i.test(p)) return {key:'import', label:'📥 엑셀 가져오기', short:'📥 가져옴'};
     return {key:'chat', label:'💬 실시간 상담 창', short:'💬 상담창'};
   }
@@ -537,6 +538,7 @@
     const acts = `<div class="tcc-acts"><b>${rows.length}명</b><span class="tca-hint">(목록의 이름·연락처는 개인정보 보호를 위해 일부 가려서 표시합니다)</span>
       <span style="flex:1"></span>
       <button type="button" class="tca-mini ${C.unmask?'pri':''}" data-act="cunmask" title="2중 관리자 비밀번호 확인 후 이름·연락처의 가림을 풀어서 봅니다">${C.unmask?'🔓 고객정보 (가림 해제 중 · 누르면 다시 가림)':'🔒 고객정보'}</button>
+      <button type="button" class="tca-mini pri" data-act="cadd" title="관리자 패널에서 고객 정보를 직접 입력해 추가합니다(이름+연락처가 같은 고객은 추가되지 않음)">➕ 고객 추가</button>
       <button type="button" class="tca-mini pri" data-act="cmsg" title="선택한 고객에게 공지·예약 안내·이벤트 안내 메시지 만들어 보내기">✉️ 메시지 보내기${C.sel.size?` (${C.sel.size}명)`:''}</button>
       <button type="button" class="tca-mini" data-act="cimport" title="엑셀(.xlsx)·CSV 파일의 고객을 가져옵니다(이름+연락처가 같은 고객은 건너뜀)">📥 엑셀 가져오기</button>
       <label class="tca-sw" style="font-size:.78rem"><input type="checkbox" data-act="cmsgs" ${C.withMsgs?'checked':''}> 대화 내용 포함</label>
@@ -849,7 +851,7 @@
         case 'fclose': closeFloat(); break;
         case 'creload': S.cust.loaded = false; loadCustomers(); break;
         case 'cunmask': unmaskCustomers(); break;
-        case 'cmsg': case 'cimport': case 'cedit': case 'cdel': custTool(t.dataset.act, t.dataset.id); break;
+        case 'cadd': case 'cmsg': case 'cimport': case 'cedit': case 'cdel': custTool(t.dataset.act, t.dataset.id); break;
         case 'cmemo': { const inp = container.querySelector(`input[data-cmemo="${CSS_ESC(t.dataset.id)}"]`); if (inp && await saveMemo(t.dataset.id, inp.value, t)){ inp.dataset.dirty = ''; t.classList.remove('dirty'); t.textContent = '✓'; setTimeout(()=>{ t.textContent = '저장'; }, 1500); } break; }
         case 'copen': S.view = 'chat'; select(t.dataset.id); break;
         case 'xlsx': doExport('xlsx'); break;

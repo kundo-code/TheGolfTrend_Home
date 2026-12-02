@@ -25,19 +25,26 @@
 .tct-sec{border:1px solid rgba(10,23,48,.12);border-radius:12px;padding:10px 12px;margin:10px 0;background:#fafbfd}.tct-sec h4{margin:0 0 6px;font-size:1rem;font-weight:800;color:#8a6410}
 .tct-2col{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}.tct-2col .tct-sec{margin:10px 0 0}
 @media(max-width:900px){.tct-2col{grid-template-columns:1fr}}
-.tct-f,.tct-box .tct-f{background:linear-gradient(120deg,#ebe0c5 0%,#d7c5a6 100%)!important;border-color:#dac493!important;color:#0b1530!important;font-weight:700}
+.tct-f,.tct-box .tct-f{background:linear-gradient(120deg,#ebe0c5 0%,#d7c5a6 100%)!important;border-color:#dac493!important;color:#0b1530!important;font-weight:700;box-shadow:inset 0 2px 5px rgba(122,90,28,.38)!important}
+.tct-box input[type=checkbox]{accent-color:#a67c3d;width:auto;margin:0}
+.tct-box .tct-f[data-k=per],.tct-box .tct-f[data-k=deposit],.tct-box input[data-k=per],.tct-box input[data-k=deposit]{font-weight:800;color:#1d4ed8!important}.tct-box .tct-f[data-k=total],.tct-box input[data-k=total]{font-weight:800}
+.tct-g5{grid-template-columns:repeat(5,minmax(0,1fr))}@media(max-width:700px){.tct-g5{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tct-g label.tct-bl{color:#1d4ed8;font-weight:800}.tct-g label.tct-bd{font-weight:800}
+.tct-dh{display:flex;align-items:center;justify-content:space-between;gap:8px}.tct-hd{display:flex;align-items:center;gap:5px;font-size:.8rem;font-weight:700;color:#3a4658;cursor:pointer;white-space:nowrap}
+.tct-ml{display:grid;grid-template-columns:minmax(0,1fr) 104px;gap:6px;align-items:center;margin:3px 0 3px 18px}.tct-ml label{display:flex;align-items:center;gap:5px;font-size:.84rem;font-weight:700;cursor:pointer;white-space:nowrap}.tct-ml.s-in label{color:#1d4ed8}.tct-ml.s-out label{color:#c0392b}
 .tct-pv{min-height:440px;max-height:70vh;overflow:auto;padding:10px 12px;border:1px solid #c7cfdc;border-radius:9px;background:#fff;font-size:.9rem;line-height:1.6;white-space:pre-wrap;outline:none}
 .tct-pv .h{font-weight:800}.tct-pv .in{color:#1d4ed8}.tct-pv .out{color:#c0392b}.tct-pv .sep{color:#dde2ea}
-.tct-box .tct-it.s-in label.tct-f{color:#1d4ed8!important}.tct-box .tct-it.s-out label.tct-f{color:#c0392b!important}.tct-it.s-in .l,.tct-it.s-in .d *{color:#1d4ed8}.tct-it.s-out .l,.tct-it.s-out .d *{color:#c0392b}.tct-it .l{white-space:nowrap}
+.tct-it.s-in .l,.tct-it.s-in .d *{color:#1d4ed8}.tct-it.s-out .l,.tct-it.s-out .d *{color:#c0392b}.tct-it .l{white-space:nowrap}
 .tct-dt{font-size:.95rem;font-weight:800;color:#8a6410}.tct-times .b{padding:7px 10px!important}
 .tct-day{border:1px dashed rgba(10,23,48,.25);border-radius:10px;padding:8px;margin:6px 0;background:#fff}.tct-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:4px 0}.tct-row>input[type=text]{flex:1 1 110px;width:auto}.tct-row label{white-space:nowrap}
 .tct-times{display:flex;gap:4px;flex-wrap:wrap;align-items:center}.tct-times input{width:78px!important}
-.tct-it{display:grid;grid-template-columns:max-content 100px minmax(0,1fr);gap:6px;align-items:center;margin:4px 0}.tct-it .l{font-size:.84rem;font-weight:700}
+.tct-it{display:grid;grid-template-columns:max-content minmax(0,1fr) 104px;gap:6px;align-items:center;margin:4px 0}.tct-it .l{font-size:.84rem;font-weight:700}
 .tct-in{color:#1d4ed8}.tct-out{color:#c0392b}
 .tct-rec{width:100%;border-collapse:collapse;font-size:.82rem;margin-top:6px}.tct-rec td,.tct-rec th{padding:6px 5px;border-bottom:1px solid rgba(10,23,48,.1);text-align:left;vertical-align:middle}
 .tct-note{font-size:.76rem;color:#5b6778;line-height:1.5;margin:4px 0}
 .tct-calc{font-size:.8rem;background:#eef3ff;border-radius:8px;padding:7px 10px;margin-top:6px;line-height:1.6}
-@media(max-width:640px){.tct-it{grid-template-columns:1fr}.tct-row{grid-template-columns:1fr 1fr}}`;
+@media(max-width:640px){.tct-it{grid-template-columns:1fr}.tct-row{grid-template-columns:1fr 1fr}}
+.tct-it.meal{grid-template-columns:1fr}`;
   let styled = false;
   function style(){ if (styled) return; styled = true; const s = document.createElement('style'); s.textContent = CSS; document.head.appendChild(s); }
   function modal(html){
@@ -57,12 +64,10 @@
   const rowsById = ids => ids.map(id=>H.S.cust.rows.find(r=>r.id===id)).filter(Boolean);
 
   // ── 수정 ───────────────────────────────────────────────
-  async function editCust(id){
-    const r = H.S.cust.rows.find(x=>x.id===id); if (!r) return;
-    if (!await pinOk('edit_customer','고객정보 수정','고객의 이름·연락처 원본을 보고 수정하려면 2중 관리자 비밀번호(숫자 4자리)를 입력하세요.')) return;
+  function custModal(title, r, saveFn){
     const sidos = (typeof KR_REGIONS!=='undefined') ? Object.keys(KR_REGIONS) : H.SIDO;
     const sgg = s => (typeof krSigungu==='function' ? krSigungu(s) : []);
-    const m = modal(`<h3>✏️ 고객정보 수정<button type="button" class="x" data-x>×</button></h3>
+    const m = modal(`<h3>${title}<button type="button" class="x" data-x>×</button></h3>
       <div class="tct-g">
         <label>이름<input type="text" name="name" maxlength="40" value="${esc(r.name)}"></label>
         <label>연락처<input type="tel" name="phone" maxlength="30" value="${esc(r.phone)}"></label>
@@ -83,10 +88,29 @@
       if (!name || name.length>40){ err.textContent = '이름을 1~40자로 입력해 주세요.'; return; }
       if (digits(phone).length<8 || digits(phone).length>15){ err.textContent = '연락처를 확인해 주세요(숫자 8~15자리).'; return; }
       const patch = {name, phone, gender:q('gender').value||null, region_sido:q('sido').value||null, region_sigungu:q('sgg').value||null, marketing_opt_in:q('mk').value==='1', memo:q('memo').value.trim()||null};
-      const { error } = await H.client().from('tgt_chat_sessions').update(patch).eq('id', id);
-      if (error){ err.textContent = '저장하지 못했어요: ' + H.errText(error); return; }
-      Object.assign(r, patch); m.close(); H.renderAll();
+      const msg = await saveFn(patch);
+      if (msg){ err.textContent = msg; return; }
+      m.close();
     };
+  }
+  async function editCust(id){
+    const r = H.S.cust.rows.find(x=>x.id===id); if (!r) return;
+    if (!await pinOk('edit_customer','고객정보 수정','고객의 이름·연락처 원본을 보고 수정하려면 2중 관리자 비밀번호(숫자 4자리)를 입력하세요.')) return;
+    custModal('✏️ 고객정보 수정', r, async patch=>{
+      const { error } = await H.client().from('tgt_chat_sessions').update(patch).eq('id', id);
+      if (error) return '저장하지 못했어요: ' + H.errText(error);
+      Object.assign(r, patch); H.renderAll(); return '';
+    });
+  }
+  // ── 고객 직접 추가 (관리자 전용 함수 tgt_chat_import를 한 명 분량으로 사용 · 이름+연락처가 같으면 추가하지 않음) ──
+  async function addCust(){
+    custModal('➕ 고객 추가', {name:'', phone:'', marketing_opt_in:false}, async patch=>{
+      const row = {name:patch.name, phone:patch.phone, gender:patch.gender||'', region_sido:patch.region_sido||'', region_sigungu:patch.region_sigungu||'', memo:patch.memo||'', marketing:patch.marketing_opt_in, source:'manual'};
+      const { data, error } = await H.client().rpc('tgt_chat_import', {p_rows:[row]});
+      if (error) return '추가하지 못했어요: ' + H.errText(error);
+      if (!(Number(data && data.inserted)>0)) return '이름과 연락처가 같은 고객이 이미 있어서 추가하지 않았어요.';
+      H.S.cust.period = 'all'; H.S.cust.loaded = false; H.loadCustomers(); return '';
+    });
   }
   // ── 삭제 ───────────────────────────────────────────────
   async function delCust(id){
@@ -133,8 +157,10 @@
   }
   // ── 메시지 보내기 ──────────────────────────────────────
   const CHANNELS = [['sms','💬 문자(SMS)'],['kakao','💛 카카오톡'],['nateon','🟣 네이트온'],['wechat','🟢 위챗'],['line','🟩 라인']];
-  const CART_OPTS = [['카트・캐디 모두 포함','in'],['카트포함・노캐디(셀프)','in'],['카트・캐디피 포함・캐디팁 별도(현장결제)','in'],['카트+캐디 모두 별도(현장결제)','out'],['캐디팁(현장결제)','out'],['캐디피(현장결제)','out'],['노캐디(셀프)','out']];
+  const CART_OPTS = ['캐디피포함・캐디팁 별도(현장결제)','캐디피+팁 모두 별도(현장결제)','노캐디(셀프)','캐디피・팁 모두 포함'];
+  const GREEN_T = [['g','그린피'],['gc','그린피+🛺카트비']];
   const MEALS = ['전일정 식사','조식(클럽식)','중식(클럽식)','석식(클럽식)','외부석식'];
+  const mealO = (o,m)=>{ const x = ((o||{}).opts||{})[m]; return x ? x : {on:false, st:'in'}; };
   function toPlain(h){ const d = document.createElement('div'); d.innerHTML = String(h||'').replace(/<br\s*\/?>/gi,'\n').replace(/<\/(p|div|li|h\d|tr)>/gi,'\n'); return d.textContent.replace(/ /g,' ').replace(/\n{3,}/g,'\n\n').trim(); }
   // 보낼 내용 미리보기 — 항목 제목은 굵게, 포함 사항은 파랑, 불포함 사항은 빨강, 구분선은 연하게(문자·카카오톡에는 글자만 전달돼요)
   function linesHTML(text){
@@ -159,14 +185,14 @@ const rw = (course, times)=>({hide:true, course, times});
     const t = new Date(), e = new Date(t.getFullYear(), t.getMonth(), t.getDate() + (ver==='ovs' ? 3 : 1));
     if (ver==='ovs') return {ver:'ovs', golf:'누마즈 2색', start:iso(t), end:iso(e), extra:'1', teams:'1', people:'4', stay:'후지산 미시마 도큐 온천 호텔', room:'2', ea:'2', total:'', per:'', deposit:'500000',
       days:[{rows:[rw('골프 X',[''])]},{rows:[rw('IN 코스',['7:00','7:15'])]},{rows:[rw('OUT 코스',['7:00','7:15'])]},{rows:[rw('IN 코스',['7:00','7:15'])]}],
-      items:{air:{st:'out'}, tr1:{st:'out'}, tr2:{st:'in'}, green:{st:'in', n:'3'}, cart:{st:'out', o:'카트포함・노캐디(셀프)'}, stay:{st:'in', place:'시내호텔(2인실 x 2EA)'}, meal:{st:'in', picks:['전일정 식사'], n:''}}};
+      items:{air:{st:'out'}, tr1:{st:'out'}, tr2:{st:'in'}, green:{st:'in', g:'gc', n:'3'}, cart:{st:'out', o:'노캐디(셀프)'}, stay:{st:'in', place:'시내호텔(2인실 x 2EA)'}, meal:{opts:{'전일정 식사':{on:true, st:'in'}}}}};
     return {ver:'dom', golf:'한맥CC', start:iso(t), end:iso(e), extra:'1', teams:'1', people:'4', stay:'미호안', room:'4', ea:'1', total:'', per:'', deposit:'100000',
       days:[{rows:[rw('OUT 코스',['7:00','7:15'])]},{rows:[rw('IN 코스',['7:00'])]}],
-      items:{air:{st:'in'}, tr1:{st:'in'}, tr2:{st:'in'}, green:{st:'in', n:'2'}, cart:{st:'out', o:'카트+캐디 모두 별도(현장결제)'}, stay:{st:'in', place:'골프텔(4인실 x 1EA)'}, meal:{st:'in', picks:['전일정 식사'], n:''}}};
+      items:{air:{st:'in'}, tr1:{st:'in'}, tr2:{st:'in'}, green:{st:'in', g:'g', n:'2'}, cart:{st:'out', o:'캐디피+팁 모두 별도(현장결제)'}, stay:{st:'in', place:'골프텔(4인실 x 1EA)'}, meal:{opts:{'전일정 식사':{on:true, st:'in'}}}}};
   }
   function dayDates(f){ const a = pd(f.start), b = pd(f.end); if (!a || !b || b<a) return []; const out = []; for (let d=new Date(a); d<=b && out.length<31; d.setDate(d.getDate()+1)) out.push(new Date(d)); return out; }
   function syncDays(f){ const n = dayDates(f).length; while (f.days.length<n) f.days.push({rows:[newRow()]}); f.days.length = n; }
-  const IT = f => [['air','✈️','왕복 항공 요금(유류 및 TAX포함)',1],['tr1','🚌','공항 ⇔ 호텔 왕복 송영비',1],['tr2','🚌','골프장 ⇔ 호텔 왕복 송영비',1],['green','⛳','그린피'],['cart','🛺💁🏻‍♀️','카트 ・ 캐디방식'],['stay','🛏️','숙박'],['meal','🍽️','식사']].filter(x=>f.ver==='ovs' || !x[3]);
+  const IT = f => [['air','✈️','왕복 항공 요금(유류 및 TAX포함)',1],['tr1','🚌','공항 ⇔ 호텔 왕복 송영비',1],['tr2','🚌','골프장 ⇔ 호텔 왕복 송영비',1],['green','⛳','그린피'],['cart','💁🏻‍♀️','캐디방식'],['stay','🛏️','숙박'],['meal','🍽️','식사']].filter(x=>f.ver==='ovs' || !x[3]);
   function genResv(f){
     const ds = dayDates(f), nights = Math.max(0, ds.length-1), a = ds[0], dayN = nights + Number(f.extra||1);
     const people = Number(f.people)||0, total = Number(f.total)||0, dep = Number(f.deposit)||0;
@@ -184,12 +210,18 @@ const rw = (course, times)=>({hide:true, course, times});
     L.push(' ※ 골프장 상황에 따라 약간의 시간이 변동 될 수 있습니다.', bar);
     const inn = [], out = [], it = f.items;
     IT(f).forEach(([k,ic,lab])=>{
-      const o = it[k]||{}; let st = o.st, det = '', name = lab;
-      if (k==='green') det = o.n ? `${o.n}회` : '';
-      if (k==='cart'){ det = o.o || ''; st = o.st==='none' ? 'none' : o.st; }
-      if (k==='stay') det = [o.place || f.stay, nights ? `${nights}박` : ''].filter(Boolean).join(', ');
-      if (k==='meal') det = [(o.picks||[]).join(', '), o.n ? `${o.n}회` : ''].filter(Boolean).join(' · ');
-      const line = `${ic} ${name}${det ? ` (${det})` : ''}`;
+      const o = it[k]||{}; let st = o.st, line = '';
+      if (k==='meal'){
+        const pk = st2 => MEALS.filter(m=>{ const x = mealO(o,m); return x.on && x.st===st2; });
+        const i1 = pk('in'), o1 = pk('out');
+        if (i1.length) inn.push(`✓ ${ic} ${lab} (${i1.join(', ')})`);
+        if (o1.length) out.push(`X ${ic} ${lab} (${o1.join(', ')})`);
+        return;
+      }
+      if (k==='green') line = `${ic} ${o.g==='gc' ? '그린피+🛺카트비' : '그린피'}${o.n ? ` (${o.n}회)` : ''}`;
+      else if (k==='cart'){ if (!o.o) return; line = `${ic} ${o.o}`; }   // 캐디방식은 선택한 결과값만 보여 줘요
+      else if (k==='stay') line = `${ic} ${lab} (${[o.place || f.stay, nights ? `${nights}박` : ''].filter(Boolean).join(', ')})`;
+      else line = `${ic} ${lab}`;
       if (st==='in') inn.push('✓ '+line); else if (st==='out') out.push('X '+line);
     });
     L.push('📦 포함 사항', ...(inn.length ? inn : ['  (선택한 항목 없음)']), '', '🚫 불포함 사항', ...(out.length ? out : ['  (선택한 항목 없음)']), bar);
@@ -206,20 +238,23 @@ const rw = (course, times)=>({hide:true, course, times});
   }
   function resvFormHTML(f){
     const ds = dayDates(f), nights = Math.max(0, ds.length-1);
-    const inp = (k,type,ph,w) => `<input type="${type||'text'}" data-k="${k}" value="${esc(k.split('.').reduce((o,x)=>o&&o[x], f)||'')}" placeholder="${esc(ph||'')}">`;
-    const days = ds.map((d,i)=>`<div class="tct-day"><b class="tct-dt">${i+1}일차${f.ver==='ovs'&&i===ds.length-1?'(귀국일)':''} · ${fmtMD(d)}</b>
-      ${(f.days[i].rows).map((r,j)=>`<div class="tct-row"><label style="flex-direction:row;align-items:center;gap:4px;font-weight:600"><input type="checkbox" data-d="${i}" data-r="${j}" data-f="hide" ${r.hide?'checked':''} style="width:auto"> 골프장명 숨김</label>
+    const val = k => k.split('.').reduce((o,x)=>o&&o[x], f)||'';
+    const inp = (k,type,ph) => `<input type="${type||'text'}" data-k="${k}" value="${esc(val(k))}" placeholder="${esc(ph||'')}">`;
+    const money = (k,ph) => `<input type="text" inputmode="numeric" data-k="${k}" data-money value="${val(k) ? won(val(k)) : ''}" placeholder="${esc(ph||'0')}">`;
+    const days = ds.map((d,i)=>{ const rows = f.days[i].rows; return `<div class="tct-day"><div class="tct-dh"><b class="tct-dt">${i+1}일차${f.ver==='ovs'&&i===ds.length-1?'(귀국일)':''} · ${fmtMD(d)}</b><label class="tct-hd"><input type="checkbox" data-d="${i}" data-f="hideday" ${rows.every(x=>x.hide)?'checked':''}> 골프장명 숨김</label></div>
+      ${rows.map((r,j)=>`<div class="tct-row">
         <input type="text" data-d="${i}" data-r="${j}" data-f="course" value="${esc(r.course)}" placeholder="코스명 (예: IN 코스)">
         <div class="tct-times">${r.times.map((t,k)=>`<input type="text" data-d="${i}" data-r="${j}" data-t="${k}" value="${esc(t)}" placeholder="시간">`).join('')}<button type="button" class="b" data-act="addtime" data-d="${i}" data-r="${j}" title="시간 추가">＋</button><button type="button" class="b" data-act="deltime" data-d="${i}" data-r="${j}" title="마지막 시간 빼기">－</button><button type="button" class="b" data-act="addrow" data-d="${i}" title="코스 추가">＋ 코스 추가</button></div>
         <button type="button" class="b danger" data-act="delrow" data-d="${i}" data-r="${j}">✕</button></div>`).join('')}
-      </div>`).join('');
+      </div>`; }).join('');
+    const stSel = (k,o)=>`<select data-i="${k}" data-f="st"><option value="in" ${o.st==='in'?'selected':''}>✓ 포함</option><option value="out" ${o.st==='out'?'selected':''}>X 불포함</option><option value="none" ${o.st==='none'?'selected':''}>해당 없음</option></select>`;
     const items = IT(f).map(([k,ic,lab])=>{
       const o = f.items[k]; let det = '';
-      if (k==='green') det = `<select data-i="${k}" data-f="n">${[2,3,4,5,6].map(n=>`<option value="${n}" ${String(o.n)===String(n)?'selected':''}>${n}회</option>`).join('')}</select>`;
-      if (k==='cart') det = `<select data-i="${k}" data-f="o">${CART_OPTS.map(([n])=>`<option ${o.o===n?'selected':''}>${esc(n)}</option>`).join('')}</select>`;
+      if (k==='meal') return `<div class="tct-it meal"><span class="l">${ic} ${lab} <span class="tct-note">(여러 개 선택 · 항목마다 포함/불포함)</span></span>${MEALS.map(m=>{ const x = mealO(o,m); return `<div class="tct-ml s-${x.st}"><label><input type="checkbox" data-i="meal" data-pick="${esc(m)}" ${x.on?'checked':''}> ${esc(m)}</label><select data-i="meal" data-mst="${esc(m)}"><option value="in" ${x.st==='in'?'selected':''}>✓ 포함</option><option value="out" ${x.st==='out'?'selected':''}>X 불포함</option></select></div>`; }).join('')}</div>`;
+      if (k==='green') det = `<div class="tct-times"><select data-i="${k}" data-f="g" style="width:auto">${GREEN_T.map(([v,l])=>`<option value="${v}" ${(o.g||'g')===v?'selected':''}>${l}</option>`).join('')}</select><select data-i="${k}" data-f="n" style="width:auto">${[2,3,4,5,6].map(n=>`<option value="${n}" ${String(o.n)===String(n)?'selected':''}>${n}회</option>`).join('')}</select></div>`;
+      if (k==='cart') det = `<select data-i="${k}" data-f="o">${CART_OPTS.map(n=>`<option ${o.o===n?'selected':''}>${esc(n)}</option>`).join('')}</select>`;
       if (k==='stay') det = `<input type="text" data-i="${k}" data-f="place" value="${esc(o.place||'')}" placeholder="숙박장소 이름(비우면 위 숙소이름) · ${nights?nights+'박':'박수는 기간에서 자동'}">`;
-      if (k==='meal') det = `<div class="tct-times">${MEALS.map(m=>`<label style="flex-direction:row;align-items:center;gap:3px;font-weight:600"><input type="checkbox" data-i="meal" data-pick="${esc(m)}" ${(o.picks||[]).includes(m)?'checked':''} style="width:auto"> ${esc(m)}</label>`).join('')}<input type="number" data-i="meal" data-f="n" value="${esc(o.n||'')}" placeholder="횟수" style="width:70px!important"></div>`;
-      return `<div class="tct-it s-${o.st}"><span class="l">${ic} ${lab}</span><select data-i="${k}" data-f="st"><option value="in" ${o.st==='in'?'selected':''}>✓ 포함</option><option value="out" ${o.st==='out'?'selected':''}>X 불포함</option><option value="none" ${o.st==='none'?'selected':''}>해당 없음</option></select><div class="d">${det}</div></div>`;
+      return `<div class="tct-it s-${o.st}"><span class="l">${ic} ${lab}</span><div class="d">${det}</div>${stSel(k,o)}</div>`;
     }).join('');
     const people = Number(f.people)||0, total = Number(f.total)||0, dep = Number(f.deposit)||0;
     const calc = (people && total) ? `1인당 ${won(total/people)}원 · 예약금 합계 ${won(people*dep)}원 · 잔금 ${won(total-people*dep)}원(1인당 ${won((total-people*dep)/people)}원)` : '총금액과 총 인원을 입력하면 1인당·잔금이 자동 계산됩니다';
@@ -227,11 +262,11 @@ const rw = (course, times)=>({hide:true, course, times});
       <label>버전<select data-k="ver"><option value="dom" ${f.ver==='dom'?'selected':''}>국내</option><option value="ovs" ${f.ver==='ovs'?'selected':''}>해외</option></select></label>
       <label>골프장명${inp('golf','text','예: 한맥CC')}</label><label>출발일${inp('start','date')}</label><label>종료일${inp('end','date')}</label>
       <label>일수<select data-k="extra"><option value="1" ${f.extra==='1'?'selected':''}>${nights}박 ${nights+1}일</option><option value="2" ${f.extra==='2'?'selected':''}>${nights}박 ${nights+2}일(+1일)</option></select></label>
-      <label>팀 수${inp('teams','number')}</label><label>총 인원${inp('people','number')}</label><label>숙소 이름${inp('stay','text')}</label><label>인실${inp('room','number')}</label><label>객실 수(ea)${inp('ea','number')}</label></div></div>
+      <label>숙소 이름${inp('stay','text')}</label><label>인실${inp('room','number')}</label><label>객실 수(ea)${inp('ea','number')}</label></div></div>
+      <div class="tct-sec"><h4>💰 요금</h4><div class="tct-g tct-g5"><label>팀 수${inp('teams','number')}</label><label>총 인원${inp('people','number')}</label><label class="tct-bl">예약금(1인당, 원)${money('deposit','0')}</label><label class="tct-bl">1인당 금액(원)${money('per','0')}</label><label class="tct-bd">총금액(원)${money('total','0')}</label></div><div class="tct-calc">${calc}${ds[0] ? ` · 잔금 기한 ${fmtMD(new Date(ds[0].getFullYear(), ds[0].getMonth(), ds[0].getDate()-15))}` : ''}</div></div>
       <div class="tct-2col"><div class="tct-sec"><h4>⛳ 티오프 시간 <span class="tct-note">(기간을 고르면 날짜 수만큼 일차가 만들어져요 · 골프장명은 '숨김'으로 뺄 수 있어요)</span></h4>${days || '<div class="tct-note">출발일·종료일을 선택하세요</div>'}</div>
       <div class="tct-sec"><h4>📦 포함 · 🚫 불포함 <span class="tct-note">(상태를 고르면 포함/불포함 목록에 자동으로 들어가요)</span></h4>${items}</div>
-      </div>
-      <div class="tct-sec"><h4>💰 요금</h4><div class="tct-g"><label>1인당 금액(원)${inp('per','number')}</label><label>총금액(원)${inp('total','number')}</label><label>예약금(1인당, 원)${inp('deposit','number')}</label></div><div class="tct-calc">${calc}${ds[0] ? ` · 잔금 기한 ${fmtMD(new Date(ds[0].getFullYear(), ds[0].getMonth(), ds[0].getDate()-15))}` : ''}</div></div>`;
+      </div>`;
   }
   async function openMsg(){
     const ids = [...H.S.cust.sel]; const recs = rowsById(ids);
@@ -257,7 +292,6 @@ const rw = (course, times)=>({hide:true, course, times});
     }
     function paint(){
       m.box.querySelectorAll('input[type=text],input[type=number],input[type=date],select').forEach(e=>{ if (e.closest('.tct-pv')) return; const on = e.tagName==='SELECT' ? !!e.value && e.value!=='none' : String(e.value).trim()!==''; e.classList.toggle('tct-f', on); });
-      m.box.querySelectorAll('input[type=checkbox]').forEach(e=>{ const l = e.closest('label'); if (l) l.classList.toggle('tct-f', e.checked); });
     }
     function draw(){ draw0(); paint(); }
     function draw0(){
@@ -280,7 +314,7 @@ const rw = (course, times)=>({hide:true, course, times});
       if (a==='close'){ m.close(); return; }
       if (a==='tab'){ M.tab = t.dataset.t; M.text = ''; if (M.tab==='resv'){ syncDays(M.f); M.text = genResv(M.f); } draw(); return; }
       if (a==='chan'){ M.chan = t.dataset.c; draw(); return; }
-      if (a==='addrow'){ M.f.days[+t.dataset.d].rows.push(newRow()); draw(); return; }
+      if (a==='addrow'){ const rows = M.f.days[+t.dataset.d].rows; rows.push({...newRow(), hide: rows.every(x=>x.hide)}); draw(); regen(); return; }
       if (a==='delrow'){ const rows = M.f.days[+t.dataset.d].rows; if (rows.length>1) rows.splice(+t.dataset.r,1); else rows[0] = newRow(); draw(); regen(); return; }
       if (a==='deltime'){ const ts = M.f.days[+t.dataset.d].rows[+t.dataset.r].times; if (ts.length>1) ts.pop(); else ts[0] = ''; draw(); regen(); return; }
       if (a==='addtime'){ M.f.days[+t.dataset.d].rows[+t.dataset.r].times.push(''); draw(); return; }
@@ -296,7 +330,8 @@ const rw = (course, times)=>({hide:true, course, times});
       if (t.dataset.act==='mark'){ if (t.checked) M.sent.add(t.dataset.id); else M.sent.delete(t.dataset.id); return; }
       bind(t, true);
     });
-    m.box.addEventListener('input', e=>{ const t = e.target; if (t.id==='tctMsg'){ M.text = t.innerText.replace(/\n{3,}(?=[^\n])/g, m3=>m3); const rc = m.box.querySelector('#tctRec'); if (rc) rc.innerHTML = recHTML(); return; } bind(t, false); });
+    m.box.addEventListener('input', e=>{ const t = e.target; if (t.dataset && t.dataset.money!==undefined){ const pos = t.selectionStart||0, before = t.value.slice(0,pos).replace(/\D/g,'').length, raw = digits(t.value); t.value = raw ? won(raw) : ''; let c = 0, i = 0; for (; i<t.value.length && c<before; i++) if (/\d/.test(t.value[i])) c++; try{ t.setSelectionRange(i,i); }catch(_){} }
+      if (t.id==='tctMsg'){ M.text = t.innerText.replace(/\n{3,}(?=[^\n])/g, m3=>m3); const rc = m.box.querySelector('#tctRec'); if (rc) rc.innerHTML = recHTML(); return; } bind(t, false); });
     function bind(t, isChange){
       const f = M.f; let struct = false;
       if (t.dataset.k){ const k = t.dataset.k;
@@ -304,18 +339,21 @@ const rw = (course, times)=>({hide:true, course, times});
           const o = f; M.f = defForm(t.value); ['teams','people','total','per'].forEach(x=>{ if (o[x]) M.f[x] = o[x]; });
           if (o.start){ M.f.start = o.start; const e = pd(o.start); if (e){ e.setDate(e.getDate() + (t.value==='ovs' ? 3 : 1)); M.f.end = iso(e); } }
           syncDays(M.f); draw(); regen(); return; }
-        f[k] = t.type==='checkbox' ? t.checked : t.value;
-        const pp = Number(f.people)||0, set = (kk,v)=>{ f[kk] = v; const e = m.box.querySelector(`[data-k=${kk}]`); if (e && e!==t) e.value = v; };
+        f[k] = t.type==='checkbox' ? t.checked : (t.dataset.money!==undefined ? digits(t.value) : t.value);
+        const pp = Number(f.people)||0, set = (kk,v)=>{ f[kk] = v; const e = m.box.querySelector(`[data-k=${kk}]`); if (e && e!==t) e.value = v ? won(v) : ''; };
         if (k==='per' && pp) set('total', f.per ? String(Math.round(Number(f.per)*pp)) : '');   // 1인당 금액 ↔ 총금액 서로 계산
         else if ((k==='total' || k==='people') && pp){ if (k==='people' && f.per) set('total', String(Math.round(Number(f.per)*pp))); else if (f.total) set('per', String(Math.round(Number(f.total)/pp))); } if (['start','end','ver','extra','people','total','deposit'].includes(k) && isChange) struct = true; if (k==='start' && f.end && pd(f.end) < pd(f.start)) f.end = f.start; if (k==='start' && !f.end) f.end = f.start; if (['start','end'].includes(k)) syncDays(f); }
-      else if (t.dataset.d!==undefined){ const row = f.days[+t.dataset.d].rows[+t.dataset.r]; if (t.dataset.t!==undefined) row.times[+t.dataset.t] = t.value; else if (t.dataset.f==='hide') row.hide = t.checked; else row.course = t.value; }
-      else if (t.dataset.i){ const o = f.items[t.dataset.i]; if (t.dataset.pick!==undefined){ o.picks = o.picks||[]; const i = o.picks.indexOf(t.dataset.pick); if (t.checked && i<0) o.picks.push(t.dataset.pick); if (!t.checked && i>=0) o.picks.splice(i,1); } else { o[t.dataset.f] = t.value; if (t.dataset.f==='st') struct = false; } }
+      else if (t.dataset.f==='hideday'){ f.days[+t.dataset.d].rows.forEach(x=>{ x.hide = t.checked; }); }
+      else if (t.dataset.d!==undefined){ const row = f.days[+t.dataset.d].rows[+t.dataset.r]; if (t.dataset.t!==undefined) row.times[+t.dataset.t] = t.value; else row.course = t.value; }
+      else if (t.dataset.i){ const o = f.items[t.dataset.i]; if (t.dataset.pick!==undefined){ o.opts = o.opts||{}; const x = o.opts[t.dataset.pick] = o.opts[t.dataset.pick] || {on:false, st:'in'}; x.on = t.checked; }
+        else if (t.dataset.mst!==undefined){ o.opts = o.opts||{}; const x = o.opts[t.dataset.mst] = o.opts[t.dataset.mst] || {on:false, st:'in'}; x.st = t.value; if (isChange) struct = true; }
+        else { o[t.dataset.f] = t.value; if (t.dataset.f==='st' && isChange) struct = true; } }
       else return;
       if (f.ver==='dom'){ f.items.air.st = f.items.air.st; }
       if (struct){ draw(); } regen(); paint();
     }
     draw();
   }
-  function run(act, id, helpers){ H = helpers; ({cedit:editCust, cdel:delCust, cimport:importCust, cmsg:openMsg})[act](id); }
+  function run(act, id, helpers){ H = helpers; ({cedit:editCust, cdel:delCust, cimport:importCust, cmsg:openMsg, cadd:addCust})[act](id); }
   window.TGT_CUST_TOOLS = {run};
 })();

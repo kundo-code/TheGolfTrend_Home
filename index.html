@@ -1650,6 +1650,10 @@ html.pa-open,html.pa-open body{overflow:hidden}
 .loc-group{margin:10px 0;padding:10px;border:1px solid rgba(10,23,48,.1);border-radius:10px;background:rgba(10,23,48,.02)}
 .loc-group-title{font-weight:700;font-size:.82rem;margin-bottom:8px}
 .loc-count{font-weight:500;font-size:.72rem;color:var(--nm-text-soft)}
+.loc-row.loc-guide-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.loc-guide-row .loc-guide-name{flex:1 1 auto;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.82rem;font-weight:700}
+.loc-guide-row .loc-guide-name em{font-style:normal;font-weight:500;opacity:.6;margin-left:6px}
+.loc-guide-row .loc-btns{flex:0 0 auto}
 .loc-row{display:grid;grid-template-columns:28px minmax(0,.8fr) minmax(0,1.6fr) auto;gap:6px;align-items:center;margin-bottom:6px;border-radius:8px}
 /* [추가] 위치 링크 줄을 손잡이(⠿)로 잡고 위아래로 끌어 순서 이동 — 마우스·터치 공통(포인터 이벤트) */
 .loc-drag{display:flex;align-items:center;justify-content:center;height:34px;border-radius:8px;cursor:grab;color:#8a94a6;font-size:1.15rem;line-height:1;user-select:none;-webkit-user-select:none;touch-action:none;background:rgba(10,23,48,.05)}
@@ -2563,7 +2567,7 @@ table.rtf-table.rtf-tind3{margin-left:4.5em!important;width:calc(100% - 4.5em)!i
    .popup-stage(뷰포트를 덮는 배경 레이어)에 스케일을 적용한다 */
 /* [수정] 데스크톱에서는 카드를 140%로 키워 보여 준다 — 예전에는 배경 레이어(.popup-stage) 전체를 scale(1.4)로 키워서 노트북처럼 화면이 낮으면 카드가 위·아래로 잘렸다.
    이제 카드 자체를 zoom(레이아웃에 반영되는 확대)으로 키우고, 화면에 안 들어오면 fitPopupStage()가 한 화면에 들어오는 배율로 줄인다 */
-@media(min-width:781px){ .popup-stage .popup-card{ zoom:var(--popup-zoom,1.625); } #popupStage .popup-visual{ aspect-ratio:var(--pv-ar,4/3); } }   /* 가로 폭 = 전체 공지 팝업 폭(520px = 320px × 1.625) · 이미지는 4:3 비율, 화면이 낮으면 이미지 높이를 줄여 한 화면에 맞춘다 */
+@media(min-width:781px){ .popup-stage .popup-card, #epPopupStage .ep-popup-box{ zoom:var(--popup-zoom,1.625); } #popupStage .popup-visual, #epPopupStage .popup-visual{ aspect-ratio:var(--pv-ar,4/3); } }   /* 가로 폭 = 전체 공지 팝업 폭(520px = 320px × 1.625) · 이미지는 4:3 비율, 화면이 낮으면 이미지 높이를 줄여 한 화면에 맞춘다 */
 .popup-card{width:320px;background:linear-gradient(180deg,var(--pine),var(--pine-deep));border:1px solid var(--glass-border-soft);border-radius:22px;overflow:hidden;box-shadow:0 40px 90px rgba(0,0,0,.6),0 4px 20px rgba(0,0,0,.4);position:relative;animation:popupIn .4s cubic-bezier(.22,1,.36,1) both}
 .popup-card.closing{animation:popupOut .25s ease-in both}
 @keyframes popupIn{from{opacity:0;transform:translateY(30px) scale(.94)}to{opacity:1;transform:translateY(0) scale(1)}}
@@ -15481,7 +15485,7 @@ async function openLocGuide(gArg){
   closeLocGuide();
   const el = document.createElement('div');
   el.id = 'locGuideView'; el.setAttribute('role','dialog'); el.setAttribute('aria-modal','true');
-  el.innerHTML = `<div class="lg-head"><span>📖 주변 정보 가이드</span><button type="button" class="lg-x" onclick="closeLocGuide()">닫기 ✕</button></div><div class="lg-msg">가이드를 불러오는 중…</div>`;
+  el.innerHTML = `<div class="lg-head"><span>📖 호텔 주변 정보 가이드</span><button type="button" class="lg-x" onclick="closeLocGuide()">닫기 ✕</button></div><div class="lg-msg">가이드를 불러오는 중…</div>`;
   document.body.appendChild(el);
   tgtScrollLock('locGuide', true);
   try{
@@ -15595,9 +15599,9 @@ function openLocChooser(){
     return `<div class="pc-loc-group">${title}</div>` + list.map(x=>`<a class="pc-opt pc-opt-map ${x.brand}" href="${escapeAttr(x.url)}" target="_blank" rel="noopener" onclick="closePostChooser()">
       <span class="pc-opt-ic pc-opt-emoji">${LOC_EMOJI[kind]||'📍'}</span>
       <span class="pc-opt-tx"><b>${escapeAttr(x.label||title.replace(/^\S+\s/,''))}</b><em>${x.brand==='naver' && /map/i.test(x.url) ? '네이버지도' : brandName[x.brand]}에서 보기</em></span><span class="pc-opt-arr">→</span></a>`).join('');
-  }).join('') + (guide ? `<div class="pc-loc-group">📖 주변 정보</div><a class="pc-opt pc-opt-guide" href="#" onclick="event.preventDefault();closePostChooser();openLocGuide()">
+  }).join('') + (guide ? `<div class="pc-loc-group">📖 호텔 주변 정보 가이드</div><a class="pc-opt pc-opt-guide" href="#" onclick="event.preventDefault();closePostChooser();openLocGuide()">
       <span class="pc-opt-ic pc-opt-emoji">📖</span>
-      <span class="pc-opt-tx"><b>주변 정보 가이드</b><em>호텔 정보와 주변 맛집·관광·쇼핑 안내</em></span><span class="pc-opt-arr">→</span></a>` : '');
+      <span class="pc-opt-tx"><b>호텔 주변 정보 가이드 열람하기</b><em>호텔 정보와 주변 맛집·관광·쇼핑 안내</em></span><span class="pc-opt-arr">→</span></a>` : '');
   const el = document.createElement('div');
   el.className = 'pc-chooser'; el.id = 'postChooser';
   el.setAttribute('role','dialog'); el.setAttribute('aria-modal','true');
@@ -19021,7 +19025,7 @@ function switchTab(tab){
 }
 const TGT_CRM_VERSION='2026112002';
 // [추가] 실시간 상담(채팅) — 방문자 화면(assets/live-chat.js)은 상담 버튼을 처음 누를 때, 상담원 화면(assets/admin-chat.js)은 관리자 로그인 후 불러온다
-const TGT_CHAT_VERSION='2026120201';
+const TGT_CHAT_VERSION='2026120301';
 let _tgtChatLoading = null, _tgtChatAdminLoading = null;
 function tgtLoadScript(src){
   return new Promise((resolve, reject)=>{ const sc = document.createElement('script'); sc.src = src; sc.onload = resolve; sc.onerror = ()=>reject(new Error('load failed: '+src)); document.head.appendChild(sc); });
@@ -22211,9 +22215,9 @@ function locGuideEditorHTML(p){
   const g = pdLocGuide(p);
   const kb = n=>n>=1048576 ? (n/1048576).toFixed(1)+'MB' : Math.max(1,Math.round(n/1024))+'KB';
   return `<div class="loc-group loc-guide">
-    <div class="loc-group-title">📖 주변 정보 가이드 (HTML 파일) <span class="loc-count">${g?'등록됨':'없음'}</span></div>
-    <div class="loc-empty" style="text-align:left">호텔 정보와 호텔 주변의 쇼핑·관광·미식 위치·링크 및 안내 카드가 담긴 HTML 파일 하나를 올리면, 고객 화면 "📍 위치보기"에 "주변 정보 가이드"로 노출됩니다. (골프장·숙박 위치 링크는 위에서 그대로 입력)</div>
-    ${g ? `<div class="loc-row loc-guide-row"><span class="loc-guide-name">📄 ${escapeAttr(g.name||'가이드.html')}${g.size?` <em>${kb(g.size)}</em>`:''}${g.at?` <em>${escapeAttr(String(g.at).slice(0,10))}</em>`:''}</span>
+    <div class="loc-group-title">📖 호텔 주변 정보 가이드 (HTML 파일) <span class="loc-count">${g?'등록됨':'없음'}</span></div>
+    <div class="loc-empty" style="text-align:left">호텔 정보와 호텔 주변의 쇼핑·관광·미식 위치·링크 및 안내 카드가 담긴 HTML 파일 하나를 올리면, 고객 화면 "📍 위치보기"에 "호텔 주변 정보 가이드"로 노출됩니다. (골프장·숙박 위치 링크는 위에서 그대로 입력)</div>
+    ${g ? `<div class="loc-row loc-guide-row"><span class="loc-guide-name" title="${escapeAttr(g.name||'')}">📄 ${escapeAttr(g.name||'가이드.html')}${g.size?` <em>${kb(g.size)}</em>`:''}${g.at?` <em>${escapeAttr(String(g.at).slice(0,10))}</em>`:''}</span>
       <div class="loc-btns"><a class="apc-btn-sm" href="${escapeAttr(g.url)}" target="_blank" rel="noopener" onclick="event.preventDefault();previewLocGuide()">미리보기</a><button type="button" class="apc-btn-sm apc-delete" onclick="removeLocGuide()">연결 해제</button></div></div>` : ''}
     <label class="apc-btn-sm loc-guide-pick" style="cursor:pointer;display:inline-block">${g?'파일 교체':'+ HTML 파일 선택'}<input type="file" accept=".html,.htm,text/html" hidden onchange="uploadLocGuide(this)"></label>
     <span class="loc-guide-st" id="locGuideSt"></span>
@@ -22241,7 +22245,7 @@ async function uploadLocGuide(input){
 }
 function removeLocGuide(){
   const p=getAdvProduct(); if (!p || !p.locGuide) return;
-  if (!confirm('주변 정보 가이드 연결을 해제할까요? (파일 자체는 저장소에 남아 있고, 예전 미식·관광/쇼핑 링크가 있으면 다시 노출됩니다)')) return;
+  if (!confirm('호텔 주변 정보 가이드 연결을 해제할까요? (파일 자체는 저장소에 남아 있고, 예전 미식·관광/쇼핑 링크가 있으면 다시 노출됩니다)')) return;
   delete p.locGuide; saveAdvChange(); renderAdvBody();
 }
 function previewLocGuide(){ const g = pdLocGuide(getAdvProduct()); if (g) openLocGuide(g); }   // 관리자: 고객 화면과 같은 전체 화면 보기로 미리보기
@@ -25463,23 +25467,25 @@ function showEntryPopups(){
     </div>`;
   }).join('');
   stage.classList.add('show');
-  fitPopupStage();
+  fitPopupStage('popupStage');
   tgtScrollLock('entryPopup', true);
   sessionStorage.setItem('popupShown','1');
   return true;
 }
 // 상품카드 팝업(데스크톱에서 140% 확대)이 화면(노트북 등)보다 커서 위·아래가 잘리는 것을 막는다 — 카드 전체(여러 장이면 묶음)가
 // 한 화면에 들어오는 가장 큰 배율(최대 1.4, 최소 0.5)을 찾아 --popup-zoom으로 지정한다
-function fitPopupStage(){
-  const stage = document.getElementById('popupStage'); if (!stage) return;
-  if (!stage.classList.contains('show') || window.innerWidth<=780 || !stage.querySelector('.popup-card')){ stage.style.removeProperty('--popup-zoom'); stage.style.removeProperty('--pv-ar'); return; }
-  const fits = ()=> stage.scrollHeight<=stage.clientHeight+1 && stage.scrollWidth<=stage.clientWidth+1;
+function fitPopupStage(id){
+  if (!id){ fitPopupStage('popupStage'); fitPopupStage('epPopupStage'); return; }   // 항목별 요금표 팝업·EDITOR'S PICK 팝업 모두
+  const stage = document.getElementById(id); if (!stage) return;
+  if (!stage.classList.contains('show') || window.innerWidth<=780 || !stage.querySelector('.popup-card, .ep-popup-box')){ stage.style.removeProperty('--popup-zoom'); stage.style.removeProperty('--pv-ar'); return; }
+  const checkW = id==='popupStage';   // EDITOR'S PICK 캐러셀은 옆 슬라이드가 가로로 길게 이어져 있어 세로만 확인한다
+  const fits = ()=> stage.scrollHeight<=stage.clientHeight+1 && (!checkW || stage.scrollWidth<=stage.clientWidth+1);
   // 1) 가로 폭은 전체 공지 팝업과 같게(zoom 1.625 = 520px) 두고, 이미지(기본 4:3)를 조금씩 납작하게 해 한 화면에 맞춘다
   let z = 1.625;
   stage.style.setProperty('--popup-zoom', String(z));
   let ar = 4/3;
   stage.style.setProperty('--pv-ar', String(ar));
-  while (!fits() && ar < 2.4){ ar += 0.05; stage.style.setProperty('--pv-ar', ar.toFixed(3)); }
+  while (!fits() && ar < 2.8){ ar += 0.05; stage.style.setProperty('--pv-ar', ar.toFixed(3)); }
   // 2) 그래도 안 들어오면(글이 아주 긴 경우 등) 전체를 조금씩 줄인다
   while (!fits() && z > 0.5){ z = Math.round((z-0.05)*100)/100; stage.style.setProperty('--popup-zoom', String(z)); }
 }
@@ -25489,7 +25495,7 @@ function closeSinglePopup(btn){
   card.classList.add('closing');
   setTimeout(()=>{
     card.remove();
-    if (!document.querySelectorAll('#popupStage .popup-card').length) closePopupStage(); else fitPopupStage();
+    if (!document.querySelectorAll('#popupStage .popup-card').length) closePopupStage(); else fitPopupStage('popupStage');
   }, 250);
 }
 function closePopupStage(){
@@ -25592,6 +25598,7 @@ function showEditorsPickPopup(){
   renderEpPopup();
   const stage = document.getElementById('epPopupStage');
   stage.classList.add('show');
+  fitPopupStage('epPopupStage');
   tgtScrollLock('epPopup', true);
   epPopupStartAuto();
   return true;

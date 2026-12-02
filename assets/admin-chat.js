@@ -59,7 +59,7 @@
   // 수집 경로 — 고객 정보가 어디서 들어왔는지(방문 페이지 값으로 구분): 상품카드 > 📍위치보기 > 주변 정보 가이드 / 상담 신청서(신청자 정보) / 실시간 상담 창
   function srcOf(page){
     const p = String(page||'');
-    if (/location-guide/i.test(p)){ const prod = p.split('·').slice(1).join('·').trim(); return {key:'guide', label:'📍 위치보기 · 주변 정보 가이드' + (prod ? ' (' + prod + ')' : ''), short:'📍 위치보기'}; }
+    if (/location-guide/i.test(p)){ const prod = p.split('·').slice(1).join('·').trim(); return {key:'guide', label:'📍 위치보기 · 호텔 주변 정보 가이드' + (prod ? ' (' + prod + ')' : ''), short:'📍 위치보기'}; }
     if (/#booking/i.test(p)) return {key:'booking', label:'📝 상담 신청서 (신청자 정보)', short:'📝 신청서'};
     return {key:'chat', label:'💬 실시간 상담 창', short:'💬 상담창'};
   }
@@ -366,7 +366,7 @@
     return S.sessions.map(s=>{
       const meta = [s.gender, region(s)].filter(Boolean).join(' · ');
       return `<button type="button" class="tca-item${s.id===S.sel?' on':''}" data-act="sel" data-id="${esc(s.id)}">
-        <div class="r1"><span>${esc(maskName(s.name))}</span><span class="tca-chip ${statusCls(s)}">${esc(s.status)}</span>${srcOf(s.page).key==='guide' ? '<span class="tca-chip src" title="상품카드 위치보기 › 주변 정보 가이드에서 수집">📍 위치보기</span>' : ''}${s.unread_admin>0 && s.status!=='종료' ? `<span class="tca-dot">${s.unread_admin>9?'9+':s.unread_admin}</span>` : ''}</div>
+        <div class="r1"><span>${esc(maskName(s.name))}</span><span class="tca-chip ${statusCls(s)}">${esc(s.status)}</span>${srcOf(s.page).key==='guide' ? '<span class="tca-chip src" title="상품카드 위치보기 › 호텔 주변 정보 가이드에서 수집">📍 위치보기</span>' : ''}${s.unread_admin>0 && s.status!=='종료' ? `<span class="tca-dot">${s.unread_admin>9?'9+':s.unread_admin}</span>` : ''}</div>
         <div class="r2"><span>${esc(maskPhone(s.phone))}</span><span>${when(s.last_message_at)}</span></div>
         ${(meta || waitChip(s) || assignChip(s)) ? `<div class="r3">${waitChip(s)}${assignChip(s)}${meta ? `<span>${esc(meta)}</span>` : ''}</div>` : ''}
       </button>`;
@@ -530,7 +530,7 @@
       <select data-cf="status">${opt('','전체 상태',C.status)}${['대기','상담중','종료'].map(x=>opt(x,x,C.status)).join('')}</select>
       <select data-cf="gender">${opt('','성별 전체',C.gender)}${opt('남','남',C.gender)}${opt('여','여',C.gender)}</select>
       <select data-cf="sido">${opt('','출발지역 전체',C.sido)}${SIDO.map(x=>opt(x,x,C.sido)).join('')}</select>
-      <select data-cf="src">${opt('','수집 경로 전체',C.src)}${opt('guide','📍 위치보기(주변 정보 가이드)',C.src)}${opt('booking','📝 상담 신청서(신청자 정보)',C.src)}${opt('chat','💬 실시간 상담 창',C.src)}</select>
+      <select data-cf="src">${opt('','수집 경로 전체',C.src)}${opt('guide','📍 위치보기(호텔 주변 정보 가이드)',C.src)}${opt('booking','📝 상담 신청서(신청자 정보)',C.src)}${opt('chat','💬 실시간 상담 창',C.src)}</select>
       <input type="search" data-cf="q" value="${esc(C.q)}" placeholder="이름·연락처(4자리 이상)·메모 검색">
       <button type="button" class="tca-mini" data-act="creload">새로 고침</button></div>`;
     const acts = `<div class="tcc-acts"><b>${rows.length}명</b><span class="tca-hint">(목록의 이름·연락처는 개인정보 보호를 위해 일부 가려서 표시합니다)</span>

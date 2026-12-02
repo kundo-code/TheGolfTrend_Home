@@ -1630,6 +1630,10 @@ html.pa-open,html.pa-open body{overflow:hidden}
 .pc-opt.pc-opt-map.other{background:var(--pine-deep)}
 .pc-opt.pc-opt-guide{background:linear-gradient(135deg,#E9C77E,#C99A45);color:#2a1d05}
 .pc-opt.pc-opt-guide .pc-opt-emoji{background:rgba(42,29,5,.12)}
+/* [추가] 위치·가이드 선택창 버튼 음영 — 아래로 갈수록 어두운 면 + 윗면 하이라이트 + 그림자 */
+.pc-loc-chooser .pc-opt{position:relative;overflow:hidden;box-shadow:0 5px 12px rgba(10,23,48,.32),inset 0 1px 0 rgba(255,255,255,.4),inset 0 -5px 9px rgba(0,0,0,.2)}
+.pc-loc-chooser .pc-opt::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;background:linear-gradient(180deg,rgba(255,255,255,.22) 0%,rgba(255,255,255,0) 50%,rgba(0,0,0,.1) 100%)}
+.pc-loc-chooser .pc-opt:active{transform:translateY(1px);box-shadow:0 2px 5px rgba(10,23,48,.3),inset 0 2px 5px rgba(0,0,0,.25)}
 /* [추가] 주변 정보 가이드(등록한 HTML 파일) 전체 화면 보기 */
 /* 주변 정보 가이드 열람 전 신청자 정보 입력 창 */
 .gg-back{position:fixed;inset:0;z-index:100001;background:rgba(10,23,48,.68);backdrop-filter:blur(4px);display:flex;justify-content:center;padding:20px;overflow:auto}
@@ -5520,6 +5524,11 @@ input::placeholder,textarea::placeholder{color:var(--nm-placeholder);opacity:1}
 @media(min-width:781px){
   .pd-contact:has(> a:nth-child(3)){grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+.pd-contact a.loc,.pd-contact a.loc:hover,.pd-contact a.loc:active{
+  /* [추가] "📍위치・가이드" — 어두운 유리 면 + 금색 이중 테두리(화면 상단 국가 알약 디자인) */
+  background:var(--gb-gloss) padding-box,linear-gradient(112deg,#10172b 0%,#1b2236 34%,#3b4050 52%,#1a2033 68%,#0f1629 100%) padding-box,var(--gb-rim) border-box;
+  color:#fff;font-weight:800;text-shadow:0 1px 2px rgba(0,0,0,.55);cursor:pointer;
+  box-shadow:inset 0 0 0 1px rgba(255,226,140,.75),inset 0 -6px 10px rgba(0,0,0,.35),var(--gb-shadow)}
 .pd-contact a:hover{filter:brightness(1.05) saturate(1.05);transform:translateY(-1px)}
 .pd-contact a:active{filter:brightness(.95);transform:translateY(1px)}
 
@@ -15665,7 +15674,7 @@ function openLocChooser(){
   const el = document.createElement('div');
   el.className = 'pc-chooser'; el.id = 'postChooser';
   el.setAttribute('role','dialog'); el.setAttribute('aria-modal','true');
-  el.innerHTML = `<div class="pc-chooser-card"><div class="pc-chooser-head">📍 어느 위치를 볼까요?<button type="button" class="pc-chooser-x" aria-label="닫기" onclick="closePostChooser()">×</button></div>${groups}<button type="button" class="pc-chooser-close-b" onclick="closePostChooser()">닫기</button></div>`;
+  el.innerHTML = `<div class="pc-chooser-card pc-loc-chooser"><div class="pc-chooser-head">📍 어느 위치를 볼까요?<button type="button" class="pc-chooser-x" aria-label="닫기" onclick="closePostChooser()">×</button></div>${groups}<button type="button" class="pc-chooser-close-b" onclick="closePostChooser()">닫기</button></div>`;
   el.addEventListener('click', e=>{ if (e.target===el) closePostChooser(); });
   document.body.appendChild(el);
 }
@@ -17613,7 +17622,7 @@ function renderProductDetail(p,cat,idx){
   contactBtns.push(`<a onclick="closeProductDetail();tkPickDest(DEST_LABELS['${cat.id}']||'${cat.ko}');window.scrollTo({top:scrollTargetY(document.getElementById('booking')),behavior:'smooth'})"><img class="pd-contact-ic" src="assets/icons/icon-inquiry.png" alt="" width="64" height="64" draggable="false"> 예약 문의</a>`);
   // [추가] 예약 문의 오른쪽에 "📍 위치보기" — 관리자에서 등록한 숙박·골프장 위치 링크(국내 카카오맵 / 해외 구글맵)로 이동.
   // 등록된 링크가 하나도 없으면 버튼을 노출하지 않는다
-  if (pdLocCount(p)) contactBtns.push(`<a class="loc" role="button" tabindex="0" onclick="openLocChooser()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openLocChooser()}">📍 위치보기</a>`);
+  if (pdLocCount(p)) contactBtns.push(`<a class="loc" role="button" tabindex="0" onclick="openLocChooser()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openLocChooser()}">📍위치・가이드</a>`);
   html += `<div class="pd-slot"><div class="pd-section-title">📞 문의하기</div>
     <div class="pd-contact">${contactBtns.join('')}</div></div>`;
 
@@ -19085,7 +19094,7 @@ function switchTab(tab){
 }
 const TGT_CRM_VERSION='2026112002';
 // [추가] 실시간 상담(채팅) — 방문자 화면(assets/live-chat.js)은 상담 버튼을 처음 누를 때, 상담원 화면(assets/admin-chat.js)은 관리자 로그인 후 불러온다
-const TGT_CHAT_VERSION='2026120505';
+const TGT_CHAT_VERSION='2026120506';
 let _tgtChatLoading = null, _tgtChatAdminLoading = null;
 function tgtLoadScript(src){
   return new Promise((resolve, reject)=>{ const sc = document.createElement('script'); sc.src = src; sc.onload = resolve; sc.onerror = ()=>reject(new Error('load failed: '+src)); document.head.appendChild(sc); });

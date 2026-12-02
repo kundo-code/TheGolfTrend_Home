@@ -38,9 +38,9 @@
 .tct-r1 label,.tct-r2 label,.tct-fee label{display:flex;flex-direction:column;gap:3px;font-size:.74rem;font-weight:800;color:#3a4658}
 .tct-fee{display:flex;flex-wrap:wrap;gap:8px 10px;margin:6px 0 10px}.tct-fee label{flex:1 1 130px;min-width:120px}.tct-fee label.nr{flex:0 0 56px;min-width:56px}
 .tct-fee input[type=number]{-moz-appearance:textfield;padding-left:6px!important;padding-right:4px!important}.tct-fee input[type=number]::-webkit-inner-spin-button,.tct-fee input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
-.tct-pv .rd{color:#d41f1f;font-weight:800}
+.tct-pv .rd{color:#d41f1f;font-weight:800}.tct-pv .bl{color:#1d4ed8}.tct-pv .rr{color:#d41f1f}
 .tct-dh{display:flex;align-items:center;justify-content:space-between;gap:8px}.tct-hd{display:flex;align-items:center;gap:5px;font-size:.8rem;font-weight:700;color:#3a4658;cursor:pointer;white-space:nowrap}
-.tct-mgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 8px;margin:4px 0 2px 4px}.tct-ml{display:grid;grid-template-columns:minmax(0,1fr) 62px;gap:3px;align-items:center;margin:0}.tct-ml select{padding:5px 2px!important;font-size:.74rem!important}.tct-ml label{display:flex;align-items:center;gap:4px;font-size:.8rem;font-weight:700;cursor:pointer;white-space:nowrap}.tct-ml.s-in label{color:#1d4ed8}.tct-ml.s-out label{color:#c0392b}.tct-box .tct-ml.s-in>select.tct-f{color:#1d4ed8!important}.tct-box .tct-ml.s-out>select.tct-f{color:#c0392b!important}
+.tct-mgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 18px;margin:4px 0 2px 4px}.tct-ml{display:grid;grid-template-columns:auto 62px;justify-content:start;gap:4px;align-items:center;margin:0}.tct-ml select{padding:5px 2px!important;font-size:.74rem!important}.tct-ml label{display:flex;align-items:center;gap:4px;font-size:.8rem;font-weight:700;cursor:pointer;white-space:nowrap}.tct-ml.s-in label{color:#1d4ed8}.tct-ml.s-out label{color:#c0392b}.tct-box .tct-ml.s-in>select.tct-f{color:#1d4ed8!important}.tct-box .tct-ml.s-out>select.tct-f{color:#c0392b!important}
 .tct-pv{min-height:440px;max-height:70vh;overflow:auto;padding:10px 12px;border:1px solid #c7cfdc;border-radius:9px;background:#fff;font-size:.9rem;line-height:1.6;white-space:pre-wrap;outline:none}
 .tct-pv .v{color:#1d4ed8;font-weight:800}.tct-pv .in .v,.tct-pv .out .v{color:inherit}.tct-pv .h{font-weight:800}.tct-pv .in{color:#1d4ed8}.tct-pv .out{color:#c0392b}.tct-pv .sep{color:#dde2ea}
 .tct-it.s-in .d *{color:#1d4ed8}.tct-it.s-out .d *{color:#c0392b}.tct-it .l{white-space:nowrap}
@@ -181,10 +181,10 @@
       if (!ln) return '<div><br></div>';
       let c = '';
       if (/^─/.test(ln)) c = 'sep';
-      else if (/^📦/.test(ln)){ c = 'h in'; mode = 'in'; } else if (/^🚫/.test(ln)){ c = 'h out'; mode = 'out'; }
+      else if (/^(📦|✅)/.test(ln)){ c = 'h in'; mode = 'in'; } else if (/^(🚫|❌)/.test(ln)){ c = 'h out'; mode = 'out'; }
       else if (/^(📅|⛳|💰|📝)/.test(ln) || (i===0 && /안내$/.test(clean(ln)) && /\uE000/.test(ln)) || /^\[?(공지|📢|🎉)/.test(ln) || /^📢|^🎉/.test(ln)){ c = 'h'; mode = ''; }
       else if (/^✓/.test(ln)) c = 'in'; else if (/^X /.test(ln)) c = 'out';
-      return `<div class="${c}">${esc(ln).replace(/\uE000/g,'<span class="v">').replace(/\uE001/g,'</span>').replace(/\uE002/g,'<span class="rd">').replace(/\uE003/g,'</span>')}</div>`;
+      return `<div class="${c}">${esc(ln).replace(/\uE000/g,'<span class="v">').replace(/\uE001/g,'</span>').replace(/\uE002/g,'<span class="rd">').replace(/\uE003/g,'</span>').replace(/\uE004/g,'<span class="bl">').replace(/\uE005/g,'</span>').replace(/\uE006/g,'<span class="rr">').replace(/\uE007/g,'</span>')}</div>`;
     }).join('');
   }
   const fmtMD = d => d ? `${d.getMonth()+1}/${d.getDate()}(${WD[d.getDay()]})` : '';
@@ -207,7 +207,9 @@ const rw = (course, times)=>({hide:true, course, times});
   const IT = f => [['air','✈️','왕복 항공 요금(유류 및 TAX포함)',1],['tr1','🚌','공항 ⇔ 호텔 왕복 송영비',1],['tr2','🚌','골프장 ⇔ 호텔 왕복 송영비',1],['green','⛳','그린피'],['cart','💁🏻‍♀️','캐디방식'],['stay','🛏️','숙박'],['meal','🍽️','식사']].filter(x=>f.ver==='ovs' || !x[3]);
   const V = x => '' + x + '';   // 입력값이 자동으로 들어간 자리 표시(미리보기에서 파랑 볼드로 구분 · 보낼 때는 제거)
   const RD = x => '' + x + '';   // 빨간색 볼드(입금 완료 안내 문구)
-  const clean = t => String(t||'').replace(/[-]/g,'');
+  const BL = x => '' + x + '';   // 파랑(굵지 않음)
+  const RR = x => '' + x + '';   // 빨강(굵지 않음)
+  const clean = t => String(t||'').replace(/[-]/g,'');
   // kind: 'resv'(예약 안내) / 'confirm'(예약 확정 안내) — 같은 양식(같은 입력 항목)에서 만든다
   function genResv(f, kind){
     const confirm = kind==='confirm';
@@ -220,9 +222,17 @@ const rw = (course, times)=>({hide:true, course, times});
     L.push(`  ❖ 기간: ${ds.length ? V(fmtMD(ds[0])+' ~ '+fmtMD(ds[ds.length-1])) : V('출발일 ~ 종료일 선택')}`);
     L.push(`  ❖ 인원: ${V((f.teams||'n')+'팀')} (총 ${V((f.people||'n')+'명')})`);
     L.push(`  ❖ 숙박: ${V(f.stay||'숙소이름')} ${V((f.room||'n')+'인실')} × ${V((f.ea||'n')+'ea')}`, bar, '⛳ 티오프 시간');
+    // 코스 이름 · ㅣ · 시간이 일차마다 같은 위치에서 시작하고 같은 칸에서 끝나도록 글자 폭(한글 1, 숫자·영문 약 0.55, 공백 0.28)을 계산해 공백으로 맞춘다
+    const cw = c => /[\u1100-\u11ff\u3130-\u318f\uac00-\ud7af\u3000-\u303f\uff00-\uffef\u4e00-\u9fff]/.test(c) ? 1 : (c===' ' ? .28 : /[0-9]/.test(c) ? .56 : /[,.:;]/.test(c) ? .28 : c==='-' ? .36 : /[()]/.test(c) ? .34 : /[A-Z]/.test(c) ? .64 : .54);
+    const sw = t => [...String(t)].reduce((a,c)=>a+cw(c),0);
+    const pad = (t, w) => t + ' '.repeat(Math.max(0, Math.round((w - sw(t)) / .28)));
+    const teeRows = [];
+    ds.forEach((d,i)=>{ ((f.days[i]||{}).rows||[]).forEach(r=>{ const ts = r.times.map(x=>x.trim()).filter(Boolean); const nm = [f.golf && !r.hide ? f.golf : '', r.course].filter(Boolean).join(', '); if (nm || ts.length) teeRows.push({nm, ts}); }); });
+    const nmW = Math.max(0, ...teeRows.map(x=>sw(x.nm))), tkW = [];
+    teeRows.forEach(x=>x.ts.forEach((t,k)=>{ tkW[k] = Math.max(tkW[k]||0, sw(t)); }));
     ds.forEach((d,i)=>{
       L.push(`  ▶ ${i+1}일차${f.ver==='ovs' && i===ds.length-1 ? '(귀국일)' : ''} : ${V(fmtMD(d))}`);
-      ((f.days[i]||{}).rows||[]).forEach(r=>{ const t = r.times.map(x=>x.trim()).filter(Boolean).join(', '); if (!r.course && !t) return; const nm = [f.golf && !r.hide ? f.golf : '', r.course].filter(Boolean).join(', '); L.push(`      - ${nm ? V(nm) : ''}${t ? '  ㅣ  '+V(t) : ''}`); });
+      ((f.days[i]||{}).rows||[]).forEach(r=>{ const t = r.times.map(x=>x.trim()).filter(Boolean).join(', '); if (!r.course && !t) return; const nm = [f.golf && !r.hide ? f.golf : '', r.course].filter(Boolean).join(', '); const nmP = nm ? pad(nm, nmW) : ''; const tp = r.times.map(x=>x.trim()).filter(Boolean).map((x,k,arr)=>k<arr.length-1 ? pad(x+',', (tkW[k]||0)+.28)+' ' : x).join(''); L.push(`      - ${nm ? V(nmP.replace(/ +$/,'')) + nmP.slice(nmP.replace(/ +$/,'').length) : ''}${tp ? '  ㅣ  '+V(tp) : ''}`); });
     });
     L.push(' ※ 골프장 상황에 따라 약간의 시간이 변동 될 수 있습니다.', bar);
     const inn = [], out = [], it = f.items;
@@ -241,7 +251,7 @@ const rw = (course, times)=>({hide:true, course, times});
       else line = `${ic} ${lab}`;
       if (st==='in') inn.push('✓ '+line); else if (st==='out') out.push('X '+line);
     });
-    L.push('📦 포함 사항', ...(inn.length ? inn : ['  (선택한 항목 없음)']), '', '🚫 불포함 사항', ...(out.length ? out : ['  (선택한 항목 없음)']), bar);
+    L.push('✅ 포함 사항', ...(inn.length ? inn : ['  (선택한 항목 없음)']), '', '❌ 불포함 사항', ...(out.length ? out : ['  (선택한 항목 없음)']), bar);
     const per = people ? Math.round(total/people) : 0, bal = total - people*dep, balPer = people ? Math.round(bal/people) : 0;
     const due = a ? new Date(a.getFullYear(), a.getMonth(), a.getDate()-15) : null;
     const depTxt = dep%10000===0 ? dep/10000+'만' : won(dep);
@@ -252,7 +262,9 @@ const rw = (course, times)=>({hide:true, course, times});
     if (!confirm && f.depDone==='done') L.push(RD(`💰 ${dTxt(f.depDate)}예약금 입금 완료되셨습니다.`));   // 예약 안내: 잔금 윗줄
     L.push(`  ▶ 잔금: ${V(balAmt ? won(balAmt)+'원' : (total && people ? won(bal)+'원' : '000원'))}${confirm ? ' ' + (f.balDone==='done' ? RD(`- ${dTxt(f.balDate)}전액 입금 완료되셨습니다.`) : RD('- 입금 진행 부탁드립니다.')) : ''}`, `     (1인당 요금 ${V(balPer ? won(balPer)+'원' : '000원')})`, `  ※ 출발일 기준 15일 전까지${due ? ' - '+V(fmtMD(due))+' 까지' : ''}`, bar);
     L.push('📝 취소료 규정(예약 확정 기준)', '➣ 예약 취소 시 출발일까지 남은 기간에 따라 취소료가 발생할 수 있습니다.', '➣ 취소료는 총 여행경비를 기준으로 적용됩니다.', '',
-      f.ver==='ovs' ? '30일 이상 전액 환불 ㅣ 20일 ~ 29일 10%' : '25일 이상 전액 환불 ㅣ 20일 ~ 24일 10%', '10일 ~ 19일 20% ㅣ 7일 ~ 9일 30% ㅣ 4일 ~ 6일 50%', '1일 ~ 3일 (당일 No Show 포함) 100% (환불 X)', '',
+      ...(f.ver==='ovs'
+        ? ['30일 이상 전액 환불 ㅣ 20일 ~ 29일 10%', '10일 ~ 19일 20% ㅣ 7일 ~ 9일 30% ㅣ 4일 ~ 6일 50%', '1일 ~ 3일 (당일 No Show 포함) 100% (환불 X)']
+        : [BL('22일 전 전액 환불') + ' ㅣ 15일 ~ 21일 20% ㅣ 8일 ~ 14일 50%', RR('1일 ~ 7일 (당일 No Show 포함) 100% (환불 X)')]), '',
       '※ 본 상품은 골프장 및 숙박시설의 사전 예약 조건에 따라 별도의 특별약관이 적용될 수 있습니다.', '※ 예약 전 취소·환불 기준을 안내하고 고객님의 동의를 받은 후 진행합니다.', '',
       ...(confirm ? ['📝 본 예약 확정 안내는 여행계약서를 대신합니다.'] : ['😊 예약 해주셔서 감사합니다.', '     즐거운 라운딩 되시길 바랍니다! 😊']));
     return L.join('\n');

@@ -22,7 +22,7 @@
     avail: localStorage.getItem(AVAIL_KEY) !== '0', sound: localStorage.getItem(SOUND_KEY) !== '0', push: localStorage.getItem(PUSH_KEY) === '1',
     root:null, view:'chat', bgTimer:null, uiTimer:null, pingTimer:null, busy:false, baseTitle:document.title, sending:false, loadedList:false,
     uid:null, myName:'', floatOpen:false, floatRoot:null, threadTab:'chat', reveal:{},
-    cust:{period:'90', status:'', gender:'', sido:'', src:'', q:'', unmask:false, rows:[], loaded:false, loading:false, error:'', withMsgs:false},
+    cust:{period:'90', status:'', gender:'', sido:'', src:'', q:'', unmask:false, sel:new Set(), rows:[], loaded:false, loading:false, error:'', withMsgs:false},
     stats:{period:'30', data:null, loading:false, error:''}};
 
   const $ = (sel, root) => (root||document).querySelector(sel);
@@ -61,6 +61,7 @@
     const p = String(page||'');
     if (/location-guide/i.test(p)){ const prod = p.split('·').slice(1).join('·').trim(); return {key:'guide', label:'📍 위치보기 · 호텔 주변 정보 가이드' + (prod ? ' (' + prod + ')' : ''), short:'📍 위치보기'}; }
     if (/#booking/i.test(p)) return {key:'booking', label:'📝 상담 신청서 (신청자 정보)', short:'📝 신청서'};
+    if (/#import/i.test(p)) return {key:'import', label:'📥 엑셀 가져오기', short:'📥 가져옴'};
     return {key:'chat', label:'💬 실시간 상담 창', short:'💬 상담창'};
   }
   function waitMin(s){ if (!s.waiting_since || s.status === '종료') return null; return Math.max(0, Math.floor((Date.now() - new Date(s.waiting_since).getTime()) / 60000)); }
@@ -530,23 +531,25 @@
       <select data-cf="status">${opt('','전체 상태',C.status)}${['대기','상담중','종료'].map(x=>opt(x,x,C.status)).join('')}</select>
       <select data-cf="gender">${opt('','성별 전체',C.gender)}${opt('남','남',C.gender)}${opt('여','여',C.gender)}</select>
       <select data-cf="sido">${opt('','출발지역 전체',C.sido)}${SIDO.map(x=>opt(x,x,C.sido)).join('')}</select>
-      <select data-cf="src">${opt('','수집 경로 전체',C.src)}${opt('guide','📍 위치보기(호텔 주변 정보 가이드)',C.src)}${opt('booking','📝 상담 신청서(신청자 정보)',C.src)}${opt('chat','💬 실시간 상담 창',C.src)}</select>
+      <select data-cf="src">${opt('','수집 경로 전체',C.src)}${opt('guide','📍 위치보기(호텔 주변 정보 가이드)',C.src)}${opt('booking','📝 상담 신청서(신청자 정보)',C.src)}${opt('chat','💬 실시간 상담 창',C.src)}${opt('import','📥 엑셀 가져오기',C.src)}</select>
       <input type="search" data-cf="q" value="${esc(C.q)}" placeholder="이름·연락처(4자리 이상)·메모 검색">
       <button type="button" class="tca-mini" data-act="creload">새로 고침</button></div>`;
     const acts = `<div class="tcc-acts"><b>${rows.length}명</b><span class="tca-hint">(목록의 이름·연락처는 개인정보 보호를 위해 일부 가려서 표시합니다)</span>
       <span style="flex:1"></span>
       <button type="button" class="tca-mini ${C.unmask?'pri':''}" data-act="cunmask" title="2중 관리자 비밀번호 확인 후 이름·연락처의 가림을 풀어서 봅니다">${C.unmask?'🔓 고객정보 (가림 해제 중 · 누르면 다시 가림)':'🔒 고객정보'}</button>
+      <button type="button" class="tca-mini pri" data-act="cmsg" title="선택한 고객에게 공지·예약 안내·이벤트 안내 메시지 만들어 보내기">✉️ 메시지 보내기${C.sel.size?` (${C.sel.size}명)`:''}</button>
+      <button type="button" class="tca-mini" data-act="cimport" title="엑셀(.xlsx)·CSV 파일의 고객을 가져옵니다(이름+연락처가 같은 고객은 건너뜀)">📥 엑셀 가져오기</button>
       <label class="tca-sw" style="font-size:.78rem"><input type="checkbox" data-act="cmsgs" ${C.withMsgs?'checked':''}> 대화 내용 포함</label>
       <button type="button" class="tca-mini pri" data-act="xlsx">📊 엑셀(.xlsx) 내보내기</button><button type="button" class="tca-mini" data-act="csv">⬇ CSV 내려받기</button></div>`;
     let table;
     if (C.loading && !C.loaded) table = '<div class="tca-empty">불러오는 중...</div>';
     else if (C.error) table = `<div class="tca-warn">불러오기 실패: ${esc(C.error)}</div>`;
     else if (!rows.length) table = '<div class="tca-empty">조건에 맞는 고객이 없어요.</div>';
-    else table = `<div class="tcc-tbl-wrap"><table class="tcc-tbl"><thead><tr><th>상담 시작</th><th>이름</th><th>연락처</th><th>성별</th><th>출발지역</th><th>수집 경로</th><th>상태</th><th>담당</th><th>메모</th><th></th></tr></thead><tbody>${
-      rows.slice(0, 500).map(r=>`<tr><td>${esc(when(r.created_at))}</td><td>${esc(C.unmask ? r.name : maskName(r.name))}</td><td>${esc(C.unmask ? r.phone : maskPhone(r.phone))}</td><td>${esc(r.gender||'미확인')}</td><td>${esc(region(r)||'미확인')}</td><td>${esc(srcOf(r.page).short)}</td>
+    else table = `<div class="tcc-tbl-wrap"><table class="tcc-tbl"><thead><tr><th style="width:30px"><input type="checkbox" data-act="csall" title="전체 선택/해제" ${rows.slice(0,500).length && rows.slice(0,500).every(x=>C.sel.has(x.id))?'checked':''}></th><th>상담 시작</th><th>이름</th><th>연락처</th><th>성별</th><th>출발지역</th><th>수집 경로</th><th>상태</th><th>담당</th><th>메모</th><th></th></tr></thead><tbody>${
+      rows.slice(0, 500).map(r=>`<tr><td><input type="checkbox" data-act="csel" data-id="${esc(r.id)}" ${C.sel.has(r.id)?'checked':''}></td><td>${esc(when(r.created_at))}</td><td>${esc(C.unmask ? r.name : maskName(r.name))}</td><td>${esc(C.unmask ? r.phone : maskPhone(r.phone))}</td><td>${esc(r.gender||'미확인')}</td><td>${esc(region(r)||'미확인')}</td><td>${esc(srcOf(r.page).short)}</td>
         <td><span class="tca-chip ${statusCls(r)}">${esc(r.status)}</span></td><td>${esc(r.assigned_name||'-')}</td>
         <td>${S.v2 ? `<div class="memo"><input data-cmemo="${esc(r.id)}" maxlength="2000" value="${esc(r.memo||'')}" placeholder="간단 메모"><button type="button" data-act="cmemo" data-id="${esc(r.id)}">저장</button></div>` : '-'}</td>
-        <td><button type="button" class="tca-mini" data-act="copen" data-id="${esc(r.id)}">대화</button></td></tr>`).join('')}</tbody></table></div>${rows.length > 500 ? '<div class="tcc-note">화면에는 최근 500명까지 표시합니다. 내보내기 파일에는 조건에 맞는 전체가 담깁니다.</div>' : ''}`;
+        <td style="white-space:nowrap"><button type="button" class="tca-mini" data-act="copen" data-id="${esc(r.id)}">대화</button> <button type="button" class="tca-mini" data-act="cedit" data-id="${esc(r.id)}">수정</button> <button type="button" class="tca-mini danger" data-act="cdel" data-id="${esc(r.id)}">삭제</button></td></tr>`).join('')}</tbody></table></div>${rows.length > 500 ? '<div class="tcc-note">화면에는 최근 500명까지 표시합니다. 내보내기 파일에는 조건에 맞는 전체가 담깁니다.</div>' : ''}`;
     return `${filters}${acts}${table}
       <div class="tcc-note">내보내기 파일에는 가리지 않은 이름·연락처가 담기므로 2중 관리자 비밀번호를 한 번 더 확인합니다. 내려받은 파일은 상담 목적에만 쓰고, 사용 후 삭제하거나 암호를 걸어 보관하세요. 보유 기간(상담 종료 후 1년)이 지난 상담은 💬 상담에서 삭제하세요.</div>`;
   }
@@ -578,6 +581,17 @@
       fullTime(r.last_message_at), fullTime(r.closed_at), r.memo||'', r.marketing_opt_in ? '동의' : '미동의', r.consent_version||'', r.crm_consultation_id||'', r.page||'', srcOf(r.page).label];
   }
   // 고객 정보 목록의 이름·연락처 가림 해제 — 2중 관리자 비밀번호(숫자 4자리) 확인 후에만 풀고, 10분 뒤 또는 다른 탭으로 나가면 다시 가린다
+  // 수정·삭제·엑셀 가져오기·메시지 보내기는 별도 파일(assets/admin-cust-tools.js)에서 처음 눌렀을 때 불러온다
+  let _toolsLoading = null;
+  async function custTool(act, id){
+    try{
+      if (!window.TGT_CUST_TOOLS){
+        if (!_toolsLoading) _toolsLoading = (typeof tgtLoadScript === 'function' ? tgtLoadScript('assets/admin-cust-tools.js?v=' + (typeof TGT_CHAT_VERSION!=='undefined'?TGT_CHAT_VERSION:'1')) : Promise.reject(new Error('no loader'))).catch(e=>{ _toolsLoading = null; throw e; });
+        await _toolsLoading;
+      }
+      window.TGT_CUST_TOOLS.run(act, id, {S, client, esc, maskName, maskPhone, region, srcOf, loadPin, errText, renderAll, loadCustomers, loadXlsx, SIDO, getKrRegions:()=>({}), custFiltered});
+    }catch(e){ alert('기능을 불러오지 못했어요. 새로고침 후 다시 시도해 주세요. (' + errText(e) + ')'); }
+  }
   async function unmaskCustomers(){
     const C = S.cust;
     if (C.unmask){ C.unmask = false; clearTimeout(C._unT); render(); return; }
@@ -835,6 +849,7 @@
         case 'fclose': closeFloat(); break;
         case 'creload': S.cust.loaded = false; loadCustomers(); break;
         case 'cunmask': unmaskCustomers(); break;
+        case 'cmsg': case 'cimport': case 'cedit': case 'cdel': custTool(t.dataset.act, t.dataset.id); break;
         case 'cmemo': { const inp = container.querySelector(`input[data-cmemo="${CSS_ESC(t.dataset.id)}"]`); if (inp && await saveMemo(t.dataset.id, inp.value, t)){ inp.dataset.dirty = ''; t.classList.remove('dirty'); t.textContent = '✓'; setTimeout(()=>{ t.textContent = '저장'; }, 1500); } break; }
         case 'copen': S.view = 'chat'; select(t.dataset.id); break;
         case 'xlsx': doExport('xlsx'); break;
@@ -866,6 +881,8 @@
       else if (t.dataset.act === 'sound'){ S.sound = t.checked; localStorage.setItem(SOUND_KEY, S.sound?'1':'0'); if (S.sound) beep(); renderAll(); }
       else if (t.dataset.act === 'push'){ enablePush(t.checked); }
       else if (t.dataset.act === 'cmsgs'){ S.cust.withMsgs = t.checked; }
+      else if (t.dataset.act === 'csel'){ if (t.checked) S.cust.sel.add(t.dataset.id); else S.cust.sel.delete(t.dataset.id); renderAll(); }
+      else if (t.dataset.act === 'csall'){ custFiltered().slice(0,500).forEach(x=>{ if (t.checked) S.cust.sel.add(x.id); else S.cust.sel.delete(x.id); }); renderAll(); }
       else if (t.dataset.cf){ const k = t.dataset.cf; S.cust[k] = t.value; if (k === 'period'){ S.cust.loaded = false; loadCustomers(); } else render(); }
       else if (t.dataset.sf){ S.stats.period = t.value; S.stats.data = null; loadStats(); }
     });

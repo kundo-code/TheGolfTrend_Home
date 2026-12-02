@@ -1,0 +1,279 @@
+/* THE GOLF TREND — 고객·실시간 상담 › 고객 정보 도구: 수정 · 삭제 · 엑셀 가져오기 · 메시지 보내기(공지 / 예약 안내 / 이벤트·자유 안내)
+ * assets/admin-chat.js가 처음 눌렀을 때 불러온다. 메시지는 이 화면에서 만들고, 문자·카카오톡·네이트온·위챗·라인 앱을 열거나 복사해서 보낸다(자동 발송 아님).
+ * DB: 엑셀 가져오기는 관리자 전용 함수 tgt_chat_import(p_rows jsonb)를 사용한다(이름+연락처가 같은 고객은 건너뜀). */
+(function(){
+  'use strict';
+  if (window.TGT_CUST_TOOLS) return;
+  let H = null;   // admin-chat.js가 넘겨 주는 도구 모음
+  const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const digits = s => String(s||'').replace(/\D/g,'');
+  const WD = ['일','월','화','수','목','금','토'];
+  const won = n => (Math.round(Number(n)||0)).toLocaleString('ko-KR');
+
+  const CSS = `
+.tct-ov{position:fixed;inset:0;z-index:100002;background:rgba(10,23,48,.62);display:flex;align-items:flex-start;justify-content:center;padding:18px;overflow:auto}
+.tct-box{width:min(920px,100%);margin:auto;background:#fff;color:#1b2536;border-radius:16px;box-shadow:0 24px 60px rgba(3,13,38,.45);padding:18px 18px 16px;font-family:inherit;box-sizing:border-box}
+.tct-box h3{margin:0 0 10px;font-size:1.05rem;display:flex;align-items:center;gap:8px}.tct-box h3 .x{margin-left:auto;border:0;background:transparent;font-size:1.5rem;line-height:1;cursor:pointer;color:#6b7686}
+.tct-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px 10px;margin:6px 0 10px}
+.tct-g label{display:flex;flex-direction:column;gap:3px;font-size:.74rem;font-weight:800;color:#3a4658}
+.tct-box input[type=text],.tct-box input[type=tel],.tct-box input[type=date],.tct-box input[type=number],.tct-box select,.tct-box textarea{padding:8px 9px;border:1px solid #c7cfdc;border-radius:9px;font:inherit;font-size:.86rem;font-weight:500;color:#1b2536;background:#fff;min-width:0;box-sizing:border-box;width:100%}
+.tct-box textarea{min-height:90px;resize:vertical;line-height:1.5}
+.tct-btns{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:10px}
+.tct-box button.b{padding:8px 13px;border-radius:9px;border:1px solid #c7cfdc;background:#fff;font-weight:800;font-size:.82rem;cursor:pointer;font-family:inherit}
+.tct-box button.b.go{background:#0f2347;border-color:#0f2347;color:#fff}.tct-box button.b.on{background:#E9C77E;border-color:#c9962b;color:#2a1d05}.tct-box button.b.danger{color:#c0392b;border-color:#f3b4ad}
+.tct-tabs,.tct-chs{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.tct-sec{border:1px solid rgba(10,23,48,.12);border-radius:12px;padding:10px 12px;margin:10px 0;background:#fafbfd}.tct-sec h4{margin:0 0 6px;font-size:.88rem}
+.tct-day{border:1px dashed rgba(10,23,48,.25);border-radius:10px;padding:8px;margin:6px 0;background:#fff}.tct-row{display:grid;grid-template-columns:auto minmax(90px,1fr) minmax(120px,2fr) auto;gap:6px;align-items:center;margin:4px 0}
+.tct-times{display:flex;gap:4px;flex-wrap:wrap;align-items:center}.tct-times input{width:78px!important}
+.tct-it{display:grid;grid-template-columns:150px 108px 1fr;gap:6px;align-items:center;margin:4px 0}.tct-it .l{font-size:.84rem;font-weight:700}
+.tct-in{color:#1d4ed8}.tct-out{color:#c0392b}
+.tct-rec{width:100%;border-collapse:collapse;font-size:.82rem;margin-top:6px}.tct-rec td,.tct-rec th{padding:6px 5px;border-bottom:1px solid rgba(10,23,48,.1);text-align:left;vertical-align:middle}
+.tct-note{font-size:.76rem;color:#5b6778;line-height:1.5;margin:4px 0}
+.tct-calc{font-size:.8rem;background:#eef3ff;border-radius:8px;padding:7px 10px;margin-top:6px;line-height:1.6}
+@media(max-width:640px){.tct-it{grid-template-columns:1fr}.tct-row{grid-template-columns:1fr 1fr}}`;
+  let styled = false;
+  function style(){ if (styled) return; styled = true; const s = document.createElement('style'); s.textContent = CSS; document.head.appendChild(s); }
+  function modal(html){
+    style();
+    const ov = document.createElement('div'); ov.className = 'tct-ov'; ov.innerHTML = `<div class="tct-box">${html}</div>`;
+    document.body.appendChild(ov);
+    const close = ()=>{ ov.remove(); };
+    ov.addEventListener('mousedown', e=>{ ov._d = e.target===ov; });
+    ov.addEventListener('click', e=>{ if (e.target===ov && ov._d && !ov.dataset.keep) close(); });
+    return {ov, box:ov.firstChild, close};
+  }
+  async function pinOk(action, title, desc){
+    if (H.S.cust.unmask) return true;   // 이미 가림 해제(2중 비밀번호 확인)한 상태
+    try{ await H.loadPin(); }catch(e){ alert('2중 비밀번호 확인 기능을 불러오지 못했어요.'); return false; }
+    return !!(await window.TGT_PIN.require(action, title, {desc}));
+  }
+  const rowsById = ids => ids.map(id=>H.S.cust.rows.find(r=>r.id===id)).filter(Boolean);
+
+  // ── 수정 ───────────────────────────────────────────────
+  async function editCust(id){
+    const r = H.S.cust.rows.find(x=>x.id===id); if (!r) return;
+    if (!await pinOk('edit_customer','고객정보 수정','고객의 이름·연락처 원본을 보고 수정하려면 2중 관리자 비밀번호(숫자 4자리)를 입력하세요.')) return;
+    const sidos = (typeof KR_REGIONS!=='undefined') ? Object.keys(KR_REGIONS) : H.SIDO;
+    const sgg = s => (typeof krSigungu==='function' ? krSigungu(s) : []);
+    const m = modal(`<h3>✏️ 고객정보 수정<button type="button" class="x" data-x>×</button></h3>
+      <div class="tct-g">
+        <label>이름<input type="text" name="name" maxlength="40" value="${esc(r.name)}"></label>
+        <label>연락처<input type="tel" name="phone" maxlength="30" value="${esc(r.phone)}"></label>
+        <label>성별<select name="gender"><option value="">미확인</option><option ${r.gender==='남'?'selected':''}>남</option><option ${r.gender==='여'?'selected':''}>여</option></select></label>
+        <label>출발지역(시/도)<select name="sido"><option value="">미확인</option>${sidos.map(x=>`<option ${r.region_sido===x?'selected':''}>${esc(x)}</option>`).join('')}</select></label>
+        <label>출발지역(시/군/구)<select name="sgg"></select></label>
+        <label>소식 수신 동의<select name="mk"><option value="0">미동의</option><option value="1" ${r.marketing_opt_in?'selected':''}>동의</option></select></label>
+      </div>
+      <label class="tct-note" style="display:block">메모<textarea name="memo" maxlength="2000">${esc(r.memo||'')}</textarea></label>
+      <div class="tct-note" id="tctErr" style="color:#c0392b"></div>
+      <div class="tct-btns"><button type="button" class="b" data-x>취소</button><button type="button" class="b go" data-save>저장</button></div>`);
+    const q = n => m.box.querySelector(`[name=${n}]`);
+    const fillSgg = ()=>{ const l = sgg(q('sido').value); q('sgg').innerHTML = `<option value="">미확인</option>` + l.map(x=>`<option ${r.region_sigungu===x?'selected':''}>${esc(x)}</option>`).join(''); };
+    fillSgg(); q('sido').onchange = ()=>{ r.region_sigungu = ''; fillSgg(); };
+    m.box.querySelectorAll('[data-x]').forEach(b=>b.onclick = m.close);
+    m.box.querySelector('[data-save]').onclick = async ()=>{
+      const name = q('name').value.trim(), phone = q('phone').value.trim(), err = m.box.querySelector('#tctErr');
+      if (!name || name.length>40){ err.textContent = '이름을 1~40자로 입력해 주세요.'; return; }
+      if (digits(phone).length<8 || digits(phone).length>15){ err.textContent = '연락처를 확인해 주세요(숫자 8~15자리).'; return; }
+      const patch = {name, phone, gender:q('gender').value||null, region_sido:q('sido').value||null, region_sigungu:q('sgg').value||null, marketing_opt_in:q('mk').value==='1', memo:q('memo').value.trim()||null};
+      const { error } = await H.client().from('tgt_chat_sessions').update(patch).eq('id', id);
+      if (error){ err.textContent = '저장하지 못했어요: ' + H.errText(error); return; }
+      Object.assign(r, patch); m.close(); H.renderAll();
+    };
+  }
+  // ── 삭제 ───────────────────────────────────────────────
+  async function delCust(id){
+    const r = H.S.cust.rows.find(x=>x.id===id); if (!r) return;
+    if (!confirm(`"${H.maskName(r.name)}" 고객의 정보와 상담 대화 기록을 완전히 삭제할까요?\n삭제하면 되돌릴 수 없습니다.`)) return;
+    const { error } = await H.client().from('tgt_chat_sessions').delete().eq('id', id);
+    if (error){ alert('삭제하지 못했어요: ' + H.errText(error)); return; }
+    H.S.cust.rows = H.S.cust.rows.filter(x=>x.id!==id); H.S.cust.sel.delete(id); H.renderAll();
+  }
+  // ── 엑셀 가져오기 ──────────────────────────────────────
+  const KEYS = {name:['이름','고객명','성함','name'], phone:['연락처','전화번호','휴대폰','핸드폰','phone'], gender:['성별','gender'], sido:['출발지역(시/도)','시/도','sido'], sgg:['출발지역(시/군/구)','시/군/구','sigungu'], region:['출발지역'], memo:['메모','memo'], mk:['소식 수신 동의','마케팅 동의']};
+  function pick(o, names){ for (const n of names){ if (o[n]!==undefined && String(o[n]).trim()!=='') return String(o[n]).trim(); } return ''; }
+  function importCust(){
+    const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.xlsx,.xls,.csv'; inp.style.display = 'none'; document.body.appendChild(inp);
+    inp.onchange = async ()=>{
+      const f = inp.files && inp.files[0]; inp.remove(); if (!f) return;
+      try{
+        const X = await H.loadXlsx();
+        const wb = /\.csv$/i.test(f.name) ? X.read(await f.text(), {type:'string'}) : X.read(await f.arrayBuffer(), {type:'array'});
+        const raw = X.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {defval:''});
+        const seen = new Set(), rows = []; let bad = 0;
+        raw.forEach(o=>{
+          const name = pick(o, KEYS.name); let phone = pick(o, KEYS.phone); let d = digits(phone);
+          if (d.length===10 && d[0]==='1'){ phone = '0'+d; d = '0'+d; }   // 엑셀이 맨 앞 0을 지운 휴대폰 번호 복원
+          if (!name || d.length<8 || d.length>15){ bad++; return; }
+          const key = name+'|'+d; if (seen.has(key)) return; seen.add(key);
+          let sido = pick(o, KEYS.sido), sgg = pick(o, KEYS.sgg);
+          if (!sido){ const reg = pick(o, KEYS.region).split(/\s+/); sido = reg[0]||''; sgg = sgg || reg.slice(1).join(' '); }
+          rows.push({name, phone, gender:pick(o, KEYS.gender), region_sido:sido, region_sigungu:sgg, memo:pick(o, KEYS.memo), marketing:pick(o, KEYS.mk)==='동의'});
+        });
+        if (!rows.length){ alert(`가져올 고객이 없어요. (이름·연락처가 있는 줄을 찾지 못했어요${bad?` · 건너뛴 줄 ${bad}개`:''})`); return; }
+        if (!confirm(`파일에서 고객 ${rows.length}명을 읽었어요${bad?` (이름·연락처가 없는 ${bad}줄 제외)`:''}.\n이름과 연락처가 같은 기존 고객은 건너뛰고, 새 고객만 '가져온 고객'으로 추가합니다(기존 정보는 바꾸지 않아요). 진행할까요?`)) return;
+        const tot = {inserted:0, skipped:0, invalid:0};
+        for (let i=0; i<rows.length; i+=400){
+          const { data, error } = await H.client().rpc('tgt_chat_import', {p_rows: rows.slice(i, i+400)});
+          if (error){ alert('가져오지 못했어요: ' + H.errText(error) + (/PGRST202|42883|Could not find/i.test(H.errText(error)) ? '\n(DB에 가져오기 함수가 아직 없어요)' : '')); break; }
+          ['inserted','skipped','invalid'].forEach(k=>{ tot[k] += Number(data && data[k])||0; });
+        }
+        alert(`가져오기 결과\n· 새로 추가 ${tot.inserted}명\n· 이미 있어서 건너뜀 ${tot.skipped}명${tot.invalid?`\n· 형식 오류 ${tot.invalid}명`:''}`);
+        H.S.cust.period = 'all'; H.S.cust.loaded = false; H.loadCustomers();
+      }catch(e){ alert('파일을 읽지 못했어요: ' + H.errText(e)); }
+    };
+    inp.click();
+  }
+  // ── 메시지 보내기 ──────────────────────────────────────
+  const CHANNELS = [['sms','💬 문자(SMS)'],['kakao','💛 카카오톡'],['nateon','🟣 네이트온'],['wechat','🟢 위챗'],['line','🟩 라인']];
+  const CART_OPTS = [['카트・캐디 모두 포함','in'],['카트포함・노캐디(셀프)','in'],['카트・캐디피 포함・캐디팁 별도(현장결제)','in'],['카트+캐디 모두 별도(현장결제)','out'],['캐디팁(현장결제)','out'],['캐디피(현장결제)','out'],['노캐디(셀프)','out']];
+  const MEALS = ['전일정 식사','조식(클럽식)','중식(클럽식)','석식(클럽식)','외부석식'];
+  function toPlain(h){ const d = document.createElement('div'); d.innerHTML = String(h||'').replace(/<br\s*\/?>/gi,'\n').replace(/<\/(p|div|li|h\d|tr)>/gi,'\n'); return d.textContent.replace(/ /g,' ').replace(/\n{3,}/g,'\n\n').trim(); }
+  const fmtMD = d => d ? `${d.getMonth()+1}/${d.getDate()}(${WD[d.getDay()]})` : '';
+  const pd = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s||''); return m ? new Date(+m[1], +m[2]-1, +m[3]) : null; };
+  const newRow = ()=>({hide:false, course:'', times:['']});
+  function defForm(){
+    return {ver:'dom', golf:'', start:'', end:'', extra:'1', teams:'', people:'', stay:'', room:'2', ea:'', total:'', deposit:'100000', days:[],
+      items:{air:{st:'in'}, tr1:{st:'in'}, tr2:{st:'in'}, green:{st:'in', n:'3'}, cart:{st:'in', o:CART_OPTS[0][0]}, stay:{st:'in', place:''}, meal:{st:'none', picks:[], n:''}}};
+  }
+  function dayDates(f){ const a = pd(f.start), b = pd(f.end); if (!a || !b || b<a) return []; const out = []; for (let d=new Date(a); d<=b && out.length<31; d.setDate(d.getDate()+1)) out.push(new Date(d)); return out; }
+  function syncDays(f){ const n = dayDates(f).length; while (f.days.length<n) f.days.push({rows:[newRow()]}); f.days.length = n; }
+  const IT = f => [['air','✈️','왕복 항공 요금(유류 및 TAX포함)',1],['tr1','🚌','공항 ⇔ 호텔 왕복 송영비',1],['tr2','🚌','골프장 ⇔ 호텔 왕복 송영비',1],['green','⛳','그린피'],['cart','🛺💁🏻‍♀️','카트 ・ 캐디방식'],['stay','🛏️','숙박'],['meal','🍽️','식사']].filter(x=>f.ver==='ovs' || !x[3]);
+  function genResv(f){
+    const ds = dayDates(f), nights = Math.max(0, ds.length-1), a = ds[0], dayN = nights + Number(f.extra||1);
+    const people = Number(f.people)||0, total = Number(f.total)||0, dep = Number(f.deposit)||0;
+    const L = []; const bar = '────────────────';
+    L.push('[예약안내] ' + (f.ver==='ovs' ? '해외버전' : '국내버전'));
+    L.push(`${f.golf||'골프장명'} ${f.ver==='ovs' && a ? a.getFullYear()+'년 ' : ''}${a ? (a.getMonth()+1) : 'n'}월 골프 패키지 예약 안내`);
+    L.push('{고객명}님, 예약 및 요금에 대해서 안내드립니다.', '');
+    L.push(`📅 일정${ds.length ? ` (${nights}박 ${dayN}일)` : ''}`);
+    L.push(`  ❖ 기간: ${ds.length ? fmtMD(ds[0])+' ~ '+fmtMD(ds[ds.length-1]) : '출발일 ~ 종료일 선택'}`);
+    L.push(`  ❖ 인원: ${f.teams||'n'}팀 (총 ${f.people||'n'}명)`);
+    L.push(`  ❖ 숙박: ${f.stay||'숙소이름'} ${f.room||'n'}인실 × ${f.ea||'n'}ea`, bar, '⛳ 티오프 시간');
+    ds.forEach((d,i)=>{
+      L.push(`  ▶ ${i+1}일차${f.ver==='ovs' && i===ds.length-1 ? '(귀국일)' : ''} : ${fmtMD(d)}`);
+      ((f.days[i]||{}).rows||[]).forEach(r=>{ const t = r.times.map(x=>x.trim()).filter(Boolean).join(', '); if (!r.course && !t) return; L.push(`      - ${[f.golf && !r.hide ? f.golf : '', r.course].filter(Boolean).join(', ')}${t ? '  ㅣ  '+t : ''}`); });
+    });
+    L.push(' ※ 골프장 상황에 따라 약간의 시간이 변동 될 수 있습니다.', bar);
+    const inn = [], out = [], it = f.items;
+    IT(f).forEach(([k,ic,lab])=>{
+      const o = it[k]||{}; let st = o.st, det = '', name = lab;
+      if (k==='green') det = o.n ? `${o.n}회` : '';
+      if (k==='cart'){ det = o.o || ''; st = o.st==='none' ? 'none' : o.st; }
+      if (k==='stay') det = [o.place || f.stay, nights ? `${nights}박` : ''].filter(Boolean).join(', ');
+      if (k==='meal') det = [(o.picks||[]).join(', '), o.n ? `${o.n}회` : ''].filter(Boolean).join(' · ');
+      const line = `${ic} ${name}${det ? ` (${det})` : ''}`;
+      if (st==='in') inn.push('✓ '+line); else if (st==='out') out.push('X '+line);
+    });
+    L.push('📦 포함 사항', ...(inn.length ? inn : ['  (선택한 항목 없음)']), '', '🚫 불포함 사항', ...(out.length ? out : ['  (선택한 항목 없음)']), bar);
+    const per = people ? Math.round(total/people) : 0, bal = total - people*dep, balPer = people ? Math.round(bal/people) : 0;
+    const due = a ? new Date(a.getFullYear(), a.getMonth(), a.getDate()-15) : null;
+    L.push('💰 요금 안내', `  ▶ 총금액: ${total ? won(total)+'원' : '000원'}`, `  ▶ 1인당 요금: ${per ? won(per)+'원' : '000원'}`);
+    L.push(`  ※ 예약 입금 안내: 1인당 ${dep%10000===0 ? dep/10000+'만' : won(dep)}원씩 예약일 기준 3일 이내`, '  ※ 입금계좌: (주)더골프트렌드', '                     제주은행 700-100-433860', '');
+    L.push(`  ▶ 잔금: ${total && people ? won(bal) : '000'}원`, `     (1인당 요금 ${balPer ? won(balPer) : '000'}원)`, `  ※ 출발일 기준 15일 전까지${due ? ' - '+fmtMD(due)+' 까지' : ''}`, bar);
+    L.push('📝 취소료 규정(예약 확정 기준)', '➣ 예약 취소 시 출발일까지 남은 기간에 따라 취소료가 발생할 수 있습니다.', '➣ 취소료는 총 여행경비를 기준으로 적용됩니다.',
+      '30일 이상 전액 환불 ㅣ 20일 ~ 29일 10%', '10일 ~ 19일 20% ㅣ 7일 ~ 9일 30% ㅣ 4일 ~ 6일 50%', '1일 ~ 3일 (당일 No Show 포함) 100% (환불 X)', '',
+      '※ 본 상품은 골프장 및 숙박시설의 사전 예약 조건에 따라 별도의 특별약관이 적용될 수 있습니다.', '※ 예약 전 취소·환불 기준을 안내하고 고객님의 동의를 받은 후 진행합니다.', '',
+      '😊 예약 해주셔서 감사합니다.', '     즐거운 라운딩 되시길 바랍니다! 😊');
+    return L.join('\n');
+  }
+  function resvFormHTML(f){
+    const ds = dayDates(f), nights = Math.max(0, ds.length-1);
+    const inp = (k,type,ph,w) => `<input type="${type||'text'}" data-k="${k}" value="${esc(k.split('.').reduce((o,x)=>o&&o[x], f)||'')}" placeholder="${esc(ph||'')}">`;
+    const days = ds.map((d,i)=>`<div class="tct-day"><b style="font-size:.82rem">${i+1}일차${f.ver==='ovs'&&i===ds.length-1?'(귀국일)':''} · ${fmtMD(d)}</b>
+      ${(f.days[i].rows).map((r,j)=>`<div class="tct-row"><label style="flex-direction:row;align-items:center;gap:4px;font-weight:600"><input type="checkbox" data-d="${i}" data-r="${j}" data-f="hide" ${r.hide?'checked':''} style="width:auto"> 골프장명 숨김</label>
+        <input type="text" data-d="${i}" data-r="${j}" data-f="course" value="${esc(r.course)}" placeholder="코스명 (예: IN 코스)">
+        <div class="tct-times">${r.times.map((t,k)=>`<input type="text" data-d="${i}" data-r="${j}" data-t="${k}" value="${esc(t)}" placeholder="시간">`).join('')}<button type="button" class="b" data-act="addtime" data-d="${i}" data-r="${j}">＋</button></div>
+        <button type="button" class="b danger" data-act="delrow" data-d="${i}" data-r="${j}">✕</button></div>`).join('')}
+      <button type="button" class="b" data-act="addrow" data-d="${i}">＋ 코스 추가</button></div>`).join('');
+    const items = IT(f).map(([k,ic,lab])=>{
+      const o = f.items[k]; let det = '';
+      if (k==='green') det = `<select data-i="${k}" data-f="n">${[2,3,4,5,6].map(n=>`<option value="${n}" ${String(o.n)===String(n)?'selected':''}>${n}회</option>`).join('')}</select>`;
+      if (k==='cart') det = `<select data-i="${k}" data-f="o">${CART_OPTS.map(([n])=>`<option ${o.o===n?'selected':''}>${esc(n)}</option>`).join('')}</select>`;
+      if (k==='stay') det = `<input type="text" data-i="${k}" data-f="place" value="${esc(o.place||'')}" placeholder="숙박장소 이름(비우면 위 숙소이름) · ${nights?nights+'박':'박수는 기간에서 자동'}">`;
+      if (k==='meal') det = `<div class="tct-times">${MEALS.map(m=>`<label style="flex-direction:row;align-items:center;gap:3px;font-weight:600"><input type="checkbox" data-i="meal" data-pick="${esc(m)}" ${(o.picks||[]).includes(m)?'checked':''} style="width:auto"> ${esc(m)}</label>`).join('')}<input type="number" data-i="meal" data-f="n" value="${esc(o.n||'')}" placeholder="횟수" style="width:70px!important"></div>`;
+      return `<div class="tct-it"><span class="l">${ic} ${lab}</span><select data-i="${k}" data-f="st"><option value="in" ${o.st==='in'?'selected':''}>✓ 포함</option><option value="out" ${o.st==='out'?'selected':''}>X 불포함</option><option value="none" ${o.st==='none'?'selected':''}>해당 없음</option></select><div>${det}</div></div>`;
+    }).join('');
+    const people = Number(f.people)||0, total = Number(f.total)||0, dep = Number(f.deposit)||0;
+    const calc = (people && total) ? `1인당 ${won(total/people)}원 · 예약금 합계 ${won(people*dep)}원 · 잔금 ${won(total-people*dep)}원(1인당 ${won((total-people*dep)/people)}원)` : '총금액과 총 인원을 입력하면 1인당·잔금이 자동 계산됩니다';
+    return `<div class="tct-sec"><h4>📅 일정 · 인원 · 숙박</h4><div class="tct-g">
+      <label>버전<select data-k="ver"><option value="dom" ${f.ver==='dom'?'selected':''}>국내</option><option value="ovs" ${f.ver==='ovs'?'selected':''}>해외</option></select></label>
+      <label>골프장명${inp('golf','text','예: 한맥CC')}</label><label>출발일${inp('start','date')}</label><label>종료일${inp('end','date')}</label>
+      <label>일수<select data-k="extra"><option value="1" ${f.extra==='1'?'selected':''}>${nights}박 ${nights+1}일</option><option value="2" ${f.extra==='2'?'selected':''}>${nights}박 ${nights+2}일(+1일)</option></select></label>
+      <label>팀 수${inp('teams','number')}</label><label>총 인원${inp('people','number')}</label><label>숙소 이름${inp('stay','text')}</label><label>인실${inp('room','number')}</label><label>객실 수(ea)${inp('ea','number')}</label></div></div>
+      <div class="tct-sec"><h4>⛳ 티오프 시간 <span class="tct-note">(기간을 고르면 날짜 수만큼 일차가 만들어져요 · 골프장명은 '숨김'으로 뺄 수 있어요)</span></h4>${days || '<div class="tct-note">출발일·종료일을 선택하세요</div>'}</div>
+      <div class="tct-sec"><h4>📦 포함 · 🚫 불포함 <span class="tct-note">(상태를 고르면 포함/불포함 목록에 자동으로 들어가요)</span></h4>${items}</div>
+      <div class="tct-sec"><h4>💰 요금</h4><div class="tct-g"><label>총금액(원)${inp('total','number')}</label><label>예약금(1인당, 원)${inp('deposit','number')}</label></div><div class="tct-calc">${calc}${ds[0] ? ` · 잔금 기한 ${fmtMD(new Date(ds[0].getFullYear(), ds[0].getMonth(), ds[0].getDate()-15))}` : ''}</div></div>`;
+  }
+  async function openMsg(){
+    const ids = [...H.S.cust.sel]; const recs = rowsById(ids);
+    if (!recs.length){ alert('메시지를 보낼 고객을 먼저 선택해 주세요. (목록 왼쪽 체크박스)'); return; }
+    if (!await pinOk('message_customers','고객에게 메시지 보내기','선택한 고객의 이름·연락처 원본을 사용하므로 2중 관리자 비밀번호(숫자 4자리)를 입력하세요.')) return;
+    const M = {tab:'notice', chan:'sms', f:defForm(), text:'', sent:new Set(), noticeId:''};
+    const m = modal(''); m.ov.dataset.keep = '1';
+    const notices = ()=>{ try{ return (getNoticesList()||[]).filter(n=>n && n.active!==false); }catch(e){ return []; } };
+    const personal = r => M.text.split('{고객명}').join(r.name);
+    const copy = async txt => { try{ await navigator.clipboard.writeText(txt); return true; }catch(e){ const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select(); let ok = false; try{ ok = document.execCommand('copy'); }catch(_){} ta.remove(); return ok; } };
+    function recHTML(){
+      const iOS = /iPhone|iPad|Macintosh/.test(navigator.userAgent) && 'ontouchend' in document;
+      return `<table class="tct-rec"><thead><tr><th>보냄</th><th>이름</th><th>연락처</th><th>${esc((CHANNELS.find(c=>c[0]===M.chan)||[])[1])}</th></tr></thead><tbody>${recs.map(r=>{
+        const body = personal(r), enc = encodeURIComponent(body);
+        let go = '';
+        if (M.chan==='sms') go = `<a class="b go" style="text-decoration:none;display:inline-block" href="sms:${esc(digits(r.phone))}${iOS?'&':'?'}body=${enc}" data-act="mark" data-id="${esc(r.id)}">문자 앱 열기</a>`;
+        else if (M.chan==='line') go = `<a class="b go" style="text-decoration:none;display:inline-block" target="_blank" rel="noopener" href="https://line.me/R/msg/text/?${enc}" data-act="mark" data-id="${esc(r.id)}">라인 열기(친구 선택)</a>`;
+        else if (M.chan==='kakao') go = `<button type="button" class="b go" data-act="app" data-id="${esc(r.id)}" data-u="kakaotalk://launch">복사하고 카카오톡 열기</button>`;
+        else if (M.chan==='wechat') go = `<button type="button" class="b go" data-act="app" data-id="${esc(r.id)}" data-u="weixin://">복사하고 위챗 열기</button>`;
+        else go = `<button type="button" class="b go" data-act="app" data-id="${esc(r.id)}" data-u="">복사하기</button>`;
+        return `<tr><td><input type="checkbox" data-act="mark" data-id="${esc(r.id)}" ${M.sent.has(r.id)?'checked':''}></td><td>${esc(r.name)}</td><td>${esc(r.phone)}</td><td>${go} <button type="button" class="b" data-act="copy" data-id="${esc(r.id)}">내용 복사</button></td></tr>`;
+      }).join('')}</tbody></table>`;
+    }
+    function draw(){
+      const tabs = [['notice','📢 공지 전달'],['resv','📋 예약 안내'],['free','🎉 이벤트·자유 안내']];
+      let panel = '';
+      if (M.tab==='notice'){ const ns = notices(); panel = `<div class="tct-sec"><h4>📢 전체 공지에서 불러오기</h4><select data-notice><option value="">공지를 선택하세요</option>${ns.map(n=>`<option value="${esc(n.id)}" ${M.noticeId===n.id?'selected':''}>${esc(toPlain(n.title).slice(0,60))}</option>`).join('')}</select>${ns.length?'':'<div class="tct-note">등록된 공지가 없어요(관리자 패널 › 전체 공지).</div>'}</div>`; }
+      else if (M.tab==='resv') panel = resvFormHTML(M.f);
+      else panel = `<div class="tct-sec"><h4>🎉 이벤트·자유 안내</h4><div class="tct-btns" style="justify-content:flex-start;margin:0 0 6px"><button type="button" class="b" data-act="preset" data-p="event">이벤트 안내 양식</button><button type="button" class="b" data-act="preset" data-p="info">일반 안내 양식</button><button type="button" class="b" data-act="name">＋ {고객명} 넣기</button></div></div>`;
+      m.box.innerHTML = `<h3>✉️ 메시지 보내기 · 선택 ${recs.length}명<button type="button" class="x" data-act="close">×</button></h3>
+        <div class="tct-tabs">${tabs.map(([k,l])=>`<button type="button" class="b ${M.tab===k?'on':''}" data-act="tab" data-t="${k}">${l}</button>`).join('')}</div>${panel}
+        <div class="tct-sec"><h4>✍️ 보낼 내용 <span class="tct-note">{고객명}은 고객별 이름으로 바뀌어요 · 아래에서 직접 고쳐도 돼요${M.tab==='resv'?' (위 항목을 바꾸면 내용이 다시 만들어집니다)':''}</span></h4><textarea id="tctMsg" style="min-height:220px">${esc(M.text)}</textarea></div>
+        <div class="tct-sec"><h4>📲 보낼 메신저</h4><div class="tct-chs">${CHANNELS.map(([k,l])=>`<button type="button" class="b ${M.chan===k?'on':''}" data-act="chan" data-c="${k}">${l}</button>`).join('')}</div>
+        <div class="tct-note">문자는 휴대폰의 문자 앱이 번호·내용이 채워진 채 열려요. 카카오톡·네이트온·위챗은 내용을 복사한 뒤 앱에서 해당 고객 대화창에 붙여넣어 보내세요. 라인은 친구 선택 화면으로 연결돼요. 한 명씩 확인하며 보내고 '보냄'에 체크해 두세요.</div>
+        <div id="tctRec">${recHTML()}</div></div>`;
+    }
+    const setText = t => { M.text = t; const ta = m.box.querySelector('#tctMsg'); if (ta) ta.value = t; const rc = m.box.querySelector('#tctRec'); if (rc) rc.innerHTML = recHTML(); };
+    const regen = ()=>{ if (M.tab==='resv') setText(genResv(M.f)); };
+    m.box.addEventListener('click', async e=>{
+      const t = e.target.closest('[data-act]'); if (!t) return; const a = t.dataset.act;
+      if (a==='close'){ m.close(); return; }
+      if (a==='tab'){ M.tab = t.dataset.t; M.text = ''; if (M.tab==='resv'){ M.text = genResv(M.f); } draw(); return; }
+      if (a==='chan'){ M.chan = t.dataset.c; draw(); return; }
+      if (a==='addrow'){ M.f.days[+t.dataset.d].rows.push(newRow()); draw(); return; }
+      if (a==='delrow'){ const rows = M.f.days[+t.dataset.d].rows; if (rows.length>1) rows.splice(+t.dataset.r,1); else rows[0] = newRow(); draw(); regen(); return; }
+      if (a==='addtime'){ M.f.days[+t.dataset.d].rows[+t.dataset.r].times.push(''); draw(); return; }
+      if (a==='name'){ const ta = m.box.querySelector('#tctMsg'); const s = ta.selectionStart; M.text = ta.value.slice(0,s) + '{고객명}' + ta.value.slice(ta.selectionEnd); draw(); return; }
+      if (a==='preset'){ setText(t.dataset.p==='event' ? '안녕하세요, {고객명}님.\n더골프트렌드입니다.\n\n🎉 이벤트 안내\n- 이벤트명:\n- 기간:\n- 혜택:\n- 신청 방법:\n\n궁금하신 점은 언제든 문의해 주세요. 감사합니다.\n☎ 010-9405-6842' : '안녕하세요, {고객명}님.\n더골프트렌드입니다.\n\n안내 말씀드립니다.\n\n\n감사합니다.\n☎ 010-9405-6842'); return; }
+      if (a==='copy'){ const r = recs.find(x=>x.id===t.dataset.id); const ok = await copy(personal(r)); t.textContent = ok ? '복사됨 ✓' : '복사 실패'; setTimeout(()=>{ t.textContent = '내용 복사'; }, 1500); return; }
+      if (a==='app'){ const r = recs.find(x=>x.id===t.dataset.id); const ok = await copy(personal(r)); M.sent.add(r.id); if (t.dataset.u) setTimeout(()=>{ try{ location.href = t.dataset.u; }catch(_){} }, 150); t.textContent = ok ? '복사됨 ✓' : '복사 실패'; return; }
+      if (a==='mark' && t.tagName==='A'){ M.sent.add(t.dataset.id); }
+    });
+    m.box.addEventListener('change', e=>{
+      const t = e.target;
+      if (t.matches('[data-notice]')){ M.noticeId = t.value; const n = notices().find(x=>x.id===t.value); setText(n ? `안녕하세요, {고객명}님.\n더골프트렌드입니다.\n\n📢 ${toPlain(n.title)}\n\n${toPlain(n.body)}\n\n감사합니다.` : ''); return; }
+      if (t.dataset.act==='mark'){ if (t.checked) M.sent.add(t.dataset.id); else M.sent.delete(t.dataset.id); return; }
+      bind(t, true);
+    });
+    m.box.addEventListener('input', e=>{ const t = e.target; if (t.id==='tctMsg'){ M.text = t.value; const rc = m.box.querySelector('#tctRec'); if (rc) rc.innerHTML = recHTML(); return; } bind(t, false); });
+    function bind(t, isChange){
+      const f = M.f; let struct = false;
+      if (t.dataset.k){ const k = t.dataset.k; f[k] = t.type==='checkbox' ? t.checked : t.value; if (['start','end','ver','extra','people','total','deposit'].includes(k) && isChange) struct = true; if (k==='start' && f.end && pd(f.end) < pd(f.start)) f.end = f.start; if (k==='start' && !f.end) f.end = f.start; if (['start','end'].includes(k)) syncDays(f); }
+      else if (t.dataset.d!==undefined){ const row = f.days[+t.dataset.d].rows[+t.dataset.r]; if (t.dataset.t!==undefined) row.times[+t.dataset.t] = t.value; else if (t.dataset.f==='hide') row.hide = t.checked; else row.course = t.value; }
+      else if (t.dataset.i){ const o = f.items[t.dataset.i]; if (t.dataset.pick!==undefined){ o.picks = o.picks||[]; const i = o.picks.indexOf(t.dataset.pick); if (t.checked && i<0) o.picks.push(t.dataset.pick); if (!t.checked && i>=0) o.picks.splice(i,1); } else { o[t.dataset.f] = t.value; if (t.dataset.f==='st') struct = false; } }
+      else return;
+      if (f.ver==='dom'){ f.items.air.st = f.items.air.st; }
+      if (struct){ draw(); } regen();
+    }
+    draw();
+  }
+  function run(act, id, helpers){ H = helpers; ({cedit:editCust, cdel:delCust, cimport:importCust, cmsg:openMsg})[act](id); }
+  window.TGT_CUST_TOOLS = {run};
+})();

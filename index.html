@@ -4990,8 +4990,8 @@ body.widgets-compact .widget-box{--widget-default-fc:#000}
 .ai-info-f.filled{border:1px solid rgba(22,163,74,.45);background:#effcf3;box-shadow:inset 4px 0 0 #16a34a}
 .adv-body .ai-info-f.filled>.ai-info-lab,.ai-info-f.filled>.ai-info-lab{color:#065f46}
 .ai-info-f.filled>.ai-info-lab::before{content:'✓';display:inline-flex;align-items:center;justify-content:center;flex:none;width:16px;height:16px;border-radius:50%;background:#16a34a;color:#fff;font-size:.64rem;font-weight:800;margin-right:2px}
-.ai-info-f.filled select,.ai-info-f.filled input[type=text],.ai-info-f.filled input[type=number]{border-color:#16a34a;color:#064e3b;font-weight:700;background:#fff}
-.ai-info-f.filled .ai-len select{font-weight:600}
+.ai-info-f.filled select,.ai-info-f.filled input[type=text],.ai-info-f.filled input[type=number]{border-color:#16a34a;color:#064e3b;font-weight:700;background:#fff;box-shadow:inset 0 2px 5px rgba(122,90,28,.38)}
+.ai-info-f.filled .ai-len select{font-weight:600;box-shadow:inset 0 2px 5px rgba(122,90,28,.38)}
 .ai-info-multi label:has(input:checked){color:#065f46;font-weight:800}
 .ai-info-f:not(.filled) .ai-info-multi label{color:#6b7587}
 .ai-len{display:flex;gap:6px;align-items:stretch}
@@ -5012,11 +5012,11 @@ body.widgets-compact .widget-box{--widget-default-fc:#000}
 .ai-info-f.filled select,.ai-info-f.filled input[type=text],.ai-info-f.filled input[type=number],.ai-info-f.filled textarea:not(.ai-note),.ai-info-f.filled .rtf-editable.ai-rtf{border:1.5px solid #dac493;color:#0b1530;font-weight:700;background:var(--ai-val-bg)}
 .ai-info-f:not(.filled) select,.ai-info-f:not(.filled) input[type=text],.ai-info-f:not(.filled) input[type=number],.ai-info-f:not(.filled) textarea:not(.ai-note),.ai-info-f:not(.filled) .rtf-editable.ai-rtf{border:1px solid #d5d9e0;color:#8a94a6;background:#f7f7fa}
 .ai-info-f.filled .rtf-editable.ai-rtf,.ai-info-f.filled textarea:not(.ai-note){font-weight:600}
-.ai-info-f.filled .ai-len select{font-weight:700;background:var(--ai-val-bg)!important}
+.ai-info-f.filled .ai-len select{font-weight:700;background:var(--ai-val-bg)!important;box-shadow:inset 0 2px 5px rgba(122,90,28,.38)!important}
 .ai-info-f[data-k="name"].filled,.ai-info-f[data-k="cat"].filled{border:1px solid #8ed0a3;background:#e8f5ec}
-.ai-info-f[data-k="cat"].filled select{border:1.5px solid #1f8a4c;color:#0b1530;background:var(--ai-val-bg)}
+.ai-info-f[data-k="cat"].filled select{border:1.5px solid #1f8a4c;color:#0b1530;background:var(--ai-val-bg);box-shadow:inset 0 2px 5px rgba(122,90,28,.38)}
 /* 코스 조합별 칸 — 바깥 상자(.ai-combos-box)에는 filled가 없어 위의 :not(.filled) 규칙이 안쪽 칸까지 덮던 문제를, 조합 칸 기준으로 다시 지정해 해결 */
-.ai-combo-set .ai-info-f.filled select,.ai-combo-set .ai-info-f.filled input[type=text],.ai-combo-set .ai-info-f.filled input[type=number]{border:1.5px solid #dac493;color:#0b1530;font-weight:700;background:var(--ai-val-bg)}
+.ai-combo-set .ai-info-f.filled select,.ai-combo-set .ai-info-f.filled input[type=text],.ai-combo-set .ai-info-f.filled input[type=number]{border:1.5px solid #dac493;color:#0b1530;font-weight:700;background:var(--ai-val-bg);box-shadow:inset 0 2px 5px rgba(122,90,28,.38)}
 .ai-combo-set .ai-info-f:not(.filled) select,.ai-combo-set .ai-info-f:not(.filled) input[type=text],.ai-combo-set .ai-info-f:not(.filled) input[type=number]{border:1px solid #d5d9e0;color:#8a94a6;background:#f7f7fa}
 .ai-info-multi input[type=checkbox]{accent-color:#a67c3d}
 .ai-info-multi label:has(input:checked){color:#0b1530;font-weight:800}
@@ -5054,7 +5054,7 @@ body.widgets-compact .widget-box{--widget-default-fc:#000}
 .ai-imp-bar i{display:block;height:100%;background:#dac493;transition:width .25s}
 .ai-imp-top{display:flex;gap:12px;align-items:flex-start;margin-bottom:10px}
 .ai-imp-top label{flex:1;display:flex;flex-direction:column;gap:4px;font-weight:700}
-.ai-imp-top input{padding:9px 10px;border-radius:10px;border:1.5px solid #dac493;background:var(--ai-val-bg);font-size:.95rem;font-weight:700;font-family:inherit}
+.ai-imp-top input{padding:9px 10px;border-radius:10px;border:1.5px solid #dac493;background:var(--ai-val-bg);font-size:.95rem;font-weight:700;font-family:inherit;box-shadow:inset 0 2px 5px rgba(122,90,28,.38)}
 .ai-imp-top label{min-width:0}.ai-imp-top input{width:100%;box-sizing:border-box;min-width:0}
 @media(max-width:520px){.ai-imp-thumb{display:none}}
 .ai-imp-thumb{width:84px;max-height:84px;object-fit:cover;object-position:top;border-radius:8px;border:1px solid #d5d9e0}
@@ -19085,7 +19085,7 @@ function switchTab(tab){
 }
 const TGT_CRM_VERSION='2026112002';
 // [추가] 실시간 상담(채팅) — 방문자 화면(assets/live-chat.js)은 상담 버튼을 처음 누를 때, 상담원 화면(assets/admin-chat.js)은 관리자 로그인 후 불러온다
-const TGT_CHAT_VERSION='2026120501';
+const TGT_CHAT_VERSION='2026120502';
 let _tgtChatLoading = null, _tgtChatAdminLoading = null;
 function tgtLoadScript(src){
   return new Promise((resolve, reject)=>{ const sc = document.createElement('script'); sc.src = src; sc.onload = resolve; sc.onerror = ()=>reject(new Error('load failed: '+src)); document.head.appendChild(sc); });

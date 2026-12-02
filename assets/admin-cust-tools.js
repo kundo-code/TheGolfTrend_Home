@@ -32,7 +32,13 @@
 .tct-tb{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:0 0 6px}.tct-tb button{padding:4px 9px;border:1px solid #c7cfdc;border-radius:7px;background:#fff;font:inherit;font-size:.8rem;cursor:pointer;line-height:1.3}.tct-tb .sp{width:1px;height:18px;background:#d5dae3;margin:0 3px}
 .tct-stg{display:inline-block;padding:1px 8px;border-radius:999px;background:#eef3ff;color:#1d4ed8;font-size:.74rem;font-weight:800;white-space:nowrap}.tct-stg.warn{background:#fff1e6;color:#b45309}.tct-stg.ok{background:#e6f6ec;color:#15803d}
 .tct-g5{grid-template-columns:repeat(5,minmax(0,1fr))}@media(max-width:700px){.tct-g5{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.tct-g label.tct-bl{color:#1d4ed8;font-weight:800}.tct-g label.tct-bd{font-weight:800}
+.tct-box label.tct-bl{color:#1d4ed8;font-weight:800}.tct-box label.tct-bd{font-weight:800}
+.tct-r1,.tct-r2{display:grid;gap:8px 10px;margin:6px 0}.tct-r1{grid-template-columns:minmax(130px,1fr) minmax(160px,2fr) minmax(130px,1fr)}.tct-r2{grid-template-columns:repeat(2,minmax(130px,1fr)) minmax(160px,2fr) minmax(70px,.6fr) minmax(70px,.6fr)}
+@media(max-width:900px){.tct-r1,.tct-r2{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tct-r1 label,.tct-r2 label,.tct-fee label{display:flex;flex-direction:column;gap:3px;font-size:.74rem;font-weight:800;color:#3a4658}
+.tct-fee{display:flex;flex-wrap:wrap;gap:8px 10px;margin:6px 0 10px}.tct-fee label{flex:1 1 130px;min-width:120px}.tct-fee label.nr{flex:0 0 56px;min-width:56px}
+.tct-fee input[type=number]{-moz-appearance:textfield;padding-left:6px!important;padding-right:4px!important}.tct-fee input[type=number]::-webkit-inner-spin-button,.tct-fee input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.tct-pv .rd{color:#d41f1f;font-weight:800}
 .tct-dh{display:flex;align-items:center;justify-content:space-between;gap:8px}.tct-hd{display:flex;align-items:center;gap:5px;font-size:.8rem;font-weight:700;color:#3a4658;cursor:pointer;white-space:nowrap}
 .tct-ml{display:grid;grid-template-columns:minmax(0,1fr) 104px;gap:6px;align-items:center;margin:3px 0 3px 18px}.tct-ml label{display:flex;align-items:center;gap:5px;font-size:.84rem;font-weight:700;cursor:pointer;white-space:nowrap}.tct-ml.s-in label{color:#1d4ed8}.tct-ml.s-out label{color:#c0392b}
 .tct-pv{min-height:440px;max-height:70vh;overflow:auto;padding:10px 12px;border:1px solid #c7cfdc;border-radius:9px;background:#fff;font-size:.9rem;line-height:1.6;white-space:pre-wrap;outline:none}
@@ -175,7 +181,7 @@
       else if (/^📦/.test(ln)){ c = 'h in'; mode = 'in'; } else if (/^🚫/.test(ln)){ c = 'h out'; mode = 'out'; }
       else if (/^(📅|⛳|💰|📝)/.test(ln) || (i===0 && /안내$/.test(clean(ln)) && /\uE000/.test(ln)) || /^\[?(공지|📢|🎉)/.test(ln) || /^📢|^🎉/.test(ln)){ c = 'h'; mode = ''; }
       else if (/^✓/.test(ln)) c = 'in'; else if (/^X /.test(ln)) c = 'out';
-      return `<div class="${c}">${esc(ln).replace(/\uE000/g,'<span class="v">').replace(/\uE001/g,'</span>')}</div>`;
+      return `<div class="${c}">${esc(ln).replace(/\uE000/g,'<span class="v">').replace(/\uE001/g,'</span>').replace(/\uE002/g,'<span class="rd">').replace(/\uE003/g,'</span>')}</div>`;
     }).join('');
   }
   const fmtMD = d => d ? `${d.getMonth()+1}/${d.getDate()}(${WD[d.getDay()]})` : '';
@@ -186,10 +192,10 @@ const rw = (course, times)=>({hide:true, course, times});
   // 국내·해외 기본값(날짜는 오늘 기준)
   function defForm(ver){
     const t = new Date(), e = new Date(t.getFullYear(), t.getMonth(), t.getDate() + (ver==='ovs' ? 3 : 1));
-    if (ver==='ovs') return {ver:'ovs', golf:'누마즈 2색', start:iso(t), end:iso(e), extra:'1', teams:'1', people:'4', stay:'후지산 미시마 도큐 온천 호텔', room:'2', ea:'2', total:'', per:'', deposit:'500000',
+    if (ver==='ovs') return {ver:'ovs', golf:'누마즈 2색', start:iso(t), end:iso(e), extra:'1', teams:'1', people:'4', stay:'후지산 미시마 도큐 온천 호텔', room:'2', ea:'2', total:'', per:'', deposit:'500000', depDone:'', depDate:'', balance:'', balDone:'', balDate:'',
       days:[{rows:[rw('골프 X',[''])]},{rows:[rw('IN 코스',['7:00','7:15'])]},{rows:[rw('OUT 코스',['7:00','7:15'])]},{rows:[rw('IN 코스',['7:00','7:15'])]}],
       items:{air:{st:'out'}, tr1:{st:'out'}, tr2:{st:'in'}, green:{st:'in', g:'gc', n:'3'}, cart:{st:'out', o:'노캐디(셀프)'}, stay:{st:'in', place:'시내호텔(2인실 x 2EA)'}, meal:{opts:{'전일정 식사':{on:true, st:'in'}}}}};
-    return {ver:'dom', golf:'한맥CC', start:iso(t), end:iso(e), extra:'1', teams:'1', people:'4', stay:'미호안', room:'4', ea:'1', total:'', per:'', deposit:'100000',
+    return {ver:'dom', golf:'한맥CC', start:iso(t), end:iso(e), extra:'1', teams:'1', people:'4', stay:'미호안', room:'4', ea:'1', total:'', per:'', deposit:'100000', depDone:'', depDate:'', balance:'', balDone:'', balDate:'',
       days:[{rows:[rw('OUT 코스',['7:00','7:15'])]},{rows:[rw('IN 코스',['7:00'])]}],
       items:{air:{st:'in'}, tr1:{st:'in'}, tr2:{st:'in'}, green:{st:'in', g:'g', n:'2'}, cart:{st:'out', o:'캐디피+팁 모두 별도(현장결제)'}, stay:{st:'in', place:'골프텔(4인실 x 1EA)'}, meal:{opts:{'전일정 식사':{on:true, st:'in'}}}}};
   }
@@ -197,7 +203,8 @@ const rw = (course, times)=>({hide:true, course, times});
   function syncDays(f){ const n = dayDates(f).length; while (f.days.length<n) f.days.push({rows:[newRow()]}); f.days.length = n; }
   const IT = f => [['air','✈️','왕복 항공 요금(유류 및 TAX포함)',1],['tr1','🚌','공항 ⇔ 호텔 왕복 송영비',1],['tr2','🚌','골프장 ⇔ 호텔 왕복 송영비',1],['green','⛳','그린피'],['cart','💁🏻‍♀️','캐디방식'],['stay','🛏️','숙박'],['meal','🍽️','식사']].filter(x=>f.ver==='ovs' || !x[3]);
   const V = x => '' + x + '';   // 입력값이 자동으로 들어간 자리 표시(미리보기에서 파랑 볼드로 구분 · 보낼 때는 제거)
-  const clean = t => String(t||'').replace(/[]/g,'');
+  const RD = x => '' + x + '';   // 빨간색 볼드(입금 완료 안내 문구)
+  const clean = t => String(t||'').replace(/[-]/g,'');
   // kind: 'resv'(예약 안내) / 'confirm'(예약 확정 안내) — 같은 양식(같은 입력 항목)에서 만든다
   function genResv(f, kind){
     const confirm = kind==='confirm';
@@ -205,7 +212,7 @@ const rw = (course, times)=>({hide:true, course, times});
     const people = Number(f.people)||0, total = Number(f.total)||0, dep = Number(f.deposit)||0;
     const L = []; const bar = '────────';
     L.push(`${V(f.golf||'골프장명')} ${f.ver==='ovs' && a ? V(a.getFullYear()+'년')+' ' : ''}${V(a ? (a.getMonth()+1) : 'n')}월 골프 패키지 ${confirm ? '예약 확정 안내' : '예약 안내'}`);
-    L.push(confirm ? '{고객명}님, 예약금 입금이 확인되어 예약이 확정되었습니다. 확정된 내용을 안내드립니다.' : '{고객명}님, 예약 및 요금에 대해서 안내드립니다.', '');
+    if (confirm) L.push('{고객명}님, 예약금 입금이 확인되어 예약이 확정되었습니다.', '확정된 내용을 안내드립니다. 감사합니다~.', ''); else L.push('{고객명}님, 예약 및 요금에 대해서 안내드립니다.', '');
     L.push(`📅 일정${ds.length ? ` (${V(nights+'박 '+dayN+'일')})` : ''}`);
     L.push(`  ❖ 기간: ${ds.length ? V(fmtMD(ds[0])+' ~ '+fmtMD(ds[ds.length-1])) : V('출발일 ~ 종료일 선택')}`);
     L.push(`  ❖ 인원: ${V((f.teams||'n')+'팀')} (총 ${V((f.people||'n')+'명')})`);
@@ -237,14 +244,17 @@ const rw = (course, times)=>({hide:true, course, times});
     const depTxt = dep%10000===0 ? dep/10000+'만' : won(dep);
     L.push('💰 요금 안내', `  ▶ 총금액: ${V(total ? won(total)+'원' : '000원')}`, `  ▶ 1인당 요금: ${V(per ? won(per)+'원' : '000원')}`);
     L.push(confirm ? `  ※ 예약금: 1인당 ${V(depTxt+'원')} (입금 확인 완료)` : `  ※ 예약 입금 안내: 1인당 ${V(depTxt+'원')}씩 예약일 기준 3일 이내`, '  ※ 입금계좌: (주)더골프트렌드', '                     제주은행 700-100-433860', '');
-    L.push(`  ▶ 잔금: ${V(total && people ? won(bal)+'원' : '000원')}`, `     (1인당 요금 ${V(balPer ? won(balPer)+'원' : '000원')})`, `  ※ 출발일 기준 15일 전까지${due ? ' - '+V(fmtMD(due))+' 까지' : ''}`, bar);
-    L.push('📝 취소료 규정(예약 확정 기준)', '➣ 예약 취소 시 출발일까지 남은 기간에 따라 취소료가 발생할 수 있습니다.', '➣ 취소료는 총 여행경비를 기준으로 적용됩니다.', '',
+    const dTxt = ds0 => { const d = pd(ds0); return d ? fmtMD(d)+' ' : ''; };
+    const balAmt = Number(f.balance)||0;
+    if (!confirm && f.depDone==='done') L.push(RD(`- ${dTxt(f.depDate)}예약금 입금 완료되셨습니다.`));   // 예약 안내: 잔금 윗줄
+    L.push(`  ▶ 잔금: ${V(balAmt ? won(balAmt)+'원' : (total && people ? won(bal)+'원' : '000원'))}${confirm && f.balDone==='done' ? ' ' + RD(`- ${dTxt(f.balDate)}전액 입금 완료되셨습니다.`) : ''}`, `     (1인당 요금 ${V(balPer ? won(balPer)+'원' : '000원')})`, `  ※ 출발일 기준 15일 전까지${due ? ' - '+V(fmtMD(due))+' 까지' : ''}`, bar);
+    L.push('📝 취소료 규정(예약 확정 기준)', '➣ 예약 취소 시 출발일까지 남은 기간에 따라 취소료가 발생할 수 있습니다.', '➣ 취소료는 총 여행경비를 기준으로 적용됩니다.', ...(confirm ? ['출발일 25일 전까지 취소 시 전액 환불 가능합니다.', '', '즐거운 라운딩 되시길 바랍니다! 😊', ''] : ['']),
       '30일 이상 전액 환불 ㅣ 20일 ~ 29일 10%', '10일 ~ 19일 20% ㅣ 7일 ~ 9일 30% ㅣ 4일 ~ 6일 50%', '1일 ~ 3일 (당일 No Show 포함) 100% (환불 X)', '',
       '※ 본 상품은 골프장 및 숙박시설의 사전 예약 조건에 따라 별도의 특별약관이 적용될 수 있습니다.', '※ 예약 전 취소·환불 기준을 안내하고 고객님의 동의를 받은 후 진행합니다.', '',
-      '😊 예약 해주셔서 감사합니다.', '     즐거운 라운딩 되시길 바랍니다! 😊');
+      ...(confirm ? ['📝 본 예약 확정 안내는 여행계약서를 대신합니다.'] : ['😊 예약 해주셔서 감사합니다.', '     즐거운 라운딩 되시길 바랍니다! 😊']));
     return L.join('\n');
   }
-  function resvFormHTML(f){
+  function resvFormHTML(f, kind){
     const ds = dayDates(f), nights = Math.max(0, ds.length-1);
     const val = k => k.split('.').reduce((o,x)=>o&&o[x], f)||'';
     const inp = (k,type,ph) => `<input type="${type||'text'}" data-k="${k}" value="${esc(val(k))}" placeholder="${esc(ph||'')}">`;
@@ -266,14 +276,21 @@ const rw = (course, times)=>({hide:true, course, times});
     }).join('');
     const people = Number(f.people)||0, total = Number(f.total)||0, dep = Number(f.deposit)||0;
     const calc = (people && total) ? `1인당 ${won(total/people)}원 · 예약금 합계 ${won(people*dep)}원 · 잔금 ${won(total-people*dep)}원(1인당 ${won((total-people*dep)/people)}원)` : '총금액과 총 인원을 입력하면 1인당·잔금이 자동 계산됩니다';
-    return `<div class="tct-sec"><h4>📅 일정 · 인원 · 숙박</h4><div class="tct-g">
-      <label>버전<select data-k="ver"><option value="dom" ${f.ver==='dom'?'selected':''}>국내</option><option value="ovs" ${f.ver==='ovs'?'selected':''}>해외</option></select></label>
-      <label>골프장명${inp('golf','text','예: 한맥CC')}</label><label>출발일${inp('start','date')}</label><label>종료일${inp('end','date')}</label>
-      <label>일수<select data-k="extra"><option value="1" ${f.extra==='1'?'selected':''}>${nights}박 ${nights+1}일</option><option value="2" ${f.extra==='2'?'selected':''}>${nights}박 ${nights+2}일(+1일)</option></select></label>
+    const dsel = (k, opts) => `<select data-k="${k}">${opts.map(([v,l])=>`<option value="${v}" ${String(f[k]||'')===v?'selected':''}>${l}</option>`).join('')}</select>`;
+    const balAuto = (people && total) ? total - people*dep : 0;
+    const feeA = `<label class="nr">팀 수${inp('teams','number')}</label><label class="nr">총 인원${inp('people','number')}</label><label class="tct-bl">예약금(1인당, 원)${money('deposit','0')}</label>`;
+    const feeResv = `<label>예약금 입금일${inp('depDate','date')}</label><label>예약금 입금 완료 여부${dsel('depDone',[['','미입금'],['done','입금 완료']])}</label>`;
+    const feeB = `<label class="tct-bl">1인당 금액(원)${money('per','0')}</label><label class="tct-bd">총금액(원)${money('total','0')}</label>`;
+    const feeConf = `<label>잔금(원)${money('balance', balAuto ? won(balAuto) : '0')}</label><label>잔금 입금일${inp('balDate','date')}</label><label>잔금 입금 완료 여부${dsel('balDone',[['','미입금'],['done','입금 완료']])}</label>`;
+    return `<div class="tct-sec"><h4>📅 골프장 · 일정 · 숙박</h4>
+      <div class="tct-r1"><label>국내/해외 구분<select data-k="ver"><option value="dom" ${f.ver==='dom'?'selected':''}>국내</option><option value="ovs" ${f.ver==='ovs'?'selected':''}>해외</option></select></label>
+      <label>골프장명${inp('golf','text','예: 한맥CC')}</label>
+      <label>일수<select data-k="extra"><option value="1" ${f.extra==='1'?'selected':''}>${nights}박 ${nights+1}일</option><option value="2" ${f.extra==='2'?'selected':''}>${nights}박 ${nights+2}일(+1일)</option></select></label></div>
+      <div class="tct-r2"><label>출발일${inp('start','date')}</label><label>종료일${inp('end','date')}</label>
       <label>숙소 이름${inp('stay','text')}</label><label>인실${inp('room','number')}</label><label>객실 수(ea)${inp('ea','number')}</label></div></div>
-      <div class="tct-sec"><h4>💰 요금</h4><div class="tct-g tct-g5"><label>팀 수${inp('teams','number')}</label><label>총 인원${inp('people','number')}</label><label class="tct-bl">예약금(1인당, 원)${money('deposit','0')}</label><label class="tct-bl">1인당 금액(원)${money('per','0')}</label><label class="tct-bd">총금액(원)${money('total','0')}</label></div><div class="tct-calc">${calc}${ds[0] ? ` · 잔금 기한 ${fmtMD(new Date(ds[0].getFullYear(), ds[0].getMonth(), ds[0].getDate()-15))}` : ''}</div></div>
+      <div class="tct-sec"><h4>💰 요금</h4><div class="tct-fee">${feeA}${kind==='confirm' ? feeB + feeConf : feeResv + feeB}</div><div class="tct-calc">${calc}${ds[0] ? ` · 잔금 기한 ${fmtMD(new Date(ds[0].getFullYear(), ds[0].getMonth(), ds[0].getDate()-15))}` : ''}</div></div>
       <div class="tct-2col"><div class="tct-sec"><h4>⛳ 티오프 시간 <span class="tct-note">(기간을 고르면 날짜 수만큼 일차가 만들어져요 · 골프장명은 '숨김'으로 뺄 수 있어요)</span></h4>${days || '<div class="tct-note">출발일·종료일을 선택하세요</div>'}</div>
-      <div class="tct-sec"><h4>📦 포함 · 🚫 불포함 <span class="tct-note">(상태를 고르면 포함/불포함 목록에 자동으로 들어가요)</span></h4>${items}</div>
+      <div class="tct-sec"><h4><span style="color:#1d4ed8">✅ 포함</span> · <span style="color:#c0392b">❌ 불포함</span> <span class="tct-note">(상태를 고르면 포함/불포함 목록에 자동으로 들어가요)</span></h4>${items}</div>
       </div>`;
   }
   const MSG_TABS = [['resv','📋 예약 안내'],['confirm','✅ 예약 확정 안내'],['free','🎉 이벤트·자유 안내'],['notice','📢 공지 전달']];
@@ -343,7 +360,7 @@ const rw = (course, times)=>({hide:true, course, times});
       const tabs = MSG_TABS;
       let panel = '';
       if (M.tab==='notice'){ const ns = notices(); panel = `<div class="tct-sec"><h4>📢 전체 공지에서 불러오기</h4><select data-notice><option value="">공지를 선택하세요</option>${ns.map(n=>`<option value="${esc(n.id)}" ${M.noticeId===n.id?'selected':''}>${esc(toPlain(n.title).slice(0,60))}</option>`).join('')}</select>${ns.length?'':'<div class="tct-note">등록된 공지가 없어요(관리자 패널 › 전체 공지).</div>'}</div>`; }
-      else if (isResv()) panel = resvFormHTML(M.f);
+      else if (isResv()) panel = resvFormHTML(M.f, M.tab);
       else panel = `<div class="tct-sec"><h4>🎉 이벤트·자유 안내</h4><div class="tct-btns" style="justify-content:flex-start;margin:0 0 6px"><button type="button" class="b" data-act="preset" data-p="event">이벤트 안내 양식</button><button type="button" class="b" data-act="preset" data-p="info">일반 안내 양식</button><button type="button" class="b" data-act="name">＋ {고객명} 넣기</button></div></div>`;
       const fmt = [['bold','<b>B</b>','굵게'],['underline','<u>U</u>','밑줄'],['sep'],['fc:#1d4ed8','<span style="color:#1d4ed8">●</span> 파랑','글자색 파랑'],['fc:#c0392b','<span style="color:#c0392b">●</span> 빨강','글자색 빨강'],['fc:#1b2536','<span style="color:#1b2536">●</span> 검정','글자색 검정'],['clear','서식 지우기','선택한 글자의 서식 지우기'],['sep'],['ins:────────','─ 구분선','구분선 넣기'],['ins:✓ ','✓ 포함','포함 줄 머리'],['ins:X ','X 불포함','불포함 줄 머리'],['ins:▶ ','▶','▶ 넣기'],['ins:※ ','※','※ 넣기'],['ins:{고객명}','{고객명}','고객 이름 자리']]
         .map(x=>x[0]==='sep' ? '<span class="sp"></span>' : `<button type="button" data-fmt="${esc(x[0])}" title="${esc(x[2]||x[1])}">${x[1]}</button>`).join('');
@@ -423,7 +440,7 @@ const rw = (course, times)=>({hide:true, course, times});
         f[k] = t.type==='checkbox' ? t.checked : (t.dataset.money!==undefined ? digits(t.value) : t.value);
         const pp = Number(f.people)||0, set = (kk,v)=>{ f[kk] = v; const e = m.box.querySelector(`[data-k=${kk}]`); if (e && e!==t) e.value = v ? won(v) : ''; };
         if (k==='per' && pp) set('total', f.per ? String(Math.round(Number(f.per)*pp)) : '');   // 1인당 금액 ↔ 총금액 서로 계산
-        else if ((k==='total' || k==='people') && pp){ if (k==='people' && f.per) set('total', String(Math.round(Number(f.per)*pp))); else if (f.total) set('per', String(Math.round(Number(f.total)/pp))); } if (['start','end','ver','extra','people','total','deposit'].includes(k) && isChange) struct = true; if (k==='start' && f.end && pd(f.end) < pd(f.start)) f.end = f.start; if (k==='start' && !f.end) f.end = f.start; if (['start','end'].includes(k)) syncDays(f); }
+        else if ((k==='total' || k==='people') && pp){ if (k==='people' && f.per) set('total', String(Math.round(Number(f.per)*pp))); else if (f.total) set('per', String(Math.round(Number(f.total)/pp))); } if (['start','end','ver','extra','people','total','deposit','per','balance'].includes(k) && isChange) struct = true; if (k==='start' && f.end && pd(f.end) < pd(f.start)) f.end = f.start; if (k==='start' && !f.end) f.end = f.start; if (['start','end'].includes(k)) syncDays(f); }
       else if (t.dataset.f==='hideday'){ f.days[+t.dataset.d].rows.forEach(x=>{ x.hide = t.checked; }); }
       else if (t.dataset.d!==undefined){ const row = f.days[+t.dataset.d].rows[+t.dataset.r]; if (t.dataset.t!==undefined) row.times[+t.dataset.t] = t.value; else row.course = t.value; }
       else if (t.dataset.i){ const o = f.items[t.dataset.i];

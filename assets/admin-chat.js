@@ -23,7 +23,7 @@
     avail: localStorage.getItem(AVAIL_KEY) !== '0', sound: localStorage.getItem(SOUND_KEY) !== '0', push: localStorage.getItem(PUSH_KEY) === '1',
     root:null, view:'cust', bgTimer:null, uiTimer:null, pingTimer:null, busy:false, baseTitle:document.title, sending:false, loadedList:false,
     uid:null, myName:'', floatOpen:false, floatRoot:null, threadTab:'chat', reveal:{},
-    cust:{period:'90', status:'', gender:'', sido:'', src:'', stage:'', q:'', unmask:false, sel:new Set(), rows:[], loaded:false, loading:false, error:'', withMsgs:false},
+    cust:{period:'90', status:'', gender:'', sido:'', src:'', stage:'', q:'', sort:{k:'name', dir:1}, unmask:false, sel:new Set(), rows:[], loaded:false, loading:false, error:'', withMsgs:false},
     stats:{period:'30', data:null, loading:false, error:''}};
 
   const $ = (sel, root) => (root||document).querySelector(sel);
@@ -318,6 +318,7 @@
 .tcc-stage select{font:inherit;font-size:.76rem;padding:3px 4px;border:1px solid #c7cfdc;border-radius:7px;max-width:170px;margin:0 3px 3px 0}.tcc-sub{font-size:.7rem;color:#5b6778;line-height:1.4}.tcc-sub a{color:#1d4ed8;font-weight:700;white-space:nowrap}
 .tcc-tbl-wrap{overflow:auto;border:1px solid rgba(10,23,48,.12);border-radius:12px;background:#fff;max-height:66vh}
 .tcc-tbl{width:100%;border-collapse:collapse;font-size:.8rem;min-width:820px}
+.tcc-sortable{cursor:pointer;user-select:none}.tcc-sortable:hover{background:#e6edf7!important}.tcc-sortable.on{color:#1d4ed8!important}.tcc-arr{margin-left:3px;font-size:.7rem;opacity:.6}.tcc-sortable.on .tcc-arr{opacity:1}
 .tcc-tbl th{position:sticky;top:0;background:#f1f5f9;text-align:left;padding:8px;font-weight:800;color:#334155;border-bottom:1px solid #dbe2ec;white-space:nowrap}
 .tcc-tbl td{padding:7px 8px;border-bottom:1px solid #edf1f6;vertical-align:top}
 .tcc-tbl tr:hover td{background:#fafcff}
@@ -539,7 +540,29 @@
         if (!hay.includes(q) && !(qd.length >= 4 && String(r.phone||'').replace(/\D/g,'').includes(qd))) return false;
       }
       return true;
-    });
+    }).sort(custCmp);
+  }
+  // 열 제목을 눌러 오름차순/내림차순 정렬(기본: 이름 가나다순) — 비어 있는 값은 항상 맨 아래
+  const SORT_KEY = {
+    created: r => new Date(r.created_at).getTime() || 0,
+    name: r => String(r.name||'').trim(),
+    gender: r => r.gender || '',
+    region: r => region(r) || '',
+    src: r => srcOf(r.page).short,
+    status: r => r.status || '',
+    stage: r => (r.resv_ver==='ovs' ? 100 : 0) + stageIdx(r),
+    assigned: r => r.assigned_name || ''
+  };
+  function custCmp(a, b){
+    const so = S.cust.sort || {k:'name', dir:1}, f = SORT_KEY[so.k] || SORT_KEY.name, x = f(a), y = f(b);
+    const ex = x === '' || x == null, ey = y === '' || y == null;
+    if (ex !== ey) return ex ? 1 : -1;
+    const c = (typeof x === 'number' && typeof y === 'number') ? x - y : String(x).localeCompare(String(y), 'ko');
+    return c * so.dir || String(a.id).localeCompare(String(b.id));
+  }
+  function sortTh(k, label){
+    const so = S.cust.sort || {}, on = so.k === k;
+    return `<th data-act="csort" data-k="${k}" class="tcc-sortable ${on?'on':''}" title="눌러서 오름차순/내림차순 정렬">${label}<span class="tcc-arr">${on ? (so.dir>0 ? '▲' : '▼') : '↕'}</span></th>`;
   }
   function custHTML(){
     const C = S.cust;
@@ -567,7 +590,7 @@
     if (C.loading && !C.loaded) table = '<div class="tca-empty">불러오는 중...</div>';
     else if (C.error) table = `<div class="tca-warn">불러오기 실패: ${esc(C.error)}</div>`;
     else if (!rows.length) table = '<div class="tca-empty">조건에 맞는 고객이 없어요.</div>';
-    else table = `<div class="tcc-tbl-wrap"><table class="tcc-tbl"><thead><tr><th style="width:30px"><input type="checkbox" data-act="csall" title="전체 선택/해제" ${rows.slice(0,500).length && rows.slice(0,500).every(x=>C.sel.has(x.id))?'checked':''}></th><th>상담 시작</th><th>이름</th><th>연락처</th><th>성별</th><th>출발지역</th><th>수집 경로</th><th>상태</th><th>예약 진행</th><th>담당</th><th>메모</th><th></th></tr></thead><tbody>${
+    else table = `<div class="tcc-tbl-wrap"><table class="tcc-tbl"><thead><tr><th style="width:30px"><input type="checkbox" data-act="csall" title="전체 선택/해제" ${rows.slice(0,500).length && rows.slice(0,500).every(x=>C.sel.has(x.id))?'checked':''}></th>${sortTh('created','상담 시작')}${sortTh('name','이름')}<th>연락처</th>${sortTh('gender','성별')}${sortTh('region','출발지역')}${sortTh('src','수집 경로')}${sortTh('status','상태')}${sortTh('stage','예약 진행')}${sortTh('assigned','담당')}<th>메모</th><th></th></tr></thead><tbody>${
       rows.slice(0, 500).map(r=>`<tr><td><input type="checkbox" data-act="csel" data-id="${esc(r.id)}" ${C.sel.has(r.id)?'checked':''}></td><td>${esc(when(r.created_at))}</td><td>${esc(C.unmask ? r.name : maskName(r.name))}</td><td>${esc(C.unmask ? r.phone : maskPhone(r.phone))}</td><td>${esc(r.gender||'미확인')}</td><td>${esc(region(r)||'미확인')}</td><td>${esc(srcOf(r.page).short)}</td>
         <td><span class="tca-chip ${statusCls(r)}">${esc(r.status)}</span></td><td>${S.v3 ? `<div class="tcc-stage"><select data-cver="${esc(r.id)}" title="국내/해외"><option value="dom" ${r.resv_ver==='ovs'?'':'selected'}>국내</option><option value="ovs" ${r.resv_ver==='ovs'?'selected':''}>해외</option></select><select data-cstage="${esc(r.id)}" title="현재 예약 진행 단계">${stageList(r).map(([k,l])=>`<option value="${k}" ${stageKey(r)===k?'selected':''}>${esc(l)}</option>`).join('')}</select><div class="tcc-sub">${esc(sentTxt(r))} <a href="#" data-act="cmlog" data-id="${esc(r.id)}" title="마지막으로 보낸 메시지 내용 보기">발송 기록</a></div></div>` : '-'}</td><td>${esc(r.assigned_name||'-')}</td>
         <td>${S.v2 ? `<div class="memo"><input data-cmemo="${esc(r.id)}" maxlength="2000" value="${esc(r.memo||'')}" placeholder="간단 메모"><button type="button" data-act="cmemo" data-id="${esc(r.id)}">저장</button></div>` : '-'}</td>
@@ -871,6 +894,7 @@
         case 'fclose': closeFloat(); break;
         case 'creload': S.cust.loaded = false; loadCustomers(); break;
         case 'cunmask': unmaskCustomers(); break;
+        case 'csort': { const so = S.cust.sort || {k:'name', dir:1}; S.cust.sort = so.k === t.dataset.k ? {k:so.k, dir:-so.dir} : {k:t.dataset.k, dir:1}; render(); break; }
         case 'cmlog': e.preventDefault(); custTool('cmlog', t.dataset.id); break;
         case 'cadd': case 'cmsg': case 'cimport': case 'cedit': case 'cdel': custTool(t.dataset.act, t.dataset.id); break;
         case 'cmemo': { const inp = container.querySelector(`input[data-cmemo="${CSS_ESC(t.dataset.id)}"]`); if (inp && await saveMemo(t.dataset.id, inp.value, t)){ inp.dataset.dirty = ''; t.classList.remove('dirty'); t.textContent = '✓'; setTimeout(()=>{ t.textContent = '저장'; }, 1500); } break; }

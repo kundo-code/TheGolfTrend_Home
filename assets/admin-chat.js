@@ -22,7 +22,7 @@
     avail: localStorage.getItem(AVAIL_KEY) !== '0', sound: localStorage.getItem(SOUND_KEY) !== '0', push: localStorage.getItem(PUSH_KEY) === '1',
     root:null, view:'chat', bgTimer:null, uiTimer:null, pingTimer:null, busy:false, baseTitle:document.title, sending:false, loadedList:false,
     uid:null, myName:'', floatOpen:false, floatRoot:null, threadTab:'chat', reveal:{},
-    cust:{period:'90', status:'', gender:'', sido:'', q:'', rows:[], loaded:false, loading:false, error:'', withMsgs:false},
+    cust:{period:'90', status:'', gender:'', sido:'', src:'', q:'', rows:[], loaded:false, loading:false, error:'', withMsgs:false},
     stats:{period:'30', data:null, loading:false, error:''}};
 
   const $ = (sel, root) => (root||document).querySelector(sel);
@@ -56,6 +56,13 @@
     return [d.slice(0, head), '*'.repeat(mid), d.slice(-tail)].filter(Boolean).join('-');
   }
   function region(s){ return [s.region_sido, s.region_sigungu].filter(Boolean).join(' '); }
+  // 수집 경로 — 고객 정보가 어디서 들어왔는지(방문 페이지 값으로 구분): 상품카드 > 📍위치보기 > 주변 정보 가이드 / 상담 신청서(신청자 정보) / 실시간 상담 창
+  function srcOf(page){
+    const p = String(page||'');
+    if (/location-guide/i.test(p)){ const prod = p.split('·').slice(1).join('·').trim(); return {key:'guide', label:'📍 위치보기 · 주변 정보 가이드' + (prod ? ' (' + prod + ')' : ''), short:'📍 위치보기'}; }
+    if (/#booking/i.test(p)) return {key:'booking', label:'📝 상담 신청서 (신청자 정보)', short:'📝 신청서'};
+    return {key:'chat', label:'💬 실시간 상담 창', short:'💬 상담창'};
+  }
   function waitMin(s){ if (!s.waiting_since || s.status === '종료') return null; return Math.max(0, Math.floor((Date.now() - new Date(s.waiting_since).getTime()) / 60000)); }
   function waitChip(s){
     const m = waitMin(s); if (m == null) return '';
@@ -243,7 +250,7 @@
 .tca-item .r3{display:flex;flex-wrap:wrap;gap:4px 8px;margin-top:4px;font-size:.72rem;color:#475569}
 .tca-chip{display:inline-block;padding:1px 7px;border-radius:999px;font-size:.68rem;font-weight:800;background:#e5e9f1;color:#475569;white-space:nowrap}
 .tca-chip.wait{background:#fde8c8;color:#92400e}.tca-chip.go{background:#d6f5e0;color:#166534}.tca-chip.end{background:#e5e9f1;color:#64748b}
-.tca-chip.me{background:#dbeafe;color:#1e40af}.tca-chip.other{background:#ede9fe;color:#5b21b6}
+.tca-chip.src{background:#fef3c7;color:#92400e}.tca-chip.me{background:#dbeafe;color:#1e40af}.tca-chip.other{background:#ede9fe;color:#5b21b6}
 .tca-wait{font-weight:800;color:#92400e;white-space:nowrap}.tca-wait.warm{color:#c2410c}.tca-wait.hot{color:#be123c}
 .tca-dot{min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:#e11d48;color:#fff;font-size:.72rem;font-weight:800;display:inline-flex;align-items:center;justify-content:center;margin-left:auto}
 .tca-th{display:flex;flex-direction:column;border:1px solid rgba(10,23,48,.12);border-radius:12px;background:#fff;min-width:0;overflow:hidden}
@@ -359,7 +366,7 @@
     return S.sessions.map(s=>{
       const meta = [s.gender, region(s)].filter(Boolean).join(' · ');
       return `<button type="button" class="tca-item${s.id===S.sel?' on':''}" data-act="sel" data-id="${esc(s.id)}">
-        <div class="r1"><span>${esc(maskName(s.name))}</span><span class="tca-chip ${statusCls(s)}">${esc(s.status)}</span>${s.unread_admin>0 && s.status!=='종료' ? `<span class="tca-dot">${s.unread_admin>9?'9+':s.unread_admin}</span>` : ''}</div>
+        <div class="r1"><span>${esc(maskName(s.name))}</span><span class="tca-chip ${statusCls(s)}">${esc(s.status)}</span>${srcOf(s.page).key==='guide' ? '<span class="tca-chip src" title="상품카드 위치보기 › 주변 정보 가이드에서 수집">📍 위치보기</span>' : ''}${s.unread_admin>0 && s.status!=='종료' ? `<span class="tca-dot">${s.unread_admin>9?'9+':s.unread_admin}</span>` : ''}</div>
         <div class="r2"><span>${esc(maskPhone(s.phone))}</span><span>${when(s.last_message_at)}</span></div>
         ${(meta || waitChip(s) || assignChip(s)) ? `<div class="r3">${waitChip(s)}${assignChip(s)}${meta ? `<span>${esc(meta)}</span>` : ''}</div>` : ''}
       </button>`;
@@ -379,7 +386,7 @@
     const open = !!S.reveal[s.id];
     const cell = (k, v, extra) => `<div class="c"><span>${k}</span><b${v ? '' : ' class="none"'}>${v ? (extra || esc(v)) : '미확인'}</b></div>`;
     const ph = open ? s.phone : maskPhone(s.phone);
-    const cust = `<div class="tca-cust">${cell('고객명', open ? s.name : maskName(s.name))}${cell('연락처', ph, `<a href="tel:${esc(String(s.phone).replace(/[^0-9+]/g,''))}" title="전화 걸기">📞 ${esc(ph)}</a>`)}${cell('성별', s.gender)}${cell('출발지역', region(s))}
+    const cust = `<div class="tca-cust">${cell('고객명', open ? s.name : maskName(s.name))}${cell('연락처', ph, `<a href="tel:${esc(String(s.phone).replace(/[^0-9+]/g,''))}" title="전화 걸기">📞 ${esc(ph)}</a>`)}${cell('성별', s.gender)}${cell('출발지역', region(s))}${cell('수집 경로', srcOf(s.page).label)}
       <button type="button" class="tca-reveal" data-act="reveal" title="이름·연락처 전체 보기/가리기">${open ? '🙈 가리기' : '👁 전체 보기'}</button></div>`;
     const tab = compact ? 'chat' : S.threadTab;
     const tabs = compact ? '' : `<div class="tca-ttabs"><button type="button" data-act="ttab" data-t="chat" class="${tab==='chat'?'on':''}">💬 대화</button><button type="button" data-act="ttab" data-t="rec" class="${tab==='rec'?'on':''}">📝 상담 기록 · 메모${s.crm_consultation_id ? ` <em>#${esc(s.crm_consultation_id)} 저장됨</em>` : ''}</button></div>`;
@@ -505,6 +512,7 @@
       if (C.status && r.status !== C.status) return false;
       if (C.gender && r.gender !== C.gender) return false;
       if (C.sido && r.region_sido !== C.sido) return false;
+      if (C.src && srcOf(r.page).key !== C.src) return false;
       if (q){
         const hay = [r.name, r.memo, region(r), r.assigned_name].join(' ').toLowerCase();
         if (!hay.includes(q) && !(qd.length >= 4 && String(r.phone||'').replace(/\D/g,'').includes(qd))) return false;
@@ -522,6 +530,7 @@
       <select data-cf="status">${opt('','전체 상태',C.status)}${['대기','상담중','종료'].map(x=>opt(x,x,C.status)).join('')}</select>
       <select data-cf="gender">${opt('','성별 전체',C.gender)}${opt('남','남',C.gender)}${opt('여','여',C.gender)}</select>
       <select data-cf="sido">${opt('','출발지역 전체',C.sido)}${SIDO.map(x=>opt(x,x,C.sido)).join('')}</select>
+      <select data-cf="src">${opt('','수집 경로 전체',C.src)}${opt('guide','📍 위치보기(주변 정보 가이드)',C.src)}${opt('booking','📝 상담 신청서(신청자 정보)',C.src)}${opt('chat','💬 실시간 상담 창',C.src)}</select>
       <input type="search" data-cf="q" value="${esc(C.q)}" placeholder="이름·연락처(4자리 이상)·메모 검색">
       <button type="button" class="tca-mini" data-act="creload">새로 고침</button></div>`;
     const acts = `<div class="tcc-acts"><b>${rows.length}명</b><span class="tca-hint">(목록의 이름·연락처는 개인정보 보호를 위해 일부 가려서 표시합니다)</span>
@@ -532,8 +541,8 @@
     if (C.loading && !C.loaded) table = '<div class="tca-empty">불러오는 중...</div>';
     else if (C.error) table = `<div class="tca-warn">불러오기 실패: ${esc(C.error)}</div>`;
     else if (!rows.length) table = '<div class="tca-empty">조건에 맞는 고객이 없어요.</div>';
-    else table = `<div class="tcc-tbl-wrap"><table class="tcc-tbl"><thead><tr><th>상담 시작</th><th>이름</th><th>연락처</th><th>성별</th><th>출발지역</th><th>상태</th><th>담당</th><th>메모</th><th></th></tr></thead><tbody>${
-      rows.slice(0, 500).map(r=>`<tr><td>${esc(when(r.created_at))}</td><td>${esc(maskName(r.name))}</td><td>${esc(maskPhone(r.phone))}</td><td>${esc(r.gender||'미확인')}</td><td>${esc(region(r)||'미확인')}</td>
+    else table = `<div class="tcc-tbl-wrap"><table class="tcc-tbl"><thead><tr><th>상담 시작</th><th>이름</th><th>연락처</th><th>성별</th><th>출발지역</th><th>수집 경로</th><th>상태</th><th>담당</th><th>메모</th><th></th></tr></thead><tbody>${
+      rows.slice(0, 500).map(r=>`<tr><td>${esc(when(r.created_at))}</td><td>${esc(maskName(r.name))}</td><td>${esc(maskPhone(r.phone))}</td><td>${esc(r.gender||'미확인')}</td><td>${esc(region(r)||'미확인')}</td><td>${esc(srcOf(r.page).short)}</td>
         <td><span class="tca-chip ${statusCls(r)}">${esc(r.status)}</span></td><td>${esc(r.assigned_name||'-')}</td>
         <td>${S.v2 ? `<div class="memo"><input data-cmemo="${esc(r.id)}" maxlength="2000" value="${esc(r.memo||'')}" placeholder="간단 메모"><button type="button" data-act="cmemo" data-id="${esc(r.id)}">저장</button></div>` : '-'}</td>
         <td><button type="button" class="tca-mini" data-act="copen" data-id="${esc(r.id)}">대화</button></td></tr>`).join('')}</tbody></table></div>${rows.length > 500 ? '<div class="tcc-note">화면에는 최근 500명까지 표시합니다. 내보내기 파일에는 조건에 맞는 전체가 담깁니다.</div>' : ''}`;
@@ -561,11 +570,11 @@
     }
     return out;
   }
-  const EXPORT_HEAD = ['번호','상담 시작','이름','연락처','성별','출발지역(시/도)','출발지역(시/군/구)','상태','담당 상담원','첫 답변까지(분)','마지막 메시지','상담 종료','메모','소식 수신 동의','동의 버전','CRM 상담번호','방문 페이지'];
+  const EXPORT_HEAD = ['번호','상담 시작','이름','연락처','성별','출발지역(시/도)','출발지역(시/군/구)','상태','담당 상담원','첫 답변까지(분)','마지막 메시지','상담 종료','메모','소식 수신 동의','동의 버전','CRM 상담번호','방문 페이지','수집 경로'];
   function exportRow(r, i){
     const fr = r.first_response_at ? Math.max(0, Math.round((new Date(r.first_response_at) - new Date(r.created_at))/60000)) : '';
     return [i+1, fullTime(r.created_at), r.name, r.phone, r.gender||'', r.region_sido||'', r.region_sigungu||'', r.status, r.assigned_name||'', fr,
-      fullTime(r.last_message_at), fullTime(r.closed_at), r.memo||'', r.marketing_opt_in ? '동의' : '미동의', r.consent_version||'', r.crm_consultation_id||'', r.page||''];
+      fullTime(r.last_message_at), fullTime(r.closed_at), r.memo||'', r.marketing_opt_in ? '동의' : '미동의', r.consent_version||'', r.crm_consultation_id||'', r.page||'', srcOf(r.page).label];
   }
   async function doExport(kind){
     const rows = custFiltered();

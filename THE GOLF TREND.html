@@ -1103,6 +1103,9 @@ section.block{padding:100px 24px;position:relative}
 .pd-price-entry .prices .discount{order:2;flex:0 0 auto}
 .pd-price-entry .prices .price-sale{order:3;flex:0 0 auto;text-align:right}
 .pd-price-entry:not(.pd-price-merged) .prices .price-sale{font-size:calc(2.184rem + 1.5pt)} /* 판매가(실결제) +1.5pt */
+/* [수정] 요금표에 "별도 문의" 문구를 금액 대신 노출할 때 글자 크기 — 금액보다 2단계 작게(모바일 2.184rem→1.78rem, PC 2.62rem→2.12rem) */
+.pd-price-entry.pd-price-merged .prices .price-sale.price-inquiry{font-size:1.78rem}
+@media(min-width:781px){ .pd-price-entry.pd-price-merged .prices .price-sale.price-inquiry{font-size:2.12rem} }
 /* [수정] 관리자에서 "별도 문의"를 켠 상품은 요금 항목에 판매가가 없을 때 그 문구를 금액 자리에 노출(상품 카드와 같은 글꼴·굵기) */
 .pd-price-entry:not(.pd-price-merged) .prices .price-sale.price-inquiry{font-family:'Pretendard','Noto Sans KR',sans-serif;font-weight:800;letter-spacing:.01em;font-size:1.5rem}
 .pd-price-entry .price-sale{font-family:'Bebas Neue','Noto Sans KR',sans-serif;font-size:2.184rem;font-weight:500;color:var(--pine-deep)}
@@ -1628,6 +1631,14 @@ html.pa-open,html.pa-open body{overflow:hidden}
 .pc-opt.pc-opt-guide{background:linear-gradient(135deg,#E9C77E,#C99A45);color:#2a1d05}
 .pc-opt.pc-opt-guide .pc-opt-emoji{background:rgba(42,29,5,.12)}
 /* [추가] 주변 정보 가이드(등록한 HTML 파일) 전체 화면 보기 */
+/* 주변 정보 가이드 열람 전 신청자 정보 입력 창 */
+.gg-back{position:fixed;inset:0;z-index:100001;background:rgba(10,23,48,.68);backdrop-filter:blur(4px);display:flex;justify-content:center;padding:20px;overflow:auto}
+.gg-card{position:relative;width:min(580px,100%);margin:auto;background:#fff;border-radius:20px;padding:24px 24px 22px;box-shadow:0 30px 80px rgba(0,0,0,.45);box-sizing:border-box}
+.gg-x{position:absolute;top:10px;right:12px;border:0;background:transparent;font-size:1.6rem;line-height:1;color:rgba(10,23,48,.45);cursor:pointer}
+.gg-title{font-size:1.15rem;font-weight:800;color:#0a1730;margin-bottom:6px;padding-right:28px}
+.gg-card .tk-sec-title b,.gg-card .tk-lab b{color:#0a1730}
+.gg-lead{font-size:.86rem;line-height:1.55;color:rgba(10,23,48,.65);margin:0 0 16px}
+@media(max-width:560px){ .gg-card{padding:20px 16px 18px} .gg-card .tk-grid-2{grid-template-columns:1fr} }
 #locGuideView{position:fixed;inset:0;z-index:100001;display:flex;flex-direction:column;background:#fff}
 #locGuideView .lg-head{flex:0 0 auto;display:flex;align-items:center;gap:10px;padding:10px 14px;background:#0a1730;color:#fff;font-weight:800;font-size:.95rem}
 #locGuideView .lg-head span{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -2552,7 +2563,7 @@ table.rtf-table.rtf-tind3{margin-left:4.5em!important;width:calc(100% - 4.5em)!i
    .popup-stage(뷰포트를 덮는 배경 레이어)에 스케일을 적용한다 */
 /* [수정] 데스크톱에서는 카드를 140%로 키워 보여 준다 — 예전에는 배경 레이어(.popup-stage) 전체를 scale(1.4)로 키워서 노트북처럼 화면이 낮으면 카드가 위·아래로 잘렸다.
    이제 카드 자체를 zoom(레이아웃에 반영되는 확대)으로 키우고, 화면에 안 들어오면 fitPopupStage()가 한 화면에 들어오는 배율로 줄인다 */
-@media(min-width:781px){ .popup-stage .popup-card{ zoom:var(--popup-zoom,1.4); } }
+@media(min-width:781px){ .popup-stage .popup-card{ zoom:var(--popup-zoom,1.625); } #popupStage .popup-visual{ aspect-ratio:var(--pv-ar,4/3); } }   /* 가로 폭 = 전체 공지 팝업 폭(520px = 320px × 1.625) · 이미지는 4:3 비율, 화면이 낮으면 이미지 높이를 줄여 한 화면에 맞춘다 */
 .popup-card{width:320px;background:linear-gradient(180deg,var(--pine),var(--pine-deep));border:1px solid var(--glass-border-soft);border-radius:22px;overflow:hidden;box-shadow:0 40px 90px rgba(0,0,0,.6),0 4px 20px rgba(0,0,0,.4);position:relative;animation:popupIn .4s cubic-bezier(.22,1,.36,1) both}
 .popup-card.closing{animation:popupOut .25s ease-in both}
 @keyframes popupIn{from{opacity:0;transform:translateY(30px) scale(.94)}to{opacity:1;transform:translateY(0) scale(1)}}
@@ -9875,6 +9886,12 @@ function leadPrivacyLinkHTML(){
 }
 function leadConsentBoxHTML(box){
   const row = (k,v)=>`<dt>${k}</dt><dd>${escapeAttr(v)}</dd>`;
+  // 주변 정보 가이드 열람 전 정보 수집 — 수집 항목·목적만 가이드에 맞게 안내(보유 기간·거부 안내는 상담 신청과 동일)
+  if (box==='guideConsentBox'){
+    const c = LEAD_CONSENT;
+    return `<dl>${row('수집 항목','이름, 연락처, 성별, 출발지역(시/도·시/군/구)')}${row('이용 목적','호텔 주변 정보 가이드 제공 및 골프 여행 상담·안내(상담 업무시간에는 실시간 채팅 상담 연결)')}${row('보유 기간',c.retention)}${row('동의 거부','동의를 거부할 수 있으며, 거부하시면 주변 정보 가이드를 열람할 수 없습니다.')}</dl><div style="margin-top:6px">${leadPrivacyLinkHTML()}</div>`;
+  }
+  if (box==='guideMarketingBox') box = 'leadMarketingBox';
   if (box==='leadMarketingBox'){
     const m = LEAD_CONSENT.marketing;
     return `<dl>${row('수집 항목',m.items)}${row('이용 목적',m.purpose)}${row('보유 기간',m.retention)}${row('동의 거부',m.refusal)}</dl>`;
@@ -15455,7 +15472,10 @@ async function openLocGuide(gArg){
   let g = gArg;
   if (!g){
     if (!currentPd) return;
-    g = pdLocGuide(getProducts(currentPd.catId)[currentPd.idx]);
+    const prod = getProducts(currentPd.catId)[currentPd.idx];
+    g = pdLocGuide(prod);
+    // 고객이 처음 열람할 때는 신청자 정보(이름·연락처·성별·출발지역·동의)를 먼저 받는다 — 관리자 미리보기나 이미 입력한 고객(같은 브라우저)은 바로 연다
+    if (g && !guideGateAdmin() && !guideGateDone()){ openGuideGate(g, prod && prod.title || ''); return; }
   }
   if (!g) return;
   closeLocGuide();
@@ -15481,11 +15501,86 @@ async function openLocGuide(gArg){
     const msg = el.querySelector('.lg-msg'); if (msg) msg.textContent = '가이드를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.';
   }
 }
+// ── 주변 정보 가이드 열람 전 신청자 정보 수집 ──
+// 하단 "신청자 정보"와 같은 항목(이름·연락처·성별·출발지역 + 개인정보 수집·이용 동의 / 소식 수신 동의)을 받아 실시간 상담의 고객 정보로 등록한다.
+// 수집 경로는 방문 페이지 값('/#location-guide · 상품명')으로 구분해, 신청서(#booking)·실시간 상담 창과 따로 보인다. 등록에 성공해야 가이드가 열린다
+const GUIDE_GATE_KEY = 'tgt_guide_gate_v1', GUIDE_GATE_DAYS = 180;
+function guideGateDone(){ try{ const o = JSON.parse(localStorage.getItem(GUIDE_GATE_KEY)||'null'); return !!(o && o.at && Date.now()-o.at < GUIDE_GATE_DAYS*864e5); }catch(e){ return false; } }
+function guideGateAdmin(){ try{ return !!adminSession || _tgtAuthed===true; }catch(e){ return false; } }
+function closeGuideGate(){ const el = document.getElementById('guideGate'); if (!el) return; el.remove(); tgtScrollLock('guideGate', false); }
+function ggErr(t){ const e = document.getElementById('ggError'); if (e){ e.textContent = t; e.hidden = !t; } }
+function openGuideGate(g, prodTitle){
+  closeGuideGate(); closeLocGuide();
+  const el = document.createElement('div');
+  el.id = 'guideGate'; el.className = 'gg-back'; el.setAttribute('role','dialog'); el.setAttribute('aria-modal','true');
+  el.innerHTML = `<form class="gg-card" id="guideGateForm" novalidate>
+    <button type="button" class="gg-x" aria-label="닫기" onclick="closeGuideGate()">×</button>
+    <div class="gg-title">📖 호텔 주변 정보 가이드</div>
+    <p class="gg-lead">가이드를 열람하시려면 아래 정보를 입력해 주세요. 입력하신 정보는 여행 상담·안내에만 사용됩니다.</p>
+    <div class="tk-sec-title"><span class="en">Passenger</span><b>신청자 정보</b></div>
+    <div class="tk-grid tk-grid-2">
+      <label class="tk-field"><span class="tk-lab"><span class="en">Name</span><b>이름</b></span><input type="text" name="name" class="tk-in" placeholder="홍길동" maxlength="30" autocomplete="name"></label>
+      <label class="tk-field"><span class="tk-lab"><span class="en">Contact</span><b>연락처</b></span><input type="tel" name="phone" class="tk-in" placeholder="010-0000-0000" maxlength="20" inputmode="tel" autocomplete="tel"></label>
+    </div>
+    <div class="tk-grid tk-grid-2 tk-who" style="margin-top:16px">
+      <div class="tk-field"><span class="tk-lab"><span class="en">Gender</span><b>성별</b></span>
+        <div class="tk-gender" role="radiogroup" aria-label="성별"><label><input type="radio" name="gender" value="남"><span>남</span></label><label><input type="radio" name="gender" value="여"><span>여</span></label></div></div>
+      <div class="tk-field"><span class="tk-lab"><span class="en">From</span><b>출발지역</b></span>
+        <div class="tk-region"><select name="regionSido" class="tk-in" aria-label="출발지역 시/도"><option value="">시/도 선택</option>${Object.keys(KR_REGIONS).map(k=>`<option>${k}</option>`).join('')}</select><select name="regionSigungu" class="tk-in" aria-label="출발지역 시/군/구" disabled><option value="">시/군/구 선택</option></select></div></div>
+    </div>
+    <div class="lead-consent" style="margin-top:16px">
+      <label class="lc-row"><input type="checkbox" name="consentPrivacy"><span><b class="lc-req">[필수]</b> 개인정보 수집·이용에 동의합니다. <button type="button" class="lc-toggle" aria-expanded="false" onclick="toggleLeadConsent(this)">내용 보기</button></span></label>
+      <div class="lc-box" id="guideConsentBox" hidden></div>
+      <label class="lc-row lc-opt"><input type="checkbox" name="consentMarketing"><span><b class="lc-sel">[선택]</b> 여행 소식·혜택 안내 수신에 동의합니다. <button type="button" class="lc-toggle" aria-expanded="false" onclick="toggleLeadConsent(this)">내용 보기</button></span></label>
+      <div class="lc-box" id="guideMarketingBox" hidden></div>
+    </div>
+    <button type="submit" class="submit-btn tk-submit" style="width:100%;margin-top:16px">📖 호텔 주변 정보 가이드 열람하기</button>
+    <div class="lead-error" id="ggError" role="alert" hidden></div>
+  </form>`;
+  document.body.appendChild(el);
+  tgtScrollLock('guideGate', true);
+  const form = el.querySelector('form');
+  const sido = form.querySelector('[name=regionSido]'), sgg = form.querySelector('[name=regionSigungu]');
+  sido.addEventListener('change', ()=>{
+    const list = krSigungu(sido.value);
+    sgg.innerHTML = `<option value="">${sido.value && !list.length ? '시/군/구 없음' : '시/군/구 선택'}</option>` + list.map(x=>`<option>${x}</option>`).join('');
+    sgg.disabled = !list.length;
+  });
+  el.addEventListener('mousedown', e=>{ el._down = e.target===el; });
+  el.addEventListener('click', e=>{ if (e.target===el && el._down) closeGuideGate(); });
+  form.addEventListener('submit', async e=>{
+    e.preventDefault(); ggErr('');
+    const fd = new FormData(form), btn = form.querySelector('.submit-btn');
+    const name = String(fd.get('name')||'').trim(), phone = String(fd.get('phone')||'').trim();
+    if (!name){ ggErr('이름을 입력해 주세요.'); form.querySelector('[name=name]').focus(); return; }
+    if (!/^[0-9+\-\s]{9,20}$/.test(phone)){ ggErr('연락처를 010-0000-0000 형식으로 입력해 주세요.'); form.querySelector('[name=phone]').focus(); return; }
+    if (!fd.get('gender')){ ggErr('성별을 선택해 주세요.'); return; }
+    if (!sido.value){ ggErr('출발지역(시/도)을 선택해 주세요.'); sido.focus(); return; }
+    if (krSigungu(sido.value).length && !sgg.value){ ggErr('출발지역(시/군/구)을 선택해 주세요.'); sgg.focus(); return; }
+    if (!fd.get('consentPrivacy')){ ggErr('개인정보 수집·이용에 동의해 주셔야 가이드를 열람할 수 있습니다.'); return; }
+    const label = btn.textContent; btn.disabled = true; btn.textContent = '등록 중...';
+    const title = String(prodTitle||'').replace(/\s+/g,' ').trim().slice(0,120);
+    const info = {name, phone, gender:fd.get('gender'), sido:sido.value, sigungu:sgg.value||'', marketing:!!fd.get('consentMarketing'),
+      consentVersion:'guide-'+LEAD_CONSENT.version, silent:true, page:'/#location-guide' + (title ? ' · '+title : ''),
+      summary:`[주변 정보 가이드 열람] 상품카드 › 문의하기 › 📍위치보기 › 주변 정보 가이드${title ? '\n상품: '+title : ''}`};
+    let ok = false;
+    try{
+      await tgtLoadChat();
+      ok = await Promise.race([window.TGT_CHAT.startFromLead(info), new Promise(res=>setTimeout(()=>res(false), 12000))]);
+    }catch(err){ ok = false; }
+    btn.disabled = false; btn.textContent = label;
+    if (!ok){ ggErr('등록 중 문제가 발생했습니다. 잠시 후 다시 시도해 주세요. (계속되면 전화 또는 카카오톡으로 문의해 주세요)'); return; }
+    try{ localStorage.setItem(GUIDE_GATE_KEY, JSON.stringify({at:Date.now()})); }catch(err){}   // 같은 브라우저에서는 다시 묻지 않는다(개인정보는 저장하지 않음)
+    closeGuideGate();
+    openLocGuide(g);
+  });
+  setTimeout(()=>{ const i = form.querySelector('[name=name]'); if (i) i.focus({preventScroll:true}); }, 60);
+}
 function closeLocGuide(){
   const el = document.getElementById('locGuideView'); if (!el) return;
   el.remove(); tgtScrollLock('locGuide', false);
 }
-document.addEventListener('keydown', e=>{ if (e.key==='Escape' && document.getElementById('locGuideView')) closeLocGuide(); });
+document.addEventListener('keydown', e=>{ if (e.key!=='Escape') return; if (document.getElementById('guideGate')) closeGuideGate(); else if (document.getElementById('locGuideView')) closeLocGuide(); });
 function openLocChooser(){
   if (!currentPd) return;
   const p = getProducts(currentPd.catId)[currentPd.idx]; if (!p) return;
@@ -17142,7 +17237,7 @@ function renderProductDetail(p,cat,idx){
       const fbDays = dpDayList(p.fromDay);
       const fbPeriod = (p.fromStart||p.fromEnd) ? [p.fromStart, p.fromEnd].filter(Boolean).map(x=>String(x).replace(/-/g,'.')).join(' ~ ') : '';
     const fbTopHTML = `<div class="prices">
-            ${fbInquiry ? `<span class="price-sale">${priceInquiryHTML(p)}</span>` : (fbFrom>0 ? `<span class="price-sale">${fmtPrice(fbFrom)}<span class="unit">${curUnit(p.fromCurrency)}${p.fromLabel!==false?' ~부터':''}</span></span>${priceDiscountPct(p.fromOriginal, fbFrom) ? `<span class="price-original">${fmtMoney(p.fromOriginal, p.fromCurrency)}${p.fromLabel!==false?' ~부터':''}</span><span class="discount">${priceDiscountPct(p.fromOriginal, fbFrom)}% ↓</span>` : ''}` : '')}
+            ${fbInquiry ? `<span class="price-sale price-inquiry">${priceInquiryHTML(p)}</span>` : (fbFrom>0 ? `<span class="price-sale">${fmtPrice(fbFrom)}<span class="unit">${curUnit(p.fromCurrency)}${p.fromLabel!==false?' ~부터':''}</span></span>${priceDiscountPct(p.fromOriginal, fbFrom) ? `<span class="price-original">${fmtMoney(p.fromOriginal, p.fromCurrency)}${p.fromLabel!==false?' ~부터':''}</span><span class="discount">${priceDiscountPct(p.fromOriginal, fbFrom)}% ↓</span>` : ''}` : '')}
           </div>
           ${(!fbInquiry && fbFrom>0 && (fbDays.length || fbPeriod)) ? `<div class="pd-pe-departure-day-label dd-two">
             ${fbDays.length?`<div class="dd-row"><span class="dd-label">📅 출발 요일</span><span class="dd-divider"></span><span class="dd-value">${depDayHTML(fbDays)}</span></div>`:''}
@@ -18926,7 +19021,7 @@ function switchTab(tab){
 }
 const TGT_CRM_VERSION='2026112002';
 // [추가] 실시간 상담(채팅) — 방문자 화면(assets/live-chat.js)은 상담 버튼을 처음 누를 때, 상담원 화면(assets/admin-chat.js)은 관리자 로그인 후 불러온다
-const TGT_CHAT_VERSION='2026102904';
+const TGT_CHAT_VERSION='2026120201';
 let _tgtChatLoading = null, _tgtChatAdminLoading = null;
 function tgtLoadScript(src){
   return new Promise((resolve, reject)=>{ const sc = document.createElement('script'); sc.src = src; sc.onload = resolve; sc.onerror = ()=>reject(new Error('load failed: '+src)); document.head.appendChild(sc); });
@@ -25377,13 +25472,16 @@ function showEntryPopups(){
 // 한 화면에 들어오는 가장 큰 배율(최대 1.4, 최소 0.5)을 찾아 --popup-zoom으로 지정한다
 function fitPopupStage(){
   const stage = document.getElementById('popupStage'); if (!stage) return;
-  if (!stage.classList.contains('show') || window.innerWidth<=780 || !stage.querySelector('.popup-card')){ stage.style.removeProperty('--popup-zoom'); return; }
-  let z = 1.4;
-  for (; z>0.5; z=Math.round((z-0.05)*100)/100){
-    stage.style.setProperty('--popup-zoom', String(z));
-    if (stage.scrollHeight<=stage.clientHeight+1 && stage.scrollWidth<=stage.clientWidth+1) break;
-  }
-  stage.style.setProperty('--popup-zoom', String(Math.max(0.5, z)));
+  if (!stage.classList.contains('show') || window.innerWidth<=780 || !stage.querySelector('.popup-card')){ stage.style.removeProperty('--popup-zoom'); stage.style.removeProperty('--pv-ar'); return; }
+  const fits = ()=> stage.scrollHeight<=stage.clientHeight+1 && stage.scrollWidth<=stage.clientWidth+1;
+  // 1) 가로 폭은 전체 공지 팝업과 같게(zoom 1.625 = 520px) 두고, 이미지(기본 4:3)를 조금씩 납작하게 해 한 화면에 맞춘다
+  let z = 1.625;
+  stage.style.setProperty('--popup-zoom', String(z));
+  let ar = 4/3;
+  stage.style.setProperty('--pv-ar', String(ar));
+  while (!fits() && ar < 2.4){ ar += 0.05; stage.style.setProperty('--pv-ar', ar.toFixed(3)); }
+  // 2) 그래도 안 들어오면(글이 아주 긴 경우 등) 전체를 조금씩 줄인다
+  while (!fits() && z > 0.5){ z = Math.round((z-0.05)*100)/100; stage.style.setProperty('--popup-zoom', String(z)); }
 }
 window.addEventListener('resize', ()=>{ try{ fitPopupStage(); }catch(e){} });
 function closeSinglePopup(btn){

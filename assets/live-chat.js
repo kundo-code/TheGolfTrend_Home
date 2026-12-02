@@ -380,7 +380,7 @@
     const c = client(); if (!c || !info) return false;
     try{
       if (!S.token){
-        const args = {p_name:info.name, p_phone:info.phone, p_consent_version:info.consentVersion || 'lead', p_marketing:!!info.marketing, p_page:(location.pathname + '#booking').slice(0,300)};
+        const args = {p_name:info.name, p_phone:info.phone, p_consent_version:info.consentVersion || 'lead', p_marketing:!!info.marketing, p_page:String(info.page || (location.pathname + '#booking')).slice(0,300)};   // page: 수집 경로 구분용(기본은 상담 신청서 '#booking')
         let { data, error } = await c.rpc('tgt_chat_start', Object.assign({p_gender:info.gender||null, p_region_sido:info.sido||null, p_region_sigungu:info.sigungu||null}, args));
         let legacy = false;
         if (error && /PGRST202|Could not find the function|42883/i.test(errText(error))){ ({ data, error } = await c.rpc('tgt_chat_start', args)); legacy = !error; }
@@ -392,7 +392,7 @@
       }
       try{ localStorage.setItem(PROF_KEY, JSON.stringify({name:info.name, phone:info.phone, gender:info.gender, sido:info.sido, sigungu:info.sigungu})); }catch(e){}
       if (info.summary){ const { error } = await c.rpc('tgt_chat_send', {p_token:S.token, p_body:info.summary}); if (error && /invalid_token/.test(errText(error))){ S.token=''; save(); return startFromLead(info); } }
-      if (S.open) render(); else open();
+      if (!info.silent){ if (S.open) render(); else open(); }   // silent: 상담 창을 띄우지 않고 고객 정보만 등록(위치보기 가이드 열람 등)
       return true;
     }catch(e){ console.error('chat start from lead failed', e); return false; }
   }

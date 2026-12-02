@@ -28,12 +28,15 @@
 .tct-f,.tct-box .tct-f{background:linear-gradient(120deg,#ebe0c5 0%,#d7c5a6 100%)!important;border-color:#dac493!important;color:#0b1530!important;font-weight:700;box-shadow:inset 0 2px 5px rgba(122,90,28,.38)!important}
 .tct-box input[type=checkbox]{accent-color:#a67c3d;width:auto;margin:0}
 .tct-box .tct-f[data-k=per],.tct-box .tct-f[data-k=deposit],.tct-box input[data-k=per],.tct-box input[data-k=deposit]{font-weight:800;color:#1d4ed8!important}.tct-box .tct-f[data-k=total],.tct-box input[data-k=total]{font-weight:800}
+.tct-sec input:not([type=checkbox]):not([data-k=total]),.tct-box .tct-sec input.tct-f:not([type=checkbox]):not([data-k=total]){color:#1d4ed8!important;font-weight:800}
+.tct-tb{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:0 0 6px}.tct-tb button{padding:4px 9px;border:1px solid #c7cfdc;border-radius:7px;background:#fff;font:inherit;font-size:.8rem;cursor:pointer;line-height:1.3}.tct-tb .sp{width:1px;height:18px;background:#d5dae3;margin:0 3px}
+.tct-stg{display:inline-block;padding:1px 8px;border-radius:999px;background:#eef3ff;color:#1d4ed8;font-size:.74rem;font-weight:800;white-space:nowrap}.tct-stg.warn{background:#fff1e6;color:#b45309}.tct-stg.ok{background:#e6f6ec;color:#15803d}
 .tct-g5{grid-template-columns:repeat(5,minmax(0,1fr))}@media(max-width:700px){.tct-g5{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .tct-g label.tct-bl{color:#1d4ed8;font-weight:800}.tct-g label.tct-bd{font-weight:800}
 .tct-dh{display:flex;align-items:center;justify-content:space-between;gap:8px}.tct-hd{display:flex;align-items:center;gap:5px;font-size:.8rem;font-weight:700;color:#3a4658;cursor:pointer;white-space:nowrap}
 .tct-ml{display:grid;grid-template-columns:minmax(0,1fr) 104px;gap:6px;align-items:center;margin:3px 0 3px 18px}.tct-ml label{display:flex;align-items:center;gap:5px;font-size:.84rem;font-weight:700;cursor:pointer;white-space:nowrap}.tct-ml.s-in label{color:#1d4ed8}.tct-ml.s-out label{color:#c0392b}
 .tct-pv{min-height:440px;max-height:70vh;overflow:auto;padding:10px 12px;border:1px solid #c7cfdc;border-radius:9px;background:#fff;font-size:.9rem;line-height:1.6;white-space:pre-wrap;outline:none}
-.tct-pv .h{font-weight:800}.tct-pv .in{color:#1d4ed8}.tct-pv .out{color:#c0392b}.tct-pv .sep{color:#dde2ea}
+.tct-pv .v{color:#1d4ed8;font-weight:800}.tct-pv .in .v,.tct-pv .out .v{color:inherit}.tct-pv .h{font-weight:800}.tct-pv .in{color:#1d4ed8}.tct-pv .out{color:#c0392b}.tct-pv .sep{color:#dde2ea}
 .tct-it.s-in .l,.tct-it.s-in .d *{color:#1d4ed8}.tct-it.s-out .l,.tct-it.s-out .d *{color:#c0392b}.tct-it .l{white-space:nowrap}
 .tct-dt{font-size:.95rem;font-weight:800;color:#8a6410}.tct-times .b{padding:7px 10px!important}
 .tct-day{border:1px dashed rgba(10,23,48,.25);border-radius:10px;padding:8px;margin:6px 0;background:#fff}.tct-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:4px 0}.tct-row>input[type=text]{flex:1 1 110px;width:auto}.tct-row label{white-space:nowrap}
@@ -170,9 +173,9 @@
       let c = '';
       if (/^─/.test(ln)) c = 'sep';
       else if (/^📦/.test(ln)){ c = 'h in'; mode = 'in'; } else if (/^🚫/.test(ln)){ c = 'h out'; mode = 'out'; }
-      else if (/^(📅|⛳|💰|📝)/.test(ln) || (i===1 && /예약 안내$/.test(ln)) || /^\[?(공지|📢|🎉)/.test(ln) || /^📢|^🎉/.test(ln)){ c = 'h'; mode = ''; }
+      else if (/^(📅|⛳|💰|📝)/.test(ln) || (i===0 && /안내$/.test(clean(ln)) && /\uE000/.test(ln)) || /^\[?(공지|📢|🎉)/.test(ln) || /^📢|^🎉/.test(ln)){ c = 'h'; mode = ''; }
       else if (/^✓/.test(ln)) c = 'in'; else if (/^X /.test(ln)) c = 'out';
-      return `<div class="${c}">${esc(ln)}</div>`;
+      return `<div class="${c}">${esc(ln).replace(/\uE000/g,'<span class="v">').replace(/\uE001/g,'</span>')}</div>`;
     }).join('');
   }
   const fmtMD = d => d ? `${d.getMonth()+1}/${d.getDate()}(${WD[d.getDay()]})` : '';
@@ -193,19 +196,23 @@ const rw = (course, times)=>({hide:true, course, times});
   function dayDates(f){ const a = pd(f.start), b = pd(f.end); if (!a || !b || b<a) return []; const out = []; for (let d=new Date(a); d<=b && out.length<31; d.setDate(d.getDate()+1)) out.push(new Date(d)); return out; }
   function syncDays(f){ const n = dayDates(f).length; while (f.days.length<n) f.days.push({rows:[newRow()]}); f.days.length = n; }
   const IT = f => [['air','✈️','왕복 항공 요금(유류 및 TAX포함)',1],['tr1','🚌','공항 ⇔ 호텔 왕복 송영비',1],['tr2','🚌','골프장 ⇔ 호텔 왕복 송영비',1],['green','⛳','그린피'],['cart','💁🏻‍♀️','캐디방식'],['stay','🛏️','숙박'],['meal','🍽️','식사']].filter(x=>f.ver==='ovs' || !x[3]);
-  function genResv(f){
+  const V = x => '' + x + '';   // 입력값이 자동으로 들어간 자리 표시(미리보기에서 파랑 볼드로 구분 · 보낼 때는 제거)
+  const clean = t => String(t||'').replace(/[]/g,'');
+  // kind: 'resv'(예약 안내) / 'confirm'(예약 확정 안내) — 같은 양식(같은 입력 항목)에서 만든다
+  function genResv(f, kind){
+    const confirm = kind==='confirm';
     const ds = dayDates(f), nights = Math.max(0, ds.length-1), a = ds[0], dayN = nights + Number(f.extra||1);
     const people = Number(f.people)||0, total = Number(f.total)||0, dep = Number(f.deposit)||0;
-    const L = []; const bar = '──────────────────────────';
-    L.push(`${f.golf||'골프장명'} ${f.ver==='ovs' && a ? a.getFullYear()+'년 ' : ''}${a ? (a.getMonth()+1) : 'n'}월 골프 패키지 예약 안내`);
-    L.push('{고객명}님, 예약 및 요금에 대해서 안내드립니다.', '');
-    L.push(`📅 일정${ds.length ? ` (${nights}박 ${dayN}일)` : ''}`);
-    L.push(`  ❖ 기간: ${ds.length ? fmtMD(ds[0])+' ~ '+fmtMD(ds[ds.length-1]) : '출발일 ~ 종료일 선택'}`);
-    L.push(`  ❖ 인원: ${f.teams||'n'}팀 (총 ${f.people||'n'}명)`);
-    L.push(`  ❖ 숙박: ${f.stay||'숙소이름'} ${f.room||'n'}인실 × ${f.ea||'n'}ea`, bar, '⛳ 티오프 시간');
+    const L = []; const bar = '────────';
+    L.push(`${V(f.golf||'골프장명')} ${f.ver==='ovs' && a ? V(a.getFullYear()+'년')+' ' : ''}${V(a ? (a.getMonth()+1) : 'n')}월 골프 패키지 ${confirm ? '예약 확정 안내' : '예약 안내'}`);
+    L.push(confirm ? '{고객명}님, 예약금 입금이 확인되어 예약이 확정되었습니다. 확정된 내용을 안내드립니다.' : '{고객명}님, 예약 및 요금에 대해서 안내드립니다.', '');
+    L.push(`📅 일정${ds.length ? ` (${V(nights+'박 '+dayN+'일')})` : ''}`);
+    L.push(`  ❖ 기간: ${ds.length ? V(fmtMD(ds[0])+' ~ '+fmtMD(ds[ds.length-1])) : V('출발일 ~ 종료일 선택')}`);
+    L.push(`  ❖ 인원: ${V((f.teams||'n')+'팀')} (총 ${V((f.people||'n')+'명')})`);
+    L.push(`  ❖ 숙박: ${V(f.stay||'숙소이름')} ${V((f.room||'n')+'인실')} × ${V((f.ea||'n')+'ea')}`, bar, '⛳ 티오프 시간');
     ds.forEach((d,i)=>{
-      L.push(`  ▶ ${i+1}일차${f.ver==='ovs' && i===ds.length-1 ? '(귀국일)' : ''} : ${fmtMD(d)}`);
-      ((f.days[i]||{}).rows||[]).forEach(r=>{ const t = r.times.map(x=>x.trim()).filter(Boolean).join(', '); if (!r.course && !t) return; L.push(`      - ${[f.golf && !r.hide ? f.golf : '', r.course].filter(Boolean).join(', ')}${t ? '  ㅣ  '+t : ''}`); });
+      L.push(`  ▶ ${i+1}일차${f.ver==='ovs' && i===ds.length-1 ? '(귀국일)' : ''} : ${V(fmtMD(d))}`);
+      ((f.days[i]||{}).rows||[]).forEach(r=>{ const t = r.times.map(x=>x.trim()).filter(Boolean).join(', '); if (!r.course && !t) return; const nm = [f.golf && !r.hide ? f.golf : '', r.course].filter(Boolean).join(', '); L.push(`      - ${nm ? V(nm) : ''}${t ? '  ㅣ  '+V(t) : ''}`); });
     });
     L.push(' ※ 골프장 상황에 따라 약간의 시간이 변동 될 수 있습니다.', bar);
     const inn = [], out = [], it = f.items;
@@ -214,22 +221,23 @@ const rw = (course, times)=>({hide:true, course, times});
       if (k==='meal'){
         const pk = st2 => MEALS.filter(m=>{ const x = mealO(o,m); return x.on && x.st===st2; });
         const i1 = pk('in'), o1 = pk('out');
-        if (i1.length) inn.push(`✓ ${ic} ${lab} (${i1.join(', ')})`);
-        if (o1.length) out.push(`X ${ic} ${lab} (${o1.join(', ')})`);
+        if (i1.length) inn.push(`✓ ${ic} ${lab} (${V(i1.join(', '))})`);
+        if (o1.length) out.push(`X ${ic} ${lab} (${V(o1.join(', '))})`);
         return;
       }
-      if (k==='green') line = `${ic} ${o.g==='gc' ? '그린피+🛺카트비' : '그린피'}${o.n ? ` (${o.n}회)` : ''}`;
-      else if (k==='cart'){ if (!o.o) return; line = `${ic} ${o.o}`; }   // 캐디방식은 선택한 결과값만 보여 줘요
-      else if (k==='stay') line = `${ic} ${lab} (${[o.place || f.stay, nights ? `${nights}박` : ''].filter(Boolean).join(', ')})`;
+      if (k==='green') line = `${ic} ${V(o.g==='gc' ? '그린피+🛺카트비' : '그린피')}${o.n ? ` (${V(o.n+'회')})` : ''}`;
+      else if (k==='cart'){ if (!o.o) return; line = `${ic} ${V(o.o)}`; }   // 캐디방식은 선택한 결과값만 보여 줘요
+      else if (k==='stay') line = `${ic} ${lab} (${V([o.place || f.stay, nights ? `${nights}박` : ''].filter(Boolean).join(', '))})`;
       else line = `${ic} ${lab}`;
       if (st==='in') inn.push('✓ '+line); else if (st==='out') out.push('X '+line);
     });
     L.push('📦 포함 사항', ...(inn.length ? inn : ['  (선택한 항목 없음)']), '', '🚫 불포함 사항', ...(out.length ? out : ['  (선택한 항목 없음)']), bar);
     const per = people ? Math.round(total/people) : 0, bal = total - people*dep, balPer = people ? Math.round(bal/people) : 0;
     const due = a ? new Date(a.getFullYear(), a.getMonth(), a.getDate()-15) : null;
-    L.push('💰 요금 안내', `  ▶ 총금액: ${total ? won(total)+'원' : '000원'}`, `  ▶ 1인당 요금: ${per ? won(per)+'원' : '000원'}`);
-    L.push(`  ※ 예약 입금 안내: 1인당 ${dep%10000===0 ? dep/10000+'만' : won(dep)}원씩 예약일 기준 3일 이내`, '  ※ 입금계좌: (주)더골프트렌드', '                     제주은행 700-100-433860', '');
-    L.push(`  ▶ 잔금: ${total && people ? won(bal) : '000'}원`, `     (1인당 요금 ${balPer ? won(balPer) : '000'}원)`, `  ※ 출발일 기준 15일 전까지${due ? ' - '+fmtMD(due)+' 까지' : ''}`, bar);
+    const depTxt = dep%10000===0 ? dep/10000+'만' : won(dep);
+    L.push('💰 요금 안내', `  ▶ 총금액: ${V(total ? won(total)+'원' : '000원')}`, `  ▶ 1인당 요금: ${V(per ? won(per)+'원' : '000원')}`);
+    L.push(confirm ? `  ※ 예약금: 1인당 ${V(depTxt+'원')} (입금 확인 완료)` : `  ※ 예약 입금 안내: 1인당 ${V(depTxt+'원')}씩 예약일 기준 3일 이내`, '  ※ 입금계좌: (주)더골프트렌드', '                     제주은행 700-100-433860', '');
+    L.push(`  ▶ 잔금: ${V(total && people ? won(bal)+'원' : '000원')}`, `     (1인당 요금 ${V(balPer ? won(balPer)+'원' : '000원')})`, `  ※ 출발일 기준 15일 전까지${due ? ' - '+V(fmtMD(due))+' 까지' : ''}`, bar);
     L.push('📝 취소료 규정(예약 확정 기준)', '➣ 예약 취소 시 출발일까지 남은 기간에 따라 취소료가 발생할 수 있습니다.', '➣ 취소료는 총 여행경비를 기준으로 적용됩니다.', '',
       '30일 이상 전액 환불 ㅣ 20일 ~ 29일 10%', '10일 ~ 19일 20% ㅣ 7일 ~ 9일 30% ㅣ 4일 ~ 6일 50%', '1일 ~ 3일 (당일 No Show 포함) 100% (환불 X)', '',
       '※ 본 상품은 골프장 및 숙박시설의 사전 예약 조건에 따라 별도의 특별약관이 적용될 수 있습니다.', '※ 예약 전 취소·환불 기준을 안내하고 고객님의 동의를 받은 후 진행합니다.', '',
@@ -268,18 +276,41 @@ const rw = (course, times)=>({hide:true, course, times});
       <div class="tct-sec"><h4>📦 포함 · 🚫 불포함 <span class="tct-note">(상태를 고르면 포함/불포함 목록에 자동으로 들어가요)</span></h4>${items}</div>
       </div>`;
   }
+  const MSG_TABS = [['resv','📋 예약 안내'],['confirm','✅ 예약 확정 안내'],['free','🎉 이벤트·자유 안내'],['notice','📢 공지 전달']];
+  const KIND_LABEL = {resv:'예약 안내', confirm:'예약 확정 안내', free:'이벤트·자유 안내', notice:'공지 전달'};
+  // 편집창의 줄(div)마다 글자만 모아 문자열로 — innerText는 빈 줄을 두 번 세는 경우가 있어서 직접 만든다
+  const edText = ed => [...ed.childNodes].map(n=>n.textContent).join('\n');
   async function openMsg(){
     const ids = [...H.S.cust.sel]; const recs = rowsById(ids);
     if (!recs.length){ alert('메시지를 보낼 고객을 먼저 선택해 주세요. (목록 왼쪽 체크박스)'); return; }
-    if (!await pinOk('message_customers','고객에게 메시지 보내기','선택한 고객의 이름·연락처 원본을 사용하므로 2중 관리자 비밀번호(숫자 4자리)를 입력하세요.')) return;
-    const M = {tab:'notice', chan:'sms', f:defForm('dom'), text:'', sent:new Set(), noticeId:''};
+    const M = {tab:'resv', chan:'sms', f:defForm('dom'), text:'', texts:{}, raws:{}, htmls:{}, sent:new Set(), noticeId:''};
+    // 마지막으로 보낸 내용 불러오기(선택한 고객 중 가장 최근 발송 기록) — 다시 열어도 초기화되지 않게
+    try{
+      const { data } = await H.client().from('tgt_chat_sessions').select('id,last_msgs').in('id', ids);
+      (data||[]).forEach(d=>{ const r = recs.find(x=>x.id===d.id); if (r) r.last_msgs = d.last_msgs || null; });
+    }catch(e){}
+    const latest = key => recs.map(r=>(r.last_msgs||{})[key]).filter(Boolean).sort((x,y)=>String(y.at).localeCompare(String(x.at)))[0];
+    ['resv','confirm','free','notice'].forEach(k=>{ const x = latest(k); if (!x) return; M.texts[k] = x.text||''; if (x.html) M.htmls[k] = x.html; else if (x.raw) M.raws[k] = x.raw; if (k==='notice') M.noticeId = x.noticeId||''; });
+    const fx = [latest('resv'), latest('confirm')].filter(x=>x && x.form).sort((x,y)=>String(y.at).localeCompare(String(x.at)))[0];
+    if (fx){ M.f = Object.assign(defForm(fx.form.ver==='ovs' ? 'ovs' : 'dom'), fx.form); syncDays(M.f); }
     const m = modal(''); m.ov.dataset.keep = '1';
     const notices = ()=>{ try{ return (getNoticesList()||[]).filter(n=>n && n.active!==false); }catch(e){ return []; } };
     const personal = r => M.text.split('{고객명}').join(r.name);
-    const copy = async txt => { try{ await navigator.clipboard.writeText(txt); return true; }catch(e){ const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select(); let ok = false; try{ ok = document.execCommand('copy'); }catch(_){} ta.remove(); return ok; } };
+    const isResv = ()=> M.tab==='resv' || M.tab==='confirm';
+    const copy = async (txt, html) => {
+      try{
+        if (html && window.ClipboardItem && navigator.clipboard && navigator.clipboard.write){
+          await navigator.clipboard.write([new ClipboardItem({'text/plain':new Blob([txt],{type:'text/plain'}), 'text/html':new Blob([html],{type:'text/html'})})]); return true;
+        }
+        await navigator.clipboard.writeText(txt); return true;
+      }catch(e){ const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select(); let ok = false; try{ ok = document.execCommand('copy'); }catch(_){} ta.remove(); return ok; }
+    };
+    // 서식(굵게·색 등)이 있는 편집 내용 → 붙여넣기용 HTML (자동 입력값 표시용 파랑 볼드는 빼고, 고객 이름으로 바꿈)
+    const richFor = r => { const ed = m.box.querySelector('#tctMsg'); if (!ed) return ''; const c = ed.cloneNode(true); c.querySelectorAll('span.v').forEach(sp=>{ sp.replaceWith(...sp.childNodes); }); return `<div>${c.innerHTML.split('{고객명}').join(esc(r.name))}</div>`; };
+    const stageOf = r => { const k = H.stageKey(r), l = H.stageList(r), i = H.stageIdx(r); return {k, label:(l[i]||l[0])[1], i}; };
     function recHTML(){
       const iOS = /iPhone|iPad|Macintosh/.test(navigator.userAgent) && 'ontouchend' in document;
-      return `<table class="tct-rec"><thead><tr><th>보냄</th><th>이름</th><th>연락처</th><th>${esc((CHANNELS.find(c=>c[0]===M.chan)||[])[1])}</th></tr></thead><tbody>${recs.map(r=>{
+      return `<table class="tct-rec"><thead><tr><th>보냄</th><th>이름</th><th>연락처</th><th>예약 진행 상태</th><th>${esc((CHANNELS.find(c=>c[0]===M.chan)||[])[1])}</th></tr></thead><tbody>${recs.map(r=>{
         const body = personal(r), enc = encodeURIComponent(body);
         let go = '';
         if (M.chan==='sms') go = `<a class="b go" style="text-decoration:none;display:inline-block" href="sms:${esc(digits(r.phone))}${iOS?'&':'?'}body=${enc}" data-act="mark" data-id="${esc(r.id)}">문자 앱 열기</a>`;
@@ -287,51 +318,101 @@ const rw = (course, times)=>({hide:true, course, times});
         else if (M.chan==='kakao') go = `<button type="button" class="b go" data-act="app" data-id="${esc(r.id)}" data-u="kakaotalk://launch">복사하고 카카오톡 열기</button>`;
         else if (M.chan==='wechat') go = `<button type="button" class="b go" data-act="app" data-id="${esc(r.id)}" data-u="weixin://">복사하고 위챗 열기</button>`;
         else go = `<button type="button" class="b go" data-act="app" data-id="${esc(r.id)}" data-u="">복사하기</button>`;
-        return `<tr><td><input type="checkbox" data-act="mark" data-id="${esc(r.id)}" ${M.sent.has(r.id)?'checked':''}></td><td>${esc(r.name)}</td><td>${esc(r.phone)}</td><td>${go} <button type="button" class="b" data-act="copy" data-id="${esc(r.id)}">내용 복사</button></td></tr>`;
+        const sg = stageOf(r), ls = r.last_sent || {};
+        const warn = M.tab==='confirm' && sg.i < 2;   // 확정 안내인데 예약금 입금 확인 전
+        const done = (M.tab==='resv' && ls.resv) || (M.tab==='confirm' && ls.confirm);
+        return `<tr><td><input type="checkbox" data-act="mark" data-id="${esc(r.id)}" ${M.sent.has(r.id)?'checked':''}></td><td>${esc(r.name)}</td><td>${esc(r.phone)}</td><td><span class="tct-stg ${warn?'warn':''}">${esc(r.resv_ver==='ovs'?'해외':'국내')} · ${esc(sg.label)}</span>${warn ? '<div class="tct-note" style="color:#b45309;margin:2px 0 0">⚠ 예약금 입금 확인 전이에요</div>' : ''}<div class="tct-note" style="margin:2px 0 0">${done ? `<span class="tct-stg ok">이 안내 이미 보냄 ${esc(String((M.tab==='resv'?ls.resv:ls.confirm)||'').slice(5,10).replace('-','/'))}</span>` : esc(H.sentTxt(r))}</div></td><td>${go} <button type="button" class="b" data-act="copy" data-id="${esc(r.id)}">내용 복사</button></td></tr>`;
       }).join('')}</tbody></table>`;
     }
+    const editorHTML = ()=> M.htmls[M.tab] || linesHTML(M.raws[M.tab] != null ? M.raws[M.tab] : M.texts[M.tab]);
+    function refreshRec(){ const rc = m.box.querySelector('#tctRec'); if (rc) rc.innerHTML = recHTML(); }
+    function setText(t){ M.texts[M.tab] = t; M.raws[M.tab] = t; delete M.htmls[M.tab]; M.text = clean(t); const ed = m.box.querySelector('#tctMsg'); if (ed) ed.innerHTML = linesHTML(t); refreshRec(); }
+    const regen = ()=>{ if (isResv()){ const raw = genResv(M.f, M.tab); M.texts[M.tab] = clean(raw); M.raws[M.tab] = raw; delete M.htmls[M.tab]; M.text = clean(raw); const ed = m.box.querySelector('#tctMsg'); if (ed) ed.innerHTML = linesHTML(raw); refreshRec(); } };
+    const syncFromEditor = ()=>{ const ed = m.box.querySelector('#tctMsg'); if (!ed) return; M.text = edText(ed); M.texts[M.tab] = M.text; M.raws[M.tab] = null; M.htmls[M.tab] = ed.innerHTML; };
+    // 탭을 열 때: 저장된 내용이 있으면 그대로, 없으면 새로 만든다
+    function openTab(k){
+      M.tab = k; syncDays(M.f);
+      if (M.texts[k] == null || (isResv() && M.texts[k] === '')){ if (isResv()){ const raw = genResv(M.f, k); M.texts[k] = clean(raw); M.raws[k] = raw; } else M.texts[k] = ''; }
+      M.text = M.texts[k] || '';
+    }
     function paint(){
-      m.box.querySelectorAll('input[type=text],input[type=number],input[type=date],select').forEach(e=>{ if (e.closest('.tct-pv')) return; const on = e.tagName==='SELECT' ? !!e.value && e.value!=='none' : String(e.value).trim()!==''; e.classList.toggle('tct-f', on); });
+      m.box.querySelectorAll('.tct-sec input[type=text],.tct-sec input[type=number],.tct-sec input[type=date],.tct-sec select').forEach(e=>{ if (e.closest('.tct-pv')) return; const on = e.tagName==='SELECT' ? !!e.value && e.value!=='none' : String(e.value).trim()!==''; e.classList.toggle('tct-f', on); });
     }
     function draw(){ draw0(); paint(); }
     function draw0(){
-      const tabs = [['notice','📢 공지 전달'],['resv','📋 예약 안내'],['free','🎉 이벤트·자유 안내']];
+      const tabs = MSG_TABS;
       let panel = '';
       if (M.tab==='notice'){ const ns = notices(); panel = `<div class="tct-sec"><h4>📢 전체 공지에서 불러오기</h4><select data-notice><option value="">공지를 선택하세요</option>${ns.map(n=>`<option value="${esc(n.id)}" ${M.noticeId===n.id?'selected':''}>${esc(toPlain(n.title).slice(0,60))}</option>`).join('')}</select>${ns.length?'':'<div class="tct-note">등록된 공지가 없어요(관리자 패널 › 전체 공지).</div>'}</div>`; }
-      else if (M.tab==='resv') panel = resvFormHTML(M.f);
+      else if (isResv()) panel = resvFormHTML(M.f);
       else panel = `<div class="tct-sec"><h4>🎉 이벤트·자유 안내</h4><div class="tct-btns" style="justify-content:flex-start;margin:0 0 6px"><button type="button" class="b" data-act="preset" data-p="event">이벤트 안내 양식</button><button type="button" class="b" data-act="preset" data-p="info">일반 안내 양식</button><button type="button" class="b" data-act="name">＋ {고객명} 넣기</button></div></div>`;
+      const fmt = [['bold','<b>B</b>','굵게'],['underline','<u>U</u>','밑줄'],['sep'],['fc:#1d4ed8','<span style="color:#1d4ed8">●</span> 파랑','글자색 파랑'],['fc:#c0392b','<span style="color:#c0392b">●</span> 빨강','글자색 빨강'],['fc:#1b2536','<span style="color:#1b2536">●</span> 검정','글자색 검정'],['clear','서식 지우기','선택한 글자의 서식 지우기'],['sep'],['ins:────────','─ 구분선','구분선 넣기'],['ins:✓ ','✓ 포함','포함 줄 머리'],['ins:X ','X 불포함','불포함 줄 머리'],['ins:▶ ','▶','▶ 넣기'],['ins:※ ','※','※ 넣기'],['ins:{고객명}','{고객명}','고객 이름 자리']]
+        .map(x=>x[0]==='sep' ? '<span class="sp"></span>' : `<button type="button" data-fmt="${esc(x[0])}" title="${esc(x[2]||x[1])}">${x[1]}</button>`).join('');
       m.box.innerHTML = `<h3>✉️ 메시지 보내기 · 선택 ${recs.length}명<button type="button" class="x" data-act="close">×</button></h3>
         <div class="tct-tabs">${tabs.map(([k,l])=>`<button type="button" class="b ${M.tab===k?'on':''}" data-act="tab" data-t="${k}">${l}</button>`).join('')}</div>${panel}
-        <div class="tct-sec"><h4>✍️ 보낼 내용 <span class="tct-note">{고객명}은 고객별 이름으로 바뀌어요 · 아래에서 직접 고쳐도 돼요${M.tab==='resv'?' (위 항목을 바꾸면 내용이 다시 만들어집니다)':''}</span></h4><div id="tctMsg" class="tct-pv" contenteditable="true" spellcheck="false">${linesHTML(M.text)}</div></div>
+        <div class="tct-sec"><h4>✍️ 보낼 내용 <span class="tct-note">{고객명}은 고객별 이름으로 바뀌어요 · <span style="color:#1d4ed8;font-weight:800">파랑 굵은 글씨</span>는 위 입력값이 자동으로 들어간 자리 · 아래에서 직접 고쳐도 돼요${isResv()?' (위 항목을 바꾸면 내용이 다시 만들어집니다)':''}</span></h4>
+        <div class="tct-tb">${fmt}</div>
+        <div id="tctMsg" class="tct-pv" contenteditable="true" spellcheck="false">${editorHTML()}</div>
+        <div class="tct-note">※ 문자·카카오톡 등은 글자만 전달돼요(굵게·색은 미리보기와 서식을 지원하는 곳에 붙여넣을 때만 유지).</div></div>
         <div class="tct-sec"><h4>📲 보낼 메신저</h4><div class="tct-chs">${CHANNELS.map(([k,l])=>`<button type="button" class="b ${M.chan===k?'on':''}" data-act="chan" data-c="${k}">${l}</button>`).join('')}</div>
-        <div class="tct-note">문자는 휴대폰의 문자 앱이 번호·내용이 채워진 채 열려요. 카카오톡·네이트온·위챗은 내용을 복사한 뒤 앱에서 해당 고객 대화창에 붙여넣어 보내세요. 라인은 친구 선택 화면으로 연결돼요. 한 명씩 확인하며 보내고 '보냄'에 체크해 두세요.</div>
+        <div class="tct-note">문자는 휴대폰의 문자 앱이 번호·내용이 채워진 채 열려요. 카카오톡·네이트온·위챗은 내용을 복사한 뒤 앱에서 해당 고객 대화창에 붙여넣어 보내세요. 라인은 친구 선택 화면으로 연결돼요. 한 명씩 확인하며 보내고 '보냄'에 체크해 두세요. <b>'보냄'을 체크하면 예약 진행 상태와 보낸 내용이 고객 정보에 기록돼요.</b></div>
         <div id="tctRec">${recHTML()}</div></div>`;
     }
-    const setText = t => { M.text = t; const ta = m.box.querySelector('#tctMsg'); if (ta) ta.innerHTML = linesHTML(t); const rc = m.box.querySelector('#tctRec'); if (rc) rc.innerHTML = recHTML(); };
-    const regen = ()=>{ if (M.tab==='resv') setText(genResv(M.f)); };
+    // 보냄 표시 → 고객 정보에 기록(예약 안내=‘예약안내 발송’, 예약 확정 안내=‘예약확정·확정안내 발송’ 단계로) — 마지막 발송 내용도 함께 저장
+    async function markSent(id){
+      if (M.sent.has(id)) return; M.sent.add(id);
+      const r = recs.find(x=>x.id===id); if (!r) return;
+      const now = new Date().toISOString(), tab = M.tab;
+      const entry = {text:M.texts[tab]||M.text, html:M.htmls[tab]||'', raw:M.htmls[tab] ? '' : (M.raws[tab]||''), at:now}; if (isResv()) entry.form = M.f; if (tab==='notice') entry.noticeId = M.noticeId;
+      const lm = Object.assign({}, r.last_msgs||{}, {[tab]:entry}), ls = Object.assign({}, r.last_sent||{}, {[tab]:now});
+      const patch = {last_msgs:lm, last_sent:ls};
+      if (tab==='resv' || tab==='confirm'){
+        const ver = M.f.ver==='ovs' ? 'ovs' : 'dom', tmp = Object.assign({}, r, {resv_ver:ver}), want = tab==='resv' ? 'guided' : 'confirmed';
+        const cur = H.stageList(tmp).findIndex(x=>x[0]===H.stageKey(tmp)), wi = H.stageList(tmp).findIndex(x=>x[0]===want);
+        patch.resv_ver = ver; if (cur < wi) patch.resv_stage = want;
+      }
+      const { error } = await H.client().from('tgt_chat_sessions').update(patch).eq('id', id);
+      if (error){ M.sent.delete(id); alert('발송 기록을 저장하지 못했어요: ' + H.errText(error)); return; }
+      const hr = H.S.cust.rows.find(x=>x.id===id); Object.assign(r, patch); if (hr && hr!==r) Object.assign(hr, patch);
+      refreshRec(); H.renderAll();
+    }
+    m.box.addEventListener('mousedown', e=>{ if (e.target.closest('[data-fmt]')) e.preventDefault(); });   // 글자 선택을 유지한 채 서식 버튼 누르기
     m.box.addEventListener('click', async e=>{
+      const fb = e.target.closest('[data-fmt]');
+      if (fb){
+        const ed = m.box.querySelector('#tctMsg'); if (!ed) return; ed.focus(); const [c, arg] = fb.dataset.fmt.split(/:(.*)/s);
+        try{ document.execCommand('styleWithCSS', false, true); }catch(_){}
+        if (c==='bold') document.execCommand('bold'); else if (c==='underline') document.execCommand('underline');
+        else if (c==='fc') document.execCommand('foreColor', false, arg);
+        else if (c==='clear'){ document.execCommand('removeFormat'); ed.querySelectorAll('span.v').forEach(sp=>{ sp.replaceWith(...sp.childNodes); }); }
+        else if (c==='ins') document.execCommand('insertText', false, arg);
+        syncFromEditor(); refreshRec(); return;
+      }
       const t = e.target.closest('[data-act]'); if (!t) return; const a = t.dataset.act;
       if (a==='close'){ m.close(); return; }
-      if (a==='tab'){ M.tab = t.dataset.t; M.text = ''; if (M.tab==='resv'){ syncDays(M.f); M.text = genResv(M.f); } draw(); return; }
+      if (a==='tab'){ openTab(t.dataset.t); draw(); return; }
       if (a==='chan'){ M.chan = t.dataset.c; draw(); return; }
       if (a==='addrow'){ const rows = M.f.days[+t.dataset.d].rows; rows.push({...newRow(), hide: rows.every(x=>x.hide)}); draw(); regen(); return; }
       if (a==='delrow'){ const rows = M.f.days[+t.dataset.d].rows; if (rows.length>1) rows.splice(+t.dataset.r,1); else rows[0] = newRow(); draw(); regen(); return; }
       if (a==='deltime'){ const ts = M.f.days[+t.dataset.d].rows[+t.dataset.r].times; if (ts.length>1) ts.pop(); else ts[0] = ''; draw(); regen(); return; }
       if (a==='addtime'){ M.f.days[+t.dataset.d].rows[+t.dataset.r].times.push(''); draw(); return; }
-      if (a==='name'){ const ta = m.box.querySelector('#tctMsg'); ta.focus(); document.execCommand('insertText', false, '{고객명}'); M.text = ta.innerText; const rc = m.box.querySelector('#tctRec'); if (rc) rc.innerHTML = recHTML(); return; }
+      if (a==='name'){ const ta = m.box.querySelector('#tctMsg'); ta.focus(); document.execCommand('insertText', false, '{고객명}'); syncFromEditor(); refreshRec(); return; }
       if (a==='preset'){ setText(t.dataset.p==='event' ? '안녕하세요, {고객명}님.\n더골프트렌드입니다.\n\n🎉 이벤트 안내\n- 이벤트명:\n- 기간:\n- 혜택:\n- 신청 방법:\n\n궁금하신 점은 언제든 문의해 주세요. 감사합니다.\n☎ 010-9405-6842' : '안녕하세요, {고객명}님.\n더골프트렌드입니다.\n\n안내 말씀드립니다.\n\n\n감사합니다.\n☎ 010-9405-6842'); return; }
-      if (a==='copy'){ const r = recs.find(x=>x.id===t.dataset.id); const ok = await copy(personal(r)); t.textContent = ok ? '복사됨 ✓' : '복사 실패'; setTimeout(()=>{ t.textContent = '내용 복사'; }, 1500); return; }
-      if (a==='app'){ const r = recs.find(x=>x.id===t.dataset.id); const ok = await copy(personal(r)); M.sent.add(r.id); if (t.dataset.u) setTimeout(()=>{ try{ location.href = t.dataset.u; }catch(_){} }, 150); t.textContent = ok ? '복사됨 ✓' : '복사 실패'; return; }
-      if (a==='mark' && t.tagName==='A'){ M.sent.add(t.dataset.id); }
+      if (a==='copy'){ const r = recs.find(x=>x.id===t.dataset.id); const ok = await copy(personal(r), richFor(r)); t.textContent = ok ? '복사됨 ✓' : '복사 실패'; setTimeout(()=>{ t.textContent = '내용 복사'; }, 1500); return; }
+      if (a==='app'){ const r = recs.find(x=>x.id===t.dataset.id); const ok = await copy(personal(r), richFor(r)); markSent(r.id); if (t.dataset.u) setTimeout(()=>{ try{ location.href = t.dataset.u; }catch(_){} }, 150); t.textContent = ok ? '복사됨 ✓' : '복사 실패'; return; }
+      if (a==='mark' && t.tagName==='A'){ markSent(t.dataset.id); }
     });
     m.box.addEventListener('change', e=>{
       const t = e.target;
       if (t.matches('[data-notice]')){ M.noticeId = t.value; const n = notices().find(x=>x.id===t.value); setText(n ? `안녕하세요, {고객명}님.\n더골프트렌드입니다.\n\n📢 ${toPlain(n.title)}\n\n${toPlain(n.body)}\n\n감사합니다.` : ''); return; }
-      if (t.dataset.act==='mark'){ if (t.checked) M.sent.add(t.dataset.id); else M.sent.delete(t.dataset.id); return; }
+      if (t.dataset.act==='mark'){ if (t.checked) markSent(t.dataset.id); else M.sent.delete(t.dataset.id); return; }
       bind(t, true);
     });
-    m.box.addEventListener('input', e=>{ const t = e.target; if (t.dataset && t.dataset.money!==undefined){ const pos = t.selectionStart||0, before = t.value.slice(0,pos).replace(/\D/g,'').length, raw = digits(t.value); t.value = raw ? won(raw) : ''; let c = 0, i = 0; for (; i<t.value.length && c<before; i++) if (/\d/.test(t.value[i])) c++; try{ t.setSelectionRange(i,i); }catch(_){} }
-      if (t.id==='tctMsg'){ M.text = t.innerText.replace(/\n{3,}(?=[^\n])/g, m3=>m3); const rc = m.box.querySelector('#tctRec'); if (rc) rc.innerHTML = recHTML(); return; } bind(t, false); });
+    m.box.addEventListener('input', e=>{
+      const t = e.target;
+      if (t.dataset && t.dataset.money!==undefined){ const pos = t.selectionStart||0, before = t.value.slice(0,pos).replace(/\D/g,'').length, raw = digits(t.value); t.value = raw ? won(raw) : ''; let c = 0, i = 0; for (; i<t.value.length && c<before; i++) if (/\d/.test(t.value[i])) c++; try{ t.setSelectionRange(i,i); }catch(_){} }
+      if (t.id==='tctMsg'){ syncFromEditor(); refreshRec(); return; }
+      bind(t, false);
+    });
     function bind(t, isChange){
       const f = M.f; let struct = false;
       if (t.dataset.k){ const k = t.dataset.k;
@@ -345,15 +426,26 @@ const rw = (course, times)=>({hide:true, course, times});
         else if ((k==='total' || k==='people') && pp){ if (k==='people' && f.per) set('total', String(Math.round(Number(f.per)*pp))); else if (f.total) set('per', String(Math.round(Number(f.total)/pp))); } if (['start','end','ver','extra','people','total','deposit'].includes(k) && isChange) struct = true; if (k==='start' && f.end && pd(f.end) < pd(f.start)) f.end = f.start; if (k==='start' && !f.end) f.end = f.start; if (['start','end'].includes(k)) syncDays(f); }
       else if (t.dataset.f==='hideday'){ f.days[+t.dataset.d].rows.forEach(x=>{ x.hide = t.checked; }); }
       else if (t.dataset.d!==undefined){ const row = f.days[+t.dataset.d].rows[+t.dataset.r]; if (t.dataset.t!==undefined) row.times[+t.dataset.t] = t.value; else row.course = t.value; }
-      else if (t.dataset.i){ const o = f.items[t.dataset.i]; if (t.dataset.pick!==undefined){ o.opts = o.opts||{}; const x = o.opts[t.dataset.pick] = o.opts[t.dataset.pick] || {on:false, st:'in'}; x.on = t.checked; }
+      else if (t.dataset.i){ const o = f.items[t.dataset.i];
+        if (t.dataset.pick!==undefined){ o.opts = o.opts||{}; const x = o.opts[t.dataset.pick] = o.opts[t.dataset.pick] || {on:false, st:'in'}; x.on = t.checked; }
         else if (t.dataset.mst!==undefined){ o.opts = o.opts||{}; const x = o.opts[t.dataset.mst] = o.opts[t.dataset.mst] || {on:false, st:'in'}; x.st = t.value; if (isChange) struct = true; }
         else { o[t.dataset.f] = t.value; if (t.dataset.f==='st' && isChange) struct = true; } }
       else return;
-      if (f.ver==='dom'){ f.items.air.st = f.items.air.st; }
       if (struct){ draw(); } regen(); paint();
     }
-    draw();
+    openTab('resv'); draw();
   }
-  function run(act, id, helpers){ H = helpers; ({cedit:editCust, cdel:delCust, cimport:importCust, cmsg:openMsg, cadd:addCust})[act](id); }
+  // ── 마지막 발송 기록 보기 ──────────────────────────────
+  async function showLog(id){
+    const r = H.S.cust.rows.find(x=>x.id===id); if (!r) return;
+    const { data, error } = await H.client().from('tgt_chat_sessions').select('last_msgs').eq('id', id).maybeSingle();
+    if (error){ alert('발송 기록을 불러오지 못했어요: ' + H.errText(error)); return; }
+    const lm = (data && data.last_msgs) || {}, keys = ['resv','confirm','free','notice'].filter(k=>lm[k]);
+    const m = modal(`<h3>📨 마지막 발송 기록 · ${esc(H.S.cust.unmask ? r.name : H.maskName(r.name))}<button type="button" class="x" data-x>×</button></h3>
+      ${keys.length ? keys.map(k=>`<div class="tct-sec"><h4>${esc(KIND_LABEL[k])} <span class="tct-note">${esc(new Date(lm[k].at).toLocaleString('ko-KR'))}</span></h4><div class="tct-pv" style="min-height:0;max-height:40vh">${esc(String(lm[k].text||'').split('{고객명}').join(H.S.cust.unmask ? r.name : H.maskName(r.name))).split('\n').map(l=>l?`<div>${l}</div>`:'<div><br></div>').join('')}</div></div>`).join('') : '<div class="tct-note">아직 보낸 메시지 기록이 없어요. (메시지 보내기에서 \'보냄\'을 체크하면 기록돼요)</div>'}
+      <div class="tct-btns"><button type="button" class="b" data-x>닫기</button></div>`);
+    m.box.querySelectorAll('[data-x]').forEach(b=>b.onclick = m.close);
+  }
+  function run(act, id, helpers){ H = helpers; ({cedit:editCust, cdel:delCust, cimport:importCust, cmsg:openMsg, cadd:addCust, cmlog:showLog})[act](id); }
   window.TGT_CUST_TOOLS = {run};
 })();

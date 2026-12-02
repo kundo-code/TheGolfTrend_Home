@@ -1956,7 +1956,7 @@ footer{padding:80px 24px 40px;border-top:1px solid rgba(10,23,48,.08);background
 .admin-close:hover{color:#fff;background:var(--nm-gold-grad);box-shadow:var(--nm-shadow-blue)}
 /* [수정] 로그아웃 버튼을 헤더에서 탭 메뉴바(.admin-tabs) 안으로 옮기고, margin-left:auto로
    나머지 탭들과 떨어져 항상 바(bar) 우측 끝에 붙도록 한다 */
-.admin-logout{flex-shrink:0;margin-left:auto;background:var(--nm-surface);border:none;color:var(--nm-text-soft);font-size:.76rem;font-weight:600;padding:8px 14px;border-radius:var(--nm-r-pill);cursor:pointer;box-shadow:var(--nm-shadow-raised-sm)}
+.admin-logout{flex-shrink:0;margin-left:8px;background:var(--nm-surface);border:none;color:var(--nm-text-soft);font-size:.76rem;font-weight:600;padding:8px 14px;border-radius:var(--nm-r-pill);cursor:pointer;box-shadow:var(--nm-shadow-raised-sm)}
 .admin-logout:hover{color:#fff;background:var(--nm-gold-grad);box-shadow:var(--nm-shadow-blue)}
 .admin-login{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px;padding:32px 24px;overflow-y:auto}
 .admin-login .al-desc{font-size:.86rem;color:var(--nm-text-soft);line-height:1.5;margin-bottom:4px}
@@ -1974,7 +1974,7 @@ footer{padding:80px 24px 40px;border-top:1px solid rgba(10,23,48,.08);background
 .al-forgot-msg{font-size:.78rem;min-height:1.2em;color:var(--nm-text-soft)}
 .al-forgot-msg.is-error{color:var(--nm-danger)}
 .al-forgot-msg.is-ok{color:#2e8b57}
-.admin-pwchange-toggle{flex-shrink:0;margin-left:8px;background:var(--nm-surface);border:none;color:var(--nm-text-soft);font-size:.76rem;font-weight:600;padding:8px 14px;border-radius:var(--nm-r-pill);cursor:pointer;box-shadow:var(--nm-shadow-raised-sm)}
+.admin-pwchange-toggle{flex-shrink:0;margin-left:auto;background:var(--nm-surface);border:none;color:var(--nm-text-soft);font-size:.76rem;font-weight:600;padding:8px 14px;border-radius:var(--nm-r-pill);cursor:pointer;box-shadow:var(--nm-shadow-raised-sm)}
 .admin-pwchange-toggle:hover{color:#fff;background:var(--nm-gold-grad);box-shadow:var(--nm-shadow-blue)}
 .admin-pwchange-form{flex-direction:column;gap:10px;padding:14px 16px;background:var(--nm-surface-light);border-bottom:1px solid var(--nm-border)}
 .admin-pwchange-form input{padding:10px 12px;background:var(--nm-white);border:none;border-radius:var(--nm-r-md);color:var(--nm-text);font-size:.86rem;font-family:'Pretendard','Noto Sans KR',sans-serif;box-shadow:var(--nm-shadow-inset)}
@@ -6814,12 +6814,12 @@ button.spot-region-tag:active{filter:brightness(.95);transform:translateY(1px)}
   <div class="admin-tabs">
     <button class="active" data-tab="images" onclick="switchTab('images')">이미지</button>
     <button data-tab="products" onclick="switchTab('products')">상품</button>
-    <button data-tab="links" onclick="switchTab('links')">브랜드 링크</button>
-    <button data-tab="legal" onclick="switchTab('legal')">법적고지 및 이용안내</button>
-    <button data-tab="leads" onclick="switchTab('leads')">AI 리드</button>
     <button data-tab="crm" onclick="switchTab('crm')">상담·예약</button>
     <button data-tab="chat" onclick="switchTab('chat')">💬 고객・실시간 상담 <span class="tgt-chat-badge" id="chatTabBadge" hidden style="position:static;margin-left:4px"></span></button>
     <button data-tab="notices" onclick="switchTab('notices')">전체 공지</button>
+    <button data-tab="leads" onclick="switchTab('leads')">AI 리드</button>
+    <button data-tab="links" onclick="switchTab('links')">브랜드 링크</button>
+    <button data-tab="legal" onclick="switchTab('legal')">법적고지 및 이용안내</button>
     <button class="admin-pwchange-toggle" id="adminPwChangeToggle" onclick="togglePwChangeForm()" style="display:none">비밀번호 변경</button>
     <button class="admin-logout" id="adminLogoutBtn" onclick="adminLogout()" style="display:none">로그아웃</button>
   </div>
@@ -19085,7 +19085,7 @@ function switchTab(tab){
 }
 const TGT_CRM_VERSION='2026112002';
 // [추가] 실시간 상담(채팅) — 방문자 화면(assets/live-chat.js)은 상담 버튼을 처음 누를 때, 상담원 화면(assets/admin-chat.js)은 관리자 로그인 후 불러온다
-const TGT_CHAT_VERSION='2026120503';
+const TGT_CHAT_VERSION='2026120504';
 let _tgtChatLoading = null, _tgtChatAdminLoading = null;
 function tgtLoadScript(src){
   return new Promise((resolve, reject)=>{ const sc = document.createElement('script'); sc.src = src; sc.onload = resolve; sc.onerror = ()=>reject(new Error('load failed: '+src)); document.head.appendChild(sc); });

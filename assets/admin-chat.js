@@ -314,6 +314,7 @@
 .tcc-filters{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .tcc-filters select,.tcc-filters input[type=search]{padding:7px 9px;border:1px solid #c7cfdc;border-radius:9px;font-size:.82rem;font-family:inherit;background:#fff}
 .tcc-filters input[type=search]{min-width:150px;flex:1}
+.tcc-top{display:flex;justify-content:flex-end;margin:0 0 6px}
 .tcc-acts{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .tcc-stage select{font:inherit;font-size:.76rem;padding:3px 4px;border:1px solid #c7cfdc;border-radius:7px;max-width:170px;margin:0 3px 3px 0}.tcc-sub{font-size:.7rem;color:#5b6778;line-height:1.4}.tcc-sub a{color:#1d4ed8;font-weight:700;white-space:nowrap}
 .tcc-tbl-wrap{overflow:auto;border:1px solid rgba(10,23,48,.12);border-radius:12px;background:#fff;max-height:66vh}
@@ -577,15 +578,11 @@
       ${S.v3 ? `<select data-cf="stage">${opt('','예약 진행 전체',C.stage)}${[['intake','예약접수・견적의뢰'],['guided','예약안내 발송'],['deposit','예약금 입금 확인'],['confirmed','예약확정・확정안내 발송'],['arrange','수배서 전달(해외)'],['team','조편성 전달'],['invoice','확정서・인보이스']].map(([k,l])=>opt(k,l,C.stage)).join('')}</select>` : ''}
       <select data-cf="src">${opt('','수집 경로 전체',C.src)}${opt('guide','📍 위치보기(호텔 주변 정보 가이드)',C.src)}${opt('booking','📝 상담 신청서(신청자 정보)',C.src)}${opt('chat','💬 실시간 상담 창',C.src)}${opt('import','📥 엑셀 가져오기',C.src)}${opt('manual','✍️ 관리자 직접 등록',C.src)}</select>
       <input type="search" data-cf="q" value="${esc(C.q)}" placeholder="이름·연락처(4자리 이상)·메모 검색">
-      <button type="button" class="tca-mini" data-act="creload">새로 고침</button></div>`;
-    const acts = `<div class="tcc-acts"><b>${rows.length}명</b><span class="tca-hint">(목록의 이름·연락처는 개인정보 보호를 위해 일부 가려서 표시합니다)</span>
+      <button type="button" class="tca-mini" data-act="creload" style="margin-left:auto">새로 고침</button></div>`;
+    const acts = `<div class="tcc-acts"><button type="button" class="tca-mini pri" data-act="cmsg" title="선택한 고객에게 공지·예약 안내·이벤트 안내 메시지 만들어 보내기">✉️ 메시지 보내기${C.sel.size?` (${C.sel.size}명)`:''}</button><button type="button" class="tca-mini pri" data-act="cadd" title="관리자 패널에서 고객 정보를 직접 입력해 추가합니다(이름+연락처가 같은 고객은 추가되지 않음)">➕ 고객 추가</button><b>${rows.length}명</b><span class="tca-hint">(목록의 이름·연락처는 개인정보 보호를 위해 일부 가려서 표시합니다)</span>
       <span style="flex:1"></span>
-      <button type="button" class="tca-mini ${C.unmask?'pri':''}" data-act="cunmask" title="2중 관리자 비밀번호 확인 후 이름·연락처의 가림을 풀어서 봅니다">${C.unmask?'🔓 고객정보 (가림 해제 중 · 누르면 다시 가림)':'🔒 고객정보'}</button>
-      <button type="button" class="tca-mini pri" data-act="cadd" title="관리자 패널에서 고객 정보를 직접 입력해 추가합니다(이름+연락처가 같은 고객은 추가되지 않음)">➕ 고객 추가</button>
-      <button type="button" class="tca-mini pri" data-act="cmsg" title="선택한 고객에게 공지·예약 안내·이벤트 안내 메시지 만들어 보내기">✉️ 메시지 보내기${C.sel.size?` (${C.sel.size}명)`:''}</button>
-      <button type="button" class="tca-mini" data-act="cimport" title="엑셀(.xlsx)·CSV 파일의 고객을 가져옵니다(이름+연락처가 같은 고객은 건너뜀)">📥 엑셀 가져오기</button>
-      <label class="tca-sw" style="font-size:.78rem"><input type="checkbox" data-act="cmsgs" ${C.withMsgs?'checked':''}> 대화 내용 포함</label>
-      <button type="button" class="tca-mini pri" data-act="xlsx">📊 엑셀(.xlsx) 내보내기</button><button type="button" class="tca-mini" data-act="csv">⬇ CSV 내려받기</button></div>`;
+      <label class="tca-sw" style="font-size:.78rem"><input type="checkbox" data-act="cmsgs" ${C.withMsgs?'checked':''}> 대화 내용 포함</label><button type="button" class="tca-mini ${C.unmask?'pri':''}" data-act="cunmask" title="2중 관리자 비밀번호 확인 후 이름·연락처의 가림을 풀어서 봅니다">${C.unmask?'🔓 고객정보 (가림 해제 중 · 누르면 다시 가림)':'🔒 고객정보'}</button><button type="button" class="tca-mini" data-act="cimport" title="엑셀(.xlsx)·CSV 파일의 고객을 가져옵니다(이름+연락처가 같은 고객은 건너뜀)">📥 엑셀 가져오기</button><button type="button" class="tca-mini pri" data-act="xlsx">📊 엑셀(.xlsx) 내보내기</button></div>`;
+    const topRow = `<div class="tcc-top"><button type="button" class="tca-mini" data-act="csv">⬇ CSV 내려받기</button></div>`;
     let table;
     if (C.loading && !C.loaded) table = '<div class="tca-empty">불러오는 중...</div>';
     else if (C.error) table = `<div class="tca-warn">불러오기 실패: ${esc(C.error)}</div>`;
@@ -595,7 +592,7 @@
         <td><span class="tca-chip ${statusCls(r)}">${esc(r.status)}</span></td><td>${S.v3 ? `<div class="tcc-stage"><select data-cver="${esc(r.id)}" title="국내/해외"><option value="dom" ${r.resv_ver==='ovs'?'':'selected'}>국내</option><option value="ovs" ${r.resv_ver==='ovs'?'selected':''}>해외</option></select><select data-cstage="${esc(r.id)}" title="현재 예약 진행 단계">${stageList(r).map(([k,l])=>`<option value="${k}" ${stageKey(r)===k?'selected':''}>${esc(l)}</option>`).join('')}</select><div class="tcc-sub">${esc(sentTxt(r))} <a href="#" data-act="cmlog" data-id="${esc(r.id)}" title="마지막으로 보낸 메시지 내용 보기">발송 기록</a></div></div>` : '-'}</td><td>${esc(r.assigned_name||'-')}</td>
         <td>${S.v2 ? `<div class="memo"><input data-cmemo="${esc(r.id)}" maxlength="2000" value="${esc(r.memo||'')}" placeholder="간단 메모"><button type="button" data-act="cmemo" data-id="${esc(r.id)}">저장</button></div>` : '-'}</td>
         <td style="white-space:nowrap"><button type="button" class="tca-mini" data-act="copen" data-id="${esc(r.id)}">대화</button> <button type="button" class="tca-mini" data-act="cedit" data-id="${esc(r.id)}">수정</button> <button type="button" class="tca-mini danger" data-act="cdel" data-id="${esc(r.id)}">삭제</button></td></tr>`).join('')}</tbody></table></div>${rows.length > 500 ? '<div class="tcc-note">화면에는 최근 500명까지 표시합니다. 내보내기 파일에는 조건에 맞는 전체가 담깁니다.</div>' : ''}`;
-    return `${filters}${acts}${table}
+    return `${topRow}${filters}${acts}${table}
       <div class="tcc-note">내보내기 파일에는 가리지 않은 이름·연락처가 담기므로 2중 관리자 비밀번호를 한 번 더 확인합니다. 내려받은 파일은 상담 목적에만 쓰고, 사용 후 삭제하거나 암호를 걸어 보관하세요. 보유 기간(상담 종료 후 1년)이 지난 상담은 💬 상담에서 삭제하세요.</div>`;
   }
   async function saveMemo(id, value, btn){

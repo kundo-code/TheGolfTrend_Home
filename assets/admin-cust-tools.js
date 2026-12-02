@@ -40,20 +40,21 @@
 .tct-fee input[type=number]{-moz-appearance:textfield;padding-left:6px!important;padding-right:4px!important}.tct-fee input[type=number]::-webkit-inner-spin-button,.tct-fee input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .tct-pv .rd{color:#d41f1f;font-weight:800}
 .tct-dh{display:flex;align-items:center;justify-content:space-between;gap:8px}.tct-hd{display:flex;align-items:center;gap:5px;font-size:.8rem;font-weight:700;color:#3a4658;cursor:pointer;white-space:nowrap}
-.tct-ml{display:grid;grid-template-columns:minmax(0,1fr) 104px;gap:6px;align-items:center;margin:3px 0 3px 18px}.tct-ml label{display:flex;align-items:center;gap:5px;font-size:.84rem;font-weight:700;cursor:pointer;white-space:nowrap}.tct-ml.s-in label{color:#1d4ed8}.tct-ml.s-out label{color:#c0392b}
+.tct-mgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 8px;margin:4px 0 2px 4px}.tct-ml{display:grid;grid-template-columns:minmax(0,1fr) 62px;gap:3px;align-items:center;margin:0}.tct-ml select{padding:5px 2px!important;font-size:.74rem!important}.tct-ml label{display:flex;align-items:center;gap:4px;font-size:.8rem;font-weight:700;cursor:pointer;white-space:nowrap}.tct-ml.s-in label{color:#1d4ed8}.tct-ml.s-out label{color:#c0392b}.tct-box .tct-ml.s-in>select.tct-f{color:#1d4ed8!important}.tct-box .tct-ml.s-out>select.tct-f{color:#c0392b!important}
 .tct-pv{min-height:440px;max-height:70vh;overflow:auto;padding:10px 12px;border:1px solid #c7cfdc;border-radius:9px;background:#fff;font-size:.9rem;line-height:1.6;white-space:pre-wrap;outline:none}
 .tct-pv .v{color:#1d4ed8;font-weight:800}.tct-pv .in .v,.tct-pv .out .v{color:inherit}.tct-pv .h{font-weight:800}.tct-pv .in{color:#1d4ed8}.tct-pv .out{color:#c0392b}.tct-pv .sep{color:#dde2ea}
-.tct-it.s-in .l,.tct-it.s-in .d *{color:#1d4ed8}.tct-it.s-out .l,.tct-it.s-out .d *{color:#c0392b}.tct-it .l{white-space:nowrap}
+.tct-it.s-in .d *{color:#1d4ed8}.tct-it.s-out .d *{color:#c0392b}.tct-it .l{white-space:nowrap}
+.tct-box .tct-it.s-in>select.tct-f{color:#1d4ed8!important}.tct-box .tct-it.s-out>select.tct-f{color:#c0392b!important}.tct-it .d select,.tct-it .d input{width:100%}.tct-gr{display:grid;grid-template-columns:minmax(0,1fr) 84px;gap:6px}
 .tct-dt{font-size:.95rem;font-weight:800;color:#8a6410}.tct-times .b{padding:7px 10px!important}
 .tct-day{border:1px dashed rgba(10,23,48,.25);border-radius:10px;padding:8px;margin:6px 0;background:#fff}.tct-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:4px 0}.tct-row>input[type=text]{flex:1 1 110px;width:auto}.tct-row label{white-space:nowrap}
 .tct-times{display:flex;gap:4px;flex-wrap:wrap;align-items:center}.tct-times input{width:78px!important}
-.tct-it{display:grid;grid-template-columns:max-content minmax(0,1fr) 104px;gap:6px;align-items:center;margin:4px 0}.tct-it .l{font-size:.84rem;font-weight:700}
+.tct-it{display:grid;grid-template-columns:122px minmax(0,1fr) 112px;gap:6px;align-items:center;margin:5px 0}.tct-it .l{font-size:.925rem;font-weight:800;color:#1b2536}
 .tct-in{color:#1d4ed8}.tct-out{color:#c0392b}
 .tct-rec{width:100%;border-collapse:collapse;font-size:.82rem;margin-top:6px}.tct-rec td,.tct-rec th{padding:6px 5px;border-bottom:1px solid rgba(10,23,48,.1);text-align:left;vertical-align:middle}
 .tct-note{font-size:.76rem;color:#5b6778;line-height:1.5;margin:4px 0}
 .tct-calc{font-size:.8rem;background:#eef3ff;border-radius:8px;padding:7px 10px;margin-top:6px;line-height:1.6}
 @media(max-width:640px){.tct-it{grid-template-columns:1fr}.tct-row{grid-template-columns:1fr 1fr}}
-.tct-it.meal{grid-template-columns:1fr}`;
+.tct-it.meal{display:block}`;
   let styled = false;
   function style(){ if (styled) return; styled = true; const s = document.createElement('style'); s.textContent = CSS; document.head.appendChild(s); }
   function modal(html){
@@ -168,8 +169,10 @@
   const CHANNELS = [['sms','💬 문자(SMS)'],['kakao','💛 카카오톡'],['nateon','🟣 네이트온'],['wechat','🟢 위챗'],['line','🟩 라인']];
   const CART_OPTS = ['캐디피포함・캐디팁 별도(현장결제)','캐디피+팁 모두 별도(현장결제)','노캐디(셀프)','캐디피・팁 모두 포함'];
   const GREEN_T = [['g','그린피'],['gc','그린피+🛺카트비']];
-  const MEALS = ['전일정 식사','조식(클럽식)','중식(클럽식)','석식(클럽식)','외부석식'];
+  const MEALS = ['전일정 식사','조식','중식','석식','외부석식'];
   const mealO = (o,m)=>{ const x = ((o||{}).opts||{})[m]; return x ? x : {on:false, st:'in'}; };
+  const MEAL_OLD = {'조식(클럽식)':'조식','중식(클럽식)':'중식','석식(클럽식)':'석식'};   // 이전에 저장된 이름(클럽식)을 새 이름으로
+  const fixMeals = f => { try{ const o = f.items.meal; if (o && o.opts) Object.keys(MEAL_OLD).forEach(k=>{ if (o.opts[k]){ o.opts[MEAL_OLD[k]] = o.opts[k]; delete o.opts[k]; } }); }catch(e){} return f; };
   function toPlain(h){ const d = document.createElement('div'); d.innerHTML = String(h||'').replace(/<br\s*\/?>/gi,'\n').replace(/<\/(p|div|li|h\d|tr)>/gi,'\n'); return d.textContent.replace(/ /g,' ').replace(/\n{3,}/g,'\n\n').trim(); }
   // 보낼 내용 미리보기 — 항목 제목은 굵게, 포함 사항은 파랑, 불포함 사항은 빨강, 구분선은 연하게(문자·카카오톡에는 글자만 전달돼요)
   function linesHTML(text){
@@ -243,13 +246,13 @@ const rw = (course, times)=>({hide:true, course, times});
     const due = a ? new Date(a.getFullYear(), a.getMonth(), a.getDate()-15) : null;
     const depTxt = dep%10000===0 ? dep/10000+'만' : won(dep);
     L.push('💰 요금 안내', `  ▶ 총금액: ${V(total ? won(total)+'원' : '000원')}`, `  ▶ 1인당 요금: ${V(per ? won(per)+'원' : '000원')}`);
-    L.push(confirm ? `  ※ 예약금: 1인당 ${V(depTxt+'원')} (입금 확인 완료)` : `  ※ 예약 입금 안내: 1인당 ${V(depTxt+'원')}씩 예약일 기준 3일 이내`, '  ※ 입금계좌: (주)더골프트렌드', '                     제주은행 700-100-433860', '');
+    L.push(confirm ? `  ※ 예약금: 1인당 ${V(depTxt+'원')} ${RD('(입금 확인 완료)')}` : `  ※ 예약 입금 안내: 1인당 ${V(depTxt+'원')}씩 예약일 기준 3일 이내`, '  ※ 입금계좌: (주)더골프트렌드', '                     제주은행 700-100-433860', '');
     const dTxt = ds0 => { const d = pd(ds0); return d ? fmtMD(d)+' ' : ''; };
     const balAmt = Number(f.balance)||0;
-    if (!confirm && f.depDone==='done') L.push(RD(`- ${dTxt(f.depDate)}예약금 입금 완료되셨습니다.`));   // 예약 안내: 잔금 윗줄
-    L.push(`  ▶ 잔금: ${V(balAmt ? won(balAmt)+'원' : (total && people ? won(bal)+'원' : '000원'))}${confirm && f.balDone==='done' ? ' ' + RD(`- ${dTxt(f.balDate)}전액 입금 완료되셨습니다.`) : ''}`, `     (1인당 요금 ${V(balPer ? won(balPer)+'원' : '000원')})`, `  ※ 출발일 기준 15일 전까지${due ? ' - '+V(fmtMD(due))+' 까지' : ''}`, bar);
-    L.push('📝 취소료 규정(예약 확정 기준)', '➣ 예약 취소 시 출발일까지 남은 기간에 따라 취소료가 발생할 수 있습니다.', '➣ 취소료는 총 여행경비를 기준으로 적용됩니다.', ...(confirm ? ['출발일 25일 전까지 취소 시 전액 환불 가능합니다.', '', '즐거운 라운딩 되시길 바랍니다! 😊', ''] : ['']),
-      '30일 이상 전액 환불 ㅣ 20일 ~ 29일 10%', '10일 ~ 19일 20% ㅣ 7일 ~ 9일 30% ㅣ 4일 ~ 6일 50%', '1일 ~ 3일 (당일 No Show 포함) 100% (환불 X)', '',
+    if (!confirm && f.depDone==='done') L.push(RD(`💰 ${dTxt(f.depDate)}예약금 입금 완료되셨습니다.`));   // 예약 안내: 잔금 윗줄
+    L.push(`  ▶ 잔금: ${V(balAmt ? won(balAmt)+'원' : (total && people ? won(bal)+'원' : '000원'))}${confirm ? ' ' + (f.balDone==='done' ? RD(`- ${dTxt(f.balDate)}전액 입금 완료되셨습니다.`) : RD('- 입금 진행 부탁드립니다.')) : ''}`, `     (1인당 요금 ${V(balPer ? won(balPer)+'원' : '000원')})`, `  ※ 출발일 기준 15일 전까지${due ? ' - '+V(fmtMD(due))+' 까지' : ''}`, bar);
+    L.push('📝 취소료 규정(예약 확정 기준)', '➣ 예약 취소 시 출발일까지 남은 기간에 따라 취소료가 발생할 수 있습니다.', '➣ 취소료는 총 여행경비를 기준으로 적용됩니다.', '',
+      f.ver==='ovs' ? '30일 이상 전액 환불 ㅣ 20일 ~ 29일 10%' : '25일 이상 전액 환불 ㅣ 20일 ~ 24일 10%', '10일 ~ 19일 20% ㅣ 7일 ~ 9일 30% ㅣ 4일 ~ 6일 50%', '1일 ~ 3일 (당일 No Show 포함) 100% (환불 X)', '',
       '※ 본 상품은 골프장 및 숙박시설의 사전 예약 조건에 따라 별도의 특별약관이 적용될 수 있습니다.', '※ 예약 전 취소·환불 기준을 안내하고 고객님의 동의를 받은 후 진행합니다.', '',
       ...(confirm ? ['📝 본 예약 확정 안내는 여행계약서를 대신합니다.'] : ['😊 예약 해주셔서 감사합니다.', '     즐거운 라운딩 되시길 바랍니다! 😊']));
     return L.join('\n');
@@ -268,8 +271,8 @@ const rw = (course, times)=>({hide:true, course, times});
     const stSel = (k,o)=>`<select data-i="${k}" data-f="st"><option value="in" ${o.st==='in'?'selected':''}>✓ 포함</option><option value="out" ${o.st==='out'?'selected':''}>X 불포함</option><option value="none" ${o.st==='none'?'selected':''}>해당 없음</option></select>`;
     const items = IT(f).map(([k,ic,lab])=>{
       const o = f.items[k]; let det = '';
-      if (k==='meal') return `<div class="tct-it meal"><span class="l">${ic} ${lab} <span class="tct-note">(여러 개 선택 · 항목마다 포함/불포함)</span></span>${MEALS.map(m=>{ const x = mealO(o,m); return `<div class="tct-ml s-${x.st}"><label><input type="checkbox" data-i="meal" data-pick="${esc(m)}" ${x.on?'checked':''}> ${esc(m)}</label><select data-i="meal" data-mst="${esc(m)}"><option value="in" ${x.st==='in'?'selected':''}>✓ 포함</option><option value="out" ${x.st==='out'?'selected':''}>X 불포함</option></select></div>`; }).join('')}</div>`;
-      if (k==='green') det = `<div class="tct-times"><select data-i="${k}" data-f="g" style="width:auto">${GREEN_T.map(([v,l])=>`<option value="${v}" ${(o.g||'g')===v?'selected':''}>${l}</option>`).join('')}</select><select data-i="${k}" data-f="n" style="width:auto">${[2,3,4,5,6].map(n=>`<option value="${n}" ${String(o.n)===String(n)?'selected':''}>${n}회</option>`).join('')}</select></div>`;
+      if (k==='meal') return `<div class="tct-it meal"><span class="l">${ic} ${lab} <span class="tct-note">(여러 개 선택 · 항목마다 포함/불포함)</span></span><div class="tct-mgrid">${MEALS.map(m=>{ const x = mealO(o,m); return `<div class="tct-ml s-${x.st}"><label><input type="checkbox" data-i="meal" data-pick="${esc(m)}" ${x.on?'checked':''}> ${esc(m)}</label><select data-i="meal" data-mst="${esc(m)}"><option value="in" ${x.st==='in'?'selected':''}>✓ 포함</option><option value="out" ${x.st==='out'?'selected':''}>X 불포함</option></select></div>`; }).join('')}</div></div>`;
+      if (k==='green') det = `<div class="tct-gr"><select data-i="${k}" data-f="g">${GREEN_T.map(([v,l])=>`<option value="${v}" ${(o.g||'g')===v?'selected':''}>${l}</option>`).join('')}</select><select data-i="${k}" data-f="n">${[2,3,4,5,6].map(n=>`<option value="${n}" ${String(o.n)===String(n)?'selected':''}>${n}회</option>`).join('')}</select></div>`;
       if (k==='cart') det = `<select data-i="${k}" data-f="o">${CART_OPTS.map(n=>`<option ${o.o===n?'selected':''}>${esc(n)}</option>`).join('')}</select>`;
       if (k==='stay') det = `<input type="text" data-i="${k}" data-f="place" value="${esc(o.place||'')}" placeholder="숙박장소 이름(비우면 위 숙소이름) · ${nights?nights+'박':'박수는 기간에서 자동'}">`;
       return `<div class="tct-it s-${o.st}"><span class="l">${ic} ${lab}</span><div class="d">${det}</div>${stSel(k,o)}</div>`;
@@ -284,8 +287,8 @@ const rw = (course, times)=>({hide:true, course, times});
     const feeConf = `<label>잔금(원)${money('balance', balAuto ? won(balAuto) : '0')}</label><label>잔금 입금일${inp('balDate','date')}</label><label>잔금 입금 완료 여부${dsel('balDone',[['','미입금'],['done','입금 완료']])}</label>`;
     return `<div class="tct-sec"><h4>📅 골프장 · 일정 · 숙박</h4>
       <div class="tct-r1"><label>국내/해외 구분<select data-k="ver"><option value="dom" ${f.ver==='dom'?'selected':''}>국내</option><option value="ovs" ${f.ver==='ovs'?'selected':''}>해외</option></select></label>
-      <label>골프장명${inp('golf','text','예: 한맥CC')}</label>
-      <label>일수<select data-k="extra"><option value="1" ${f.extra==='1'?'selected':''}>${nights}박 ${nights+1}일</option><option value="2" ${f.extra==='2'?'selected':''}>${nights}박 ${nights+2}일(+1일)</option></select></label></div>
+      <label>골프장/상품명${inp('golf','text','예: 한맥CC')}</label>
+      <label>박수<select data-k="extra"><option value="1" ${f.extra==='1'?'selected':''}>${nights}박 ${nights+1}일</option><option value="2" ${f.extra==='2'?'selected':''}>${nights}박 ${nights+2}일(+1일)</option></select></label></div>
       <div class="tct-r2"><label>출발일${inp('start','date')}</label><label>종료일${inp('end','date')}</label>
       <label>숙소 이름${inp('stay','text')}</label><label>인실${inp('room','number')}</label><label>객실 수(ea)${inp('ea','number')}</label></div></div>
       <div class="tct-sec"><h4>💰 요금</h4><div class="tct-fee">${feeA}${kind==='confirm' ? feeB + feeConf : feeResv + feeB}</div><div class="tct-calc">${calc}${ds[0] ? ` · 잔금 기한 ${fmtMD(new Date(ds[0].getFullYear(), ds[0].getMonth(), ds[0].getDate()-15))}` : ''}</div></div>
@@ -309,7 +312,7 @@ const rw = (course, times)=>({hide:true, course, times});
     const latest = key => recs.map(r=>(r.last_msgs||{})[key]).filter(Boolean).sort((x,y)=>String(y.at).localeCompare(String(x.at)))[0];
     ['resv','confirm','free','notice'].forEach(k=>{ const x = latest(k); if (!x) return; M.texts[k] = x.text||''; if (x.html) M.htmls[k] = x.html; else if (x.raw) M.raws[k] = x.raw; if (k==='notice') M.noticeId = x.noticeId||''; });
     const fx = [latest('resv'), latest('confirm')].filter(x=>x && x.form).sort((x,y)=>String(y.at).localeCompare(String(x.at)))[0];
-    if (fx){ M.f = Object.assign(defForm(fx.form.ver==='ovs' ? 'ovs' : 'dom'), fx.form); syncDays(M.f); }
+    if (fx){ M.f = fixMeals(Object.assign(defForm(fx.form.ver==='ovs' ? 'ovs' : 'dom'), fx.form)); syncDays(M.f); }
     const m = modal(''); m.ov.dataset.keep = '1';
     const notices = ()=>{ try{ return (getNoticesList()||[]).filter(n=>n && n.active!==false); }catch(e){ return []; } };
     const personal = r => M.text.split('{고객명}').join(r.name);

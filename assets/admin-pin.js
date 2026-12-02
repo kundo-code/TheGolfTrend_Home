@@ -84,7 +84,7 @@
       return false;
     }
     if (!st.set){
-      return modal(`${head}<p>2중 관리자 비밀번호가 아직 등록되지 않았습니다.<br>숫자 4자리를 정해 등록하면 바로 진행합니다. (모든 관리자 공용 · 관리자 패널 <b>💬 실시간 상담 → ⚙️ 설정</b>에서 변경·삭제)</p>
+      return modal(`${head}<p>2중 관리자 비밀번호가 아직 등록되지 않았습니다.<br>숫자 4자리를 정해 등록하면 바로 진행합니다. (모든 관리자 공용 · 관리자 패널 <b>💬 고객・실시간 상담 → ⚙️ 설정</b>에서 변경·삭제)</p>
         <label class="tpn-lab">새 비밀번호</label>${PIN_INPUT('n1')}<label class="tpn-lab">한 번 더</label>${PIN_INPUT('n2')}
         <div class="tpn-err" role="alert"></div><div class="tpn-btns"><button type="button" class="no">취소</button><button type="button" class="go">등록하고 진행</button></div>`,
         (ov, finish)=>{

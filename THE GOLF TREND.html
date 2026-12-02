@@ -5002,21 +5002,21 @@ body.widgets-compact .widget-box{--widget-default-fc:#000}
 .ai-sub{padding:6px 0 0;gap:6px 12px}
 /* ── AI 추천 정보 입력칸 색상(첨부 템플릿 기준) ──
    입력된 값의 바탕(--ai-val-bg): 'HTML 저장' 버튼 색(왼쪽 연한 금색 → 오른쪽 아래 짙은 금색)
-   입력된 칸: 흰 카드·회색 점선 테두리 + 크림 바탕·금색(#c6a36a) 테두리 입력창·굵은 값 / 숙소명·국가권역: 초록 카드 / 미확인(비어 있음): 연회색 입력창
+   입력된 칸: 흰 카드·회색 점선 테두리 + 크림 바탕·금색(#dac493) 테두리 입력창·굵은 값 / 숙소명·국가권역: 초록 카드 / 미확인(비어 있음): 연회색 입력창
    예전의 초록 막대·✓ 표시는 쓰지 않는다 */
-:root{--ai-val-bg:linear-gradient(120deg,#ddcc9f 0%,#bd9f6b 100%)}
+:root{--ai-val-bg:linear-gradient(120deg,#ebe0c5 0%,#d7c5a6 100%)}   /* 입력값 바탕 — 이전(#ddcc9f→#bd9f6b)보다 한 톤 연하게 */
 .ai-info-f,.ai-info-f.filled{border:1px dashed #c9ced6;background:#fff;box-shadow:none}
 .ai-info-f.has-auto{border-color:rgba(37,99,235,.35);background:rgba(239,246,255,.7)}
 .adv-body .ai-info-f>.ai-info-lab,.ai-info-f>.ai-info-lab,.adv-body .ai-info-f.filled>.ai-info-lab,.ai-info-f.filled>.ai-info-lab,.ai-combos-box.has-combos>.ai-info-lab{color:#0b1530;font-weight:800}
 .ai-info-f.filled>.ai-info-lab::before,.ai-combos-box.has-combos>.ai-info-lab::before{content:none;display:none}
-.ai-info-f.filled select,.ai-info-f.filled input[type=text],.ai-info-f.filled input[type=number],.ai-info-f.filled textarea:not(.ai-note),.ai-info-f.filled .rtf-editable.ai-rtf{border:1.5px solid #c6a36a;color:#0b1530;font-weight:700;background:var(--ai-val-bg)}
+.ai-info-f.filled select,.ai-info-f.filled input[type=text],.ai-info-f.filled input[type=number],.ai-info-f.filled textarea:not(.ai-note),.ai-info-f.filled .rtf-editable.ai-rtf{border:1.5px solid #dac493;color:#0b1530;font-weight:700;background:var(--ai-val-bg)}
 .ai-info-f:not(.filled) select,.ai-info-f:not(.filled) input[type=text],.ai-info-f:not(.filled) input[type=number],.ai-info-f:not(.filled) textarea:not(.ai-note),.ai-info-f:not(.filled) .rtf-editable.ai-rtf{border:1px solid #d5d9e0;color:#8a94a6;background:#f7f7fa}
 .ai-info-f.filled .rtf-editable.ai-rtf,.ai-info-f.filled textarea:not(.ai-note){font-weight:600}
 .ai-info-f.filled .ai-len select{font-weight:700;background:var(--ai-val-bg)!important}
 .ai-info-f[data-k="name"].filled,.ai-info-f[data-k="cat"].filled{border:1px solid #8ed0a3;background:#e8f5ec}
 .ai-info-f[data-k="cat"].filled select{border:1.5px solid #1f8a4c;color:#0b1530;background:var(--ai-val-bg)}
 /* 코스 조합별 칸 — 바깥 상자(.ai-combos-box)에는 filled가 없어 위의 :not(.filled) 규칙이 안쪽 칸까지 덮던 문제를, 조합 칸 기준으로 다시 지정해 해결 */
-.ai-combo-set .ai-info-f.filled select,.ai-combo-set .ai-info-f.filled input[type=text],.ai-combo-set .ai-info-f.filled input[type=number]{border:1.5px solid #c6a36a;color:#0b1530;font-weight:700;background:var(--ai-val-bg)}
+.ai-combo-set .ai-info-f.filled select,.ai-combo-set .ai-info-f.filled input[type=text],.ai-combo-set .ai-info-f.filled input[type=number]{border:1.5px solid #dac493;color:#0b1530;font-weight:700;background:var(--ai-val-bg)}
 .ai-combo-set .ai-info-f:not(.filled) select,.ai-combo-set .ai-info-f:not(.filled) input[type=text],.ai-combo-set .ai-info-f:not(.filled) input[type=number]{border:1px solid #d5d9e0;color:#8a94a6;background:#f7f7fa}
 .ai-info-multi input[type=checkbox]{accent-color:#a67c3d}
 .ai-info-multi label:has(input:checked){color:#0b1530;font-weight:800}
@@ -5024,21 +5024,21 @@ body.widgets-compact .widget-box{--widget-default-fc:#000}
 .ai-grp,.ai-grp.has-fill{border:1px solid #c9ced6;background:#fff}
 .ai-grp-title{color:#0b1530}
 .ai-grp .ai-info-f{background:#fff}
-.ai-place-head{display:flex;align-items:baseline;gap:8px;margin:6px 2px 0;padding:0 0 6px;border-bottom:2px solid #c6a36a;font-size:.95rem;font-weight:800;color:#0b1530}
+.ai-place-head{display:flex;align-items:baseline;gap:8px;margin:6px 2px 0;padding:0 0 6px;border-bottom:2px solid #dac493;font-size:.95rem;font-weight:800;color:#0b1530}
 .ai-place-head em{font-style:normal;font-size:.72rem;font-weight:600;color:#6b7587}
 /* 항목별 근거(작은 글씨) — 이 칸의 값을 어디서 확인했는지. 판정·고객 화면에는 쓰이지 않는다 */
 .ai-info-f textarea.ai-note{min-height:0;height:auto;padding:2px 0;border:none!important;background:transparent!important;box-shadow:none;color:#6b7587!important;font-size:.74rem;font-weight:400!important;line-height:1.45;resize:none;overflow:hidden;field-sizing:content;border-radius:6px}
 .ai-info-f textarea.ai-note::placeholder{color:transparent}
 .ai-info-f:hover textarea.ai-note::placeholder,.ai-info-f textarea.ai-note:focus::placeholder{color:#b3b9c6}
-.ai-info-f textarea.ai-note:focus{background:#fff!important;outline:1px dashed #c6a36a}
+.ai-info-f textarea.ai-note:focus{background:#fff!important;outline:1px dashed #dac493}
 /* 🖼 이미지로 새 숙소·골프장 등록 */
-.ai-imp-btn{border-color:#c6a36a!important;color:#7a5a1d!important;background:#fffaf0!important}
+.ai-imp-btn{border-color:#dac493!important;color:#7a5a1d!important;background:#fffaf0!important}
 .ai-imp-modal{position:fixed;inset:0;z-index:200000;background:rgba(10,23,48,.55);display:flex;align-items:center;justify-content:center;padding:16px}
 .ai-imp-panel{width:min(760px,100%);max-height:calc(100vh - 32px);display:flex;flex-direction:column;background:#fff;border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.35);overflow:hidden;color:#0b1530}
-.ai-imp-head{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:2px solid #c6a36a;font-size:1rem}
+.ai-imp-head{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:2px solid #dac493;font-size:1rem}
 .ai-imp-x{border:none;background:none;font-size:1.1rem;cursor:pointer;color:#667;padding:4px 8px}
 .ai-imp-body{padding:16px 18px 18px;overflow:auto;font-size:.88rem;line-height:1.55}
-.ai-imp-drop{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:34px 16px;border:2px dashed #c6a36a;border-radius:14px;background:#fffaf0;cursor:pointer;color:#5b4a22}
+.ai-imp-drop{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:34px 16px;border:2px dashed #dac493;border-radius:14px;background:#fffaf0;cursor:pointer;color:#5b4a22}
 .ai-imp-drop.over,.ai-imp-drop:focus{background:#fdf1d8;outline:none}
 .ai-imp-ico{font-size:2rem}
 .ai-imp-tips{margin:14px 0 0;padding-left:18px;color:#4b5563;font-size:.8rem}
@@ -5048,13 +5048,13 @@ body.widgets-compact .widget-box{--widget-default-fc:#000}
 .ai-imp-info{margin:0 0 10px;padding:8px 10px;border-radius:10px;background:#eaf3ff;color:#1d4ed8}
 .ai-imp-prog{display:flex;flex-direction:column;align-items:center;gap:10px;padding:30px 10px;text-align:center}
 .ai-imp-prog small{color:#6b7587}
-.ai-imp-spin{width:34px;height:34px;border-radius:50%;border:4px solid #eadcb8;border-top-color:#c6a36a;animation:aiImpSpin 1s linear infinite}
+.ai-imp-spin{width:34px;height:34px;border-radius:50%;border:4px solid #eadcb8;border-top-color:#dac493;animation:aiImpSpin 1s linear infinite}
 @keyframes aiImpSpin{to{transform:rotate(360deg)}}
 .ai-imp-bar{width:min(360px,100%);height:8px;border-radius:99px;background:#eee;overflow:hidden}
-.ai-imp-bar i{display:block;height:100%;background:#c6a36a;transition:width .25s}
+.ai-imp-bar i{display:block;height:100%;background:#dac493;transition:width .25s}
 .ai-imp-top{display:flex;gap:12px;align-items:flex-start;margin-bottom:10px}
 .ai-imp-top label{flex:1;display:flex;flex-direction:column;gap:4px;font-weight:700}
-.ai-imp-top input{padding:9px 10px;border-radius:10px;border:1.5px solid #c6a36a;background:var(--ai-val-bg);font-size:.95rem;font-weight:700;font-family:inherit}
+.ai-imp-top input{padding:9px 10px;border-radius:10px;border:1.5px solid #dac493;background:var(--ai-val-bg);font-size:.95rem;font-weight:700;font-family:inherit}
 .ai-imp-top label{min-width:0}.ai-imp-top input{width:100%;box-sizing:border-box;min-width:0}
 @media(max-width:520px){.ai-imp-thumb{display:none}}
 .ai-imp-thumb{width:84px;max-height:84px;object-fit:cover;object-position:top;border-radius:8px;border:1px solid #d5d9e0}
@@ -5072,7 +5072,7 @@ body.widgets-compact .widget-box{--widget-default-fc:#000}
 .ai-imp-raw{margin-top:10px;font-size:.78rem;color:#6b7587}
 .ai-imp-raw pre{max-height:180px;overflow:auto;white-space:pre-wrap;background:#f7f7fa;border-radius:8px;padding:8px}
 .ai-imp-acts{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:14px}
-.ai-imp-go{background:#c6a36a!important;border-color:#c6a36a!important;color:#fff!important;font-weight:800}
+.ai-imp-go{background:#dac493!important;border-color:#dac493!important;color:#fff!important;font-weight:800}
 /* 상품 고급 편집 — 입력된 칸(초록 테두리·왼쪽 막대·굵은 글씨·라벨 ✓) / 비어 있는 칸(점선) */
 .adv-body .adv-empty{outline:1px dashed rgba(10,23,48,.22);outline-offset:-1px}
 .adv-body select.adv-empty{color:#8a94a6}
@@ -19085,7 +19085,7 @@ function switchTab(tab){
 }
 const TGT_CRM_VERSION='2026112002';
 // [추가] 실시간 상담(채팅) — 방문자 화면(assets/live-chat.js)은 상담 버튼을 처음 누를 때, 상담원 화면(assets/admin-chat.js)은 관리자 로그인 후 불러온다
-const TGT_CHAT_VERSION='2026120401';
+const TGT_CHAT_VERSION='2026120501';
 let _tgtChatLoading = null, _tgtChatAdminLoading = null;
 function tgtLoadScript(src){
   return new Promise((resolve, reject)=>{ const sc = document.createElement('script'); sc.src = src; sc.onload = resolve; sc.onerror = ()=>reject(new Error('load failed: '+src)); document.head.appendChild(sc); });

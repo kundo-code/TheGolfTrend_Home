@@ -19107,7 +19107,7 @@ function switchTab(tab){
 }
 const TGT_CRM_VERSION='2026112002';
 // [추가] 실시간 상담(채팅) — 방문자 화면(assets/live-chat.js)은 상담 버튼을 처음 누를 때, 상담원 화면(assets/admin-chat.js)은 관리자 로그인 후 불러온다
-const TGT_CHAT_VERSION='2026120508';
+const TGT_CHAT_VERSION='2026120509';
 let _tgtChatLoading = null, _tgtChatAdminLoading = null;
 function tgtLoadScript(src){
   return new Promise((resolve, reject)=>{ const sc = document.createElement('script'); sc.src = src; sc.onload = resolve; sc.onerror = ()=>reject(new Error('load failed: '+src)); document.head.appendChild(sc); });
@@ -24452,12 +24452,12 @@ const STYLE_CRIT = {
   '미식 및 쇼핑 중심':'숙소 주변에 현지 맛집·쇼핑몰·전통시장 중 하나가 가까움',
   '자연경관·힐링형':'상품 문구에 오션뷰·호수·마운틴·절경·힐링 등 경관 표현',
   '온천·스파 휴양형':'숙소 주변(또는 숙소 안)에 온천·스파·마사지가 가까움',
-  '이동 최소화형':'숙소↔골프장 10분 이내(또는 골프장 안 숙박)이고 공항↔숙소 60분 이내, 숙소 변경 없음',
+  '이동 최소화형':'숙소↔골프장 차량 20분 이내(또는 골프장 안 숙박)이고 공항↔숙소 60분 이내, 숙소 변경 없음',
   '여유로운 라운드':'1박당 1라운드 이하',
   '편안한 라운드형':'카트 페어웨이 진입·카트 포함·캐디 운영 중 하나 이상',
   '페어웨이 카트 진입':'카트 진입 규정이 \'페어웨이 진입 가능\'(평소 운영 기준, 우천 예외 제외)',
   '공항 접근성 우수':'공항에서 숙소까지 차량 60분 이내',
-  '골프장 접근성 우수':'숙소↔골프장 차량 10분 이내 또는 골프장 안 숙박',
+  '골프장 접근성 우수':'숙소→골프장 차량 20분 이내 또는 골프장 안 숙박',
   '호텔 주변 인프라 우수':'숙소 주변 시설(맛집·시내·관광지·쇼핑몰·전통시장·온천·한식당) 중 3곳 이상이 가까움(도보·차량 15분 이내)',
   '여유로운 일정':'1박당 1라운드 이하이거나 반나절 이상 자유시간이 있음',
   '꽉 찬 일정':'1박당 1.5라운드 이상이거나 상품 문구에 꽉 찬·알찬·풀 스케줄',
@@ -24847,10 +24847,11 @@ function aiInfoTest(key, F){
   if (key==='free_time') return yn('freeTime', '자유시간', ['자유시간','자유 시간','자유일정','자유 일정'], true);
   if (key==='move:apt60' && F.dom) return {v:null, t:'국내 상품 — 공항 이동 해당 없음'};
   if (key==='move:apt60') return aiMulti(L, x=>aiDurClean(x.airportMin), v=>aiDurMax(v)<=60, v=>`공항에서 ${aiDurLabel(v)}`) || {v:null, t:'공항↔숙소 이동시간 미등록 — 상담 시 확인'};
-  if (key==='move:golf10'){
-    const r = aiMulti(L, x=>aiDurClean(x.golfDistance), v=>aiDurMax(v)<=10, v=>`골프장까지 ${aiDurLabel(v)}`); if (r) return r;
+  if (key==='move:golf10' || key==='move:golf20'){   // golf10: 고객 세부 조건(골프장 10분 이내) · golf20: 선호 스타일(이동 최소화·골프장 접근성 우수) 기준 20분
+    const lim = key==='move:golf10' ? 10 : 20;
+    const r = aiMulti(L, x=>aiDurClean(x.golfDistance), v=>aiDurMax(v)<=lim, v=>`골프장까지 ${aiDurLabel(v)}`); if (r) return r;
     if (F.lodge==='inside') return {v:true, t:'골프장 안 숙박'};
-    if (F.golfMin!=null) return {v:F.golfMin<=10, t:`숙소↔골프장 약 ${F.golfMin}분`};
+    if (F.golfMin!=null) return {v:F.golfMin<=lim, t:`숙소↔골프장 약 ${F.golfMin}분`};
     return {v:null, t:'숙소↔골프장 이동시간 미등록 — 상담 시 확인'};
   }
   if (key==='move:private') return yn('privateCar', '전용 차량', ['전용 차량','전용차량','단독 차량','단독차량']);
@@ -24937,13 +24938,12 @@ function aiStyleTest(styleVal, F){
     case '자연경관·힐링형': return K(['오션뷰','바다','호수','레이크','마운틴','산악','절경','풍경','힐링','설산']);
     case '온천·스파 휴양형': return D('spa');
     case '이동 최소화형': {
-      const g = D('move:golf10'), a = D('move:apt60'), same = D('lodge:same');
+      // 기준: 숙소↔골프장 차량 20분 이내(또는 골프장 안 숙박) · 공항↔숙소 60분 이내(국내는 해당 없음) · 숙소 변경 없음
+      const g = D('move:golf20'), a = D('move:apt60'), same = D('lodge:same');
       if (same.v===false) return same;
-      if (g.v===true) return a.v===true ? {v:true, t:`${g.t} · ${a.t}`} : g;
-      const near = D('near_golf');
-      if (near.v===false) return near;
-      if (near.v===true && a.v!==false) return {v:true, t:[near.t, a.v===true ? a.t : ''].filter(Boolean).join(' · ')};
+      if (g.v===false) return g;
       if (a.v===false) return a;
+      if (g.v===true) return a.v===true ? {v:true, t:`${g.t} · ${a.t}`} : g;
       return {v:null, t:'이동 시간 정보 부족 — 상담 시 확인'};
     }
     case '여유로운 라운드': return first(D('relaxed_rounds'), K(['여유','휴식']));
@@ -24978,7 +24978,7 @@ function aiStyleTest(styleVal, F){
     }
     case '페어웨이 카트 진입': return aiMulti(F.courses||[], x=>x.cartRule, v=>v==='페어웨이 진입 가능', v=>`카트 ${v}`) || aiKwRes(F, ['페어웨이 진입','페어웨이 카트'], true, '카트 진입 규정 미등록 — 상담 시 확인');
     case '공항 접근성 우수': return aiMulti(F.lodges||[], x=>aiDurClean(x.airportMin), v=>aiDurMax(v)<=60, v=>`공항에서 ${aiDurLabel(v)}`) || {v:null, t:'공항↔숙소 이동시간 미등록 — 상담 시 확인'};
-    case '골프장 접근성 우수': return D('move:golf10');
+    case '골프장 접근성 우수': return D('move:golf20');
     case '호텔 주변 인프라 우수': {
       const L = F.lodges||[], FLD = ['nearFood','nearCity','nearSpot','nearMall','nearMarket','nearSpa','nearKorean'];
       let known = 0, near = 0; L.forEach(x=>FLD.forEach(f=>{ const v = aiProxClean(x[f]); if (aiInfoFilled(v)){ known++; if (aiProxIsNear(v)) near++; } }));

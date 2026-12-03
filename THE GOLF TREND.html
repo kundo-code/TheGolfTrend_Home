@@ -15553,8 +15553,8 @@ async function openLocGuide(gArg){
     if (!currentPd) return;
     const prod = getProducts(currentPd.catId)[currentPd.idx];
     g = pdLocGuide(prod);
-    // 고객이 처음 열람할 때는 신청자 정보(이름·연락처·성별·출발지역·동의)를 먼저 받는다 — 관리자 미리보기나 이미 입력한 고객(같은 탭)은 바로 연다
-    if (g && !guideGateDone()){ openGuideGate(g, prod && prod.title || ''); return; }   // 관리자 로그인 중에도 동일하게 입력창을 띄운다(관리자 화면의 미리보기만 예외)
+    // 고객이 처음 열람할 때는 신청자 정보(이름·연락처·성별·출발지역·동의)를 먼저 받는다 — 관리자로 로그인한 상태이거나 이미 입력한 고객(같은 탭)은 바로 연다
+    if (g && !guideGateDone() && !guideGateAdmin()){ openGuideGate(g, prod && prod.title || ''); return; }
   }
   if (!g) return;
   closeLocGuide();
@@ -19107,7 +19107,7 @@ function switchTab(tab){
 }
 const TGT_CRM_VERSION='2026112002';
 // [추가] 실시간 상담(채팅) — 방문자 화면(assets/live-chat.js)은 상담 버튼을 처음 누를 때, 상담원 화면(assets/admin-chat.js)은 관리자 로그인 후 불러온다
-const TGT_CHAT_VERSION='2026120509';
+const TGT_CHAT_VERSION='2026120510';
 let _tgtChatLoading = null, _tgtChatAdminLoading = null;
 function tgtLoadScript(src){
   return new Promise((resolve, reject)=>{ const sc = document.createElement('script'); sc.src = src; sc.onload = resolve; sc.onerror = ()=>reject(new Error('load failed: '+src)); document.head.appendChild(sc); });

@@ -7508,10 +7508,23 @@ function _peStayKey(v){ return normStay(v).map(x=>x.n).join('|'); }
 function stayNightsText(v, sep){ return normStay(v).map(x=>x.n).join(sep||' / '); }
 function stayText(v, sep){ return stayNightsText(v, sep); }
 // 카드 "출발 지역" 박스 글: 지역 + (출발 공항) — 지역을 적지 않았으면 박스를 만들지 않는다(공항만 있는 기존 상품 카드는 그대로)
+// 지역을 쉼표로 여러 개 적고 출발 공항도 여러 개 고르면 지역마다 맞는 공항을 짝지어 "🛫 서울(인천1), 🛫 부산(김해)"처럼 보여 준다.
+// 짝짓기: ① 공항 이름에 맞는 지역(서울·경기·인천→인천1·2/부산·경남→김해/…)이 있으면 그 지역에 ② 맞는 곳이 없는 공항은 아직 공항이 없는 지역에 칩 순서대로 ③ 남는 공항은 마지막 지역에 붙인다.
+// 지역이 하나뿐이거나 공항을 고르지 않았으면 예전처럼 한 줄로 보여 준다
+const DEP_APT_KEYS = {'인천1':['서울','경기','인천','수도권'], '인천2':['서울','경기','인천','수도권'], '김해':['부산','경남','울산','김해'], '양양':['강원','양양','속초','강릉'],
+  '무안':['광주','전남','전라','무안','목포'], '대구':['대구','경북','경상북도'], '청주':['청주','충북','충청','대전','세종'], '제주':['제주']};
 function depRegionText(p){
-  const r = String(p.depRegion||'').trim(); if (!r) return '';
-  const a = (p.labels && Array.isArray(p.labels.departureAirport)) ? p.labels.departureAirport.filter(Boolean) : [];
-  return r + (a.length ? '('+a.join('·')+')' : '');
+  const raw = String(p.depRegion||'').trim(); if (!raw) return '';
+  const arr = (p.labels && Array.isArray(p.labels.departureAirport)) ? p.labels.departureAirport.filter(Boolean) : [];
+  const order = (typeof AIRPORT_OPTS!=='undefined') ? AIRPORT_OPTS.map(o=>o[0]) : [];
+  const apts = order.filter(a=>arr.includes(a)).concat(arr.filter(a=>!order.includes(a)));   // 칩에 보이는 순서
+  const regs = raw.split(/\s*[,，、\/]\s*/).map(x=>x.trim()).filter(Boolean);
+  if (regs.length<=1 || !apts.length) return (regs.length<=1 ? (regs[0]||raw) : raw) + (apts.length ? '('+apts.join('·')+')' : '');
+  const out = regs.map(r=>({r, a:[]})), left = [];
+  apts.forEach(a=>{ const k = DEP_APT_KEYS[a]||[]; const o = out.find(x=>k.some(w=>x.r.includes(w))); if (o) o.a.push(a); else left.push(a); });
+  const empty = out.filter(x=>!x.a.length);
+  left.forEach((a,i)=>{ (empty[i] || out[out.length-1]).a.push(a); });
+  return out.map(x=>x.r+(x.a.length ? '('+x.a.join('·')+')' : '')).join(', 🛫 ');
 }
 // 예전 "박수" 칸(nightsCount)에 적어 둔 글에서 박수만 읽어 낸다('1박당 요금' 같은 문구는 박수가 아님)
 function parseNightsCount(str){
@@ -19094,7 +19107,7 @@ function switchTab(tab){
 }
 const TGT_CRM_VERSION='2026112002';
 // [추가] 실시간 상담(채팅) — 방문자 화면(assets/live-chat.js)은 상담 버튼을 처음 누를 때, 상담원 화면(assets/admin-chat.js)은 관리자 로그인 후 불러온다
-const TGT_CHAT_VERSION='2026120506';
+const TGT_CHAT_VERSION='2026120508';
 let _tgtChatLoading = null, _tgtChatAdminLoading = null;
 function tgtLoadScript(src){
   return new Promise((resolve, reject)=>{ const sc = document.createElement('script'); sc.src = src; sc.onload = resolve; sc.onerror = ()=>reject(new Error('load failed: '+src)); document.head.appendChild(sc); });
@@ -20379,7 +20392,7 @@ function advBasicHTML(p){
             </div>
             <div><label>🗓 기간 ${hint('(제목 아래 오른쪽 · 박스 색 = 추천 판매 시기 월 색상)')}</label><input type="text" class="bf-input bf-gray" style="${periodBoxStyle(p)}" value="${escapeAttr(p.nights)}" placeholder="예: 3박 5일" oninput="updateAdvField('nights',this.value)"></div>
             <div class="full"><label>🌙 박수 ${hint('(기간 아래 · 복수 선택 · 직접 추가 가능 · 식사 정보 아래 구분선 다음)')}</label>${stayNightsFieldHTML(-1, p.labels)}</div>
-            <div class="full"><label>🛫 출발 지역 ${hint('(박수 다음 박스 · 괄호 안에 아래에서 고른 출발 공항 표시)')}</label><input type="text" class="bf-input bf-gray" value="${escapeAttr(p.depRegion||'')}" placeholder="예: 부산" oninput="updateAdvField('depRegion',this.value)">
+            <div class="full"><label>🛫 출발 지역 ${hint('(박수 다음 박스 · 괄호 안에 아래에서 고른 출발 공항 표시 · 지역을 쉼표로 여러 개 적으면 공항과 짝지어 "🛫 서울(인천1), 🛫 부산(김해)"로 표시)')}</label><input type="text" class="bf-input bf-gray" value="${escapeAttr(p.depRegion||'')}" placeholder="예: 부산" oninput="updateAdvField('depRegion',this.value)">
               <div class="dep-apt-box"><span class="dep-apt-l">출발 공항 ${hint('(복수 선택 · 요금 항목에서 따로 고르지 않으면 모두 이 공항)')}</span>${chipMultiHTML(AIRPORT_OPTS, p.labels.departureAirport, val=>`toggleLabelMulti(-1,'departureAirport','${val}')`)}</div>
             </div>
             <div><label>📍 숙소 위치 ${hint('(출발 지역 아래 · 없음이면 표시 안 함)')}</label>
@@ -20454,7 +20467,7 @@ function advBasicHTML(p){
         <label>카드 태그 ${hint(`(상품 카드의 요금 위쪽에 노출, 최대 ${CARD_TAG_MAX}개 · 입력한 순서대로 표시 · ⠿를 끌어 순서 이동 · 태그를 클릭한 뒤 위 서식 도구로 꾸미고, 🎨로 태그 박스 색상 변경)`)}</label>
         ${(()=>{ const linked = cardTagStyles(p); return `<div class="ctag-style-pal">
           <div class="ctag-style-h">🎯 선호 스타일 카드 <span>끌어서 아래 태그 칸에 놓거나 눌러서 추가 — 상품 카드에 태그로 보이고, AI 골프여행 추천에서 이 스타일을 고른 고객에게 이 상품이 <b>부합</b>으로 반영됩니다 (${linked.length}개 연동)</span></div>
-          ${STYLE_GROUPS.map(g=>`<div class="ctag-style-g"><span class="ctag-style-gl">${g.label}</span>${g.items.map(o=>{ const on = linked.includes(o.value); return `<button type="button" class="ctag-style-chip${on?' on':''}" ${on?'disabled title="이미 카드 태그로 연동됨"':`draggable="true" title="끌어서 태그 칸에 놓거나 눌러서 추가" ondragstart="ctagStyleDragStart(event,'${escapeAttr(o.value)}')" ondragend="ctagDragEnd()" onclick="addStyleCardTag('${escapeAttr(o.value)}')"`}>${o.label}${on?' ✓':''}</button>`; }).join('')}</div>`).join('')}
+          ${STYLE_GROUPS.map(g=>`<div class="ctag-style-g"><span class="ctag-style-gl">${g.label}</span>${g.items.map(o=>{ const on = linked.includes(o.value); return `<button type="button" class="ctag-style-chip${on?' on':''}" ${on?'disabled title="이미 카드 태그로 연동됨"':`draggable="true" title="${escapeAttr((STYLE_CRIT[o.value] ? '판단 기준: '+STYLE_CRIT[o.value]+'\n' : '')+'끌어서 태그 칸에 놓거나 눌러서 추가')}" ondragstart="ctagStyleDragStart(event,'${escapeAttr(o.value)}')" ondragend="ctagDragEnd()" onclick="addStyleCardTag('${escapeAttr(o.value)}')"`}>${o.label}${on?' ✓':''}</button>`; }).join('')}</div>`).join('')}
         </div>`; })()}
         <!-- [추가] 카드 태그 서식 편집 — 서식 툴바 하나를 태그 10개가 함께 쓰고(마지막으로 클릭한 태그에 적용),
              태그마다 박스 색상을 따로 지정한다. 편집 칸 자체가 실제 태그 모양이라 결과를 바로 확인할 수 있다 -->
@@ -20776,7 +20789,7 @@ const AI_COURSE_FIELDS = [
 // 상품마다 다른 정보 — 숙소·골프장 자체 정보는 등록부에서 가져온다
 // 상품 구성 옵션 — VIP 전용은 예전 'VIP 전용' 예/아니오 칸을 옮긴 것(예전에 입력한 값은 지우지 않고 판정에 그대로 쓴다)
 const AI_PKG_OPTS = ['홀인원 플러스(항공, 그린피, 숙박, 식사, 카트, 캐디피 모두 포함)','올인원','올인원 구조(식사 일부 제외)','일반형','실속형','할인적용','VIP 전용'];
-function aiPkgIsAllIn(v){ return /^(올인원|홀인원 플러스)/.test(String(v||'')); }
+function aiPkgIsAllIn(v){ return /^(올인원(?! 구조)|홀인원 플러스)/.test(String(v||'')); }   // '올인원 구조(식사 일부 제외)'는 별도 스타일(🎨 올인원 구조)로 본다
 const AI_INFO_SCHEMA = [
   {key:'lodge', label:'① 숙박·객실', place:'lodge', fields:[
     {k:'sameLodge', label:'숙소 변경 없음(동일 숙소)', type:'yn', def:'y', help:'전 일정을 한 숙소에서 묵으면 \'예\'.'},
@@ -24320,7 +24333,7 @@ safeRender(initCardLineFit);
 // 별도 서버/외부 AI API 없이, 전체 상품 카탈로그(getProducts)를 대상으로
 // 지역·예산·일정·스타일 조건을 규칙 기반으로 스코어링하는 클라이언트 사이드 추천.
 // 상품 태그/요금표 문구는 관리자가 실데이터를 채워갈수록 스타일 매칭 정확도가 함께 좋아진다.
-// 선호 스타일 — 6개 분류 · 26개. value는 리드·상담 기록에 그대로 저장되는 값이라 기존 14개는 값을 바꾸지 않는다
+// 선호 스타일 — 6개 분류 · 51개. value는 리드·상담 기록에 그대로 저장되는 값이라 기존 14개는 값을 바꾸지 않는다
 const STYLE_GROUPS = [
   {label:'🏨 숙박·체류', items:[
     {value:'골프텔 (체류형)', label:'🏨 골프텔 체류형'},
@@ -24335,7 +24348,17 @@ const STYLE_GROUPS = [
     {value:'쉬운 골프장 선호', label:'🌿 쉬운 코스'},
     {value:'어려운 골프장 선호', label:'🔥 어려운 코스'},
     {value:'집중 라운드형', label:'🏌️‍♂️ 집중 라운드'},
-    {value:'골프 실력 향상형', label:'🎯 실력 향상'}]},
+    {value:'골프 실력 향상형', label:'🎯 실력 향상'},
+    {value:'다색 골프 (여러 골프장)', label:'⛳ 다색 골프'},
+    {value:'오션뷰 코스', label:'🌊 오션뷰'},
+    {value:'마운틴뷰 코스', label:'🏔️ 마운틴뷰'},
+    {value:'숲속 라운드', label:'🌳 숲속 라운드'},
+    {value:'리조트 코스', label:'🌴 리조트 코스'},
+    {value:'아름다운 코스', label:'📸 아름다운 코스'},
+    {value:'고원 라운드', label:'🌬️ 고원 라운드'},
+    {value:'야간 라운드', label:'🌙 야간 라운드'},
+    {value:'노캐디 라운드', label:'🚙 노캐디 라운드'},
+    {value:'평탄한 코스', label:'🏞️ 평탄한 코스'}]},
   {label:'🌿 여행·경험', items:[
     {value:'미식 및 주변 관광 중심', label:'🍴 미식·관광 중심'},
     {value:'미식 및 쇼핑 중심', label:'🛍 미식·쇼핑 중심'},
@@ -24344,13 +24367,20 @@ const STYLE_GROUPS = [
   {label:'🚐 이동·편의', items:[
     {value:'이동 최소화형', label:'🚐 이동 최소화'},
     {value:'여유로운 라운드', label:'🧘 여유로운 라운드'},
-    {value:'편안한 라운드형', label:'🛺 편안한 라운드'}]},
+    {value:'편안한 라운드형', label:'🛺 편안한 라운드'},
+    {value:'페어웨이 카트 진입', label:'🌱 페어웨이 카트 진입'},
+    {value:'공항 접근성 우수', label:'🛬 공항 접근성 우수'},
+    {value:'골프장 접근성 우수', label:'🏌️ 골프장 접근성 우수'},
+    {value:'호텔 주변 인프라 우수', label:'🏨 호텔 주변 인프라 우수'},
+    {value:'여유로운 일정', label:'☕ 여유로운 일정'},
+    {value:'꽉 찬 일정', label:'🏇🏻 꽉 찬 일정'}]},
   {label:'👫 동반·서비스', items:[
     {value:'부부·커플 골프', label:'👫 부부·커플'},
     {value:'친구·동호회 골프', label:'👥 친구·동호회'},
     {value:'프라이빗·VIP형', label:'🔒 프라이빗·VIP'}]},
   {label:'🎁 상품·가격', items:[
     {value:'올인원 패키지 (그린피·숙박·식사·카트·캐디피)', label:'🎁 올인원 패키지'},
+    {value:'올인원 구조 (식사 일부 제외)', label:'🎨 올인원 구조'},
     // 상품 레이블(CARD_LABEL_META)과 같은 이름·순서 — 판정은 상품에 적용된 레이블로 한다(aiLabelStyleTest)
     {value:'신상품', label:'🆕 신상품', lbl:'new'},
     {value:'강력추천 상품', label:'🔥 강력추천', lbl:'recommend'},
@@ -24372,7 +24402,7 @@ const STYLE_OPTIONS = [].concat(...STYLE_GROUPS.map(g=>g.items));
 const STYLE_MAX = 3;
 const STYLE_EXCLUSIVE = [
   ['골프장 內 숙박','골프장 外 숙박'], ['골프텔 (체류형)','시내 호텔 (이동형)'], ['골프텔 (체류형)','골프장 外 숙박'], ['시내 호텔 (이동형)','골프장 內 숙박'],
-  ['쉬운 골프장 선호','어려운 골프장 선호'], ['여유로운 라운드','집중 라운드형'], ['부부·커플 골프','친구·동호회 골프'],
+  ['쉬운 골프장 선호','어려운 골프장 선호'], ['여유로운 라운드','집중 라운드형'], ['여유로운 일정','꽉 찬 일정'], ['여유로운 라운드','꽉 찬 일정'], ['올인원 패키지 (그린피·숙박·식사·카트·캐디피)','올인원 구조 (식사 일부 제외)'], ['부부·커플 골프','친구·동호회 골프'],
   ['럭셔리 등급','프리미엄 등급','품격 등급','스탠다드 등급','실속+ 등급'], ['강력추천 상품','추천 상품'], ['가격인상 상품','가격인하 상품'], ['가격인상 상품','특가 상품']
 ];
 // value와 함께 고를 수 없는 항목들
@@ -24392,6 +24422,53 @@ const STYLE_KEYWORDS = {
   '어려운 골프장 선호': ['명문','챔피언','프리미엄'],
   '쉬운 골프장 선호': ['가성비','실속','편안'],
   '올인원 패키지 (그린피·숙박·식사·카트·캐디피)': ['올인원'],
+};
+// 선호 스타일 카드를 고르는 판단 기준 — 관리자 카드에 마우스를 올리면 보인다(AI 추천이 값으로 판정하는 방식과 같음).
+// 관리자가 카드 태그로 직접 지정하면 아래 기준과 상관없이 '부합'으로 반영된다
+const STYLE_CRIT = {
+  '골프텔 (체류형)':'숙소 유형이 골프텔(리조트)이고 체류하며 라운드하는 상품',
+  '시내 호텔 (이동형)':'숙소 유형이 시내호텔이고 골프장으로 이동하는 상품',
+  '골프장 內 숙박':'숙소가 골프장 안(골프텔 등)에 있음',
+  '골프장 外 숙박':'숙소가 골프장 밖(시내호텔 등)에 있음',
+  '숙박 시설 중시 (5성급 준)':'숙소 등급이 5성급(또는 5성급 준)',
+  '장박·한달살기형':'해외는 7박 이상, 국내는 2박 이상 연박 연장 예약이 가능',
+  '골프장 퀄리티 중시':'코스 품질 \'우수\'(최근 1년 안 현장 확인·고객 평가), 명문 코스, 프리미엄 이상 등급',
+  '명문·챔피언십 코스':'프로 투어 정규 대회 개최 이력 또는 공신력 있는 골프장 랭킹(국가별 100대 등)',
+  '쉬운 골프장 선호':'종합 난이도 Lv.1~2(Slope 120 미만) — 페어웨이가 넓고 평탄해 스코어 내기 좋은 코스',
+  '어려운 골프장 선호':'종합 난이도 Lv.3.5 이상(Slope 135 이상) — 전략과 정교한 샷이 요구되는 코스',
+  '집중 라운드형':'1박당 1.5라운드 이상(무제한·1일 2R 등)',
+  '골프 실력 향상형':'레슨 프로그램 또는 연습 시설(레인지·퍼팅그린·벙커·숏게임)이 있음',
+  '다색 골프 (여러 골프장)':'일정 중 서로 다른 골프장 2곳 이상을 라운드(연결된 골프장이 2곳 이상이면 자동)',
+  '오션뷰 코스':'코스 지형이 해안·링크스형이거나 세부 특성이 \'바다·바람이 느껴지는 해안형(오션뷰)\', 또는 상품 문구에 오션뷰·바다 전망',
+  '마운틴뷰 코스':'코스 지형이 산악형이거나 세부 특성이 산악형, 또는 상품 문구에 마운틴뷰·설산·산악 전망',
+  '숲속 라운드':'코스 지형이 임간형(Forest / Woodland)이거나 상품 문구에 숲·삼림·임간',
+  '리조트 코스':'골프장이 리조트(골프텔·리조트) 안에 있어 숙박·식사·라운드가 한곳에서 이어짐',
+  '아름다운 코스':'해안·수변·산악 지형의 경관 코스이거나 상품 문구에 절경·경관·전망·포토',
+  '고원 라운드':'고원·고지대(해발이 높아 시원한) 골프장 — 상품 문구에 고원·하이랜드·고지대·해발',
+  '야간 라운드':'조명 시설이 있어 야간 라운드(나이트 골프)가 가능 — 상품 문구에 야간·나이트·조명',
+  '노캐디 라운드':'캐디 운영이 노캐디 또는 GPS·리모컨 승용카트(노캐디), 또는 카트·캐디 방식이 노캐디',
+  '평탄한 코스':'코스 지형이 평지형이거나 세부 특성이 평탄·편안한 평지형(고저차가 거의 없고 걷기 편함)',
+  '미식 및 주변 관광 중심':'숙소 주변에 현지 맛집·시내·유명 관광지 중 하나가 가까움(도보·차량 15분 이내)',
+  '미식 및 쇼핑 중심':'숙소 주변에 현지 맛집·쇼핑몰·전통시장 중 하나가 가까움',
+  '자연경관·힐링형':'상품 문구에 오션뷰·호수·마운틴·절경·힐링 등 경관 표현',
+  '온천·스파 휴양형':'숙소 주변(또는 숙소 안)에 온천·스파·마사지가 가까움',
+  '이동 최소화형':'숙소↔골프장 10분 이내(또는 골프장 안 숙박)이고 공항↔숙소 60분 이내, 숙소 변경 없음',
+  '여유로운 라운드':'1박당 1라운드 이하',
+  '편안한 라운드형':'카트 페어웨이 진입·카트 포함·캐디 운영 중 하나 이상',
+  '페어웨이 카트 진입':'카트 진입 규정이 \'페어웨이 진입 가능\'(평소 운영 기준, 우천 예외 제외)',
+  '공항 접근성 우수':'공항에서 숙소까지 차량 60분 이내',
+  '골프장 접근성 우수':'숙소↔골프장 차량 10분 이내 또는 골프장 안 숙박',
+  '호텔 주변 인프라 우수':'숙소 주변 시설(맛집·시내·관광지·쇼핑몰·전통시장·온천·한식당) 중 3곳 이상이 가까움(도보·차량 15분 이내)',
+  '여유로운 일정':'1박당 1라운드 이하이거나 반나절 이상 자유시간이 있음',
+  '꽉 찬 일정':'1박당 1.5라운드 이상이거나 상품 문구에 꽉 찬·알찬·풀 스케줄',
+  '부부·커플 골프':'2인 출발이 가능(출발 가능 인원 2인 · 최소 인원 2명 이하)',
+  '친구·동호회 골프':'4인 출발 또는 단체(8인 이상) 출발이 가능',
+  '프라이빗·VIP형':'VIP 전용 구성, 프라이빗(단독 진행), 전용 차량 중 하나',
+  '올인원 패키지 (그린피·숙박·식사·카트·캐디피)':'상품 구성이 올인원 또는 홀인원 플러스(그린피·숙박·식사·카트·캐디피 모두 포함)',
+  '올인원 구조 (식사 일부 제외)':'올인원 구성이지만 중식·석식(또는 석식 하나)이 빠진 상품 — 상품 구성이 \'올인원 구조(식사 일부 제외)\'',
+  '신상품':'신상품 레이블이 적용됨', '강력추천 상품':'강력추천 레이블이 적용됨', '추천 상품':'추천 레이블이 적용됨', '특가 상품':'특가 레이블(또는 상품 구성 특가)',
+  '가격인상 상품':'가격인상 레이블이 적용됨', '가격인하 상품':'가격인하 레이블이 적용됨',
+  '럭셔리 등급':'상품 등급 레이블이 럭셔리', '프리미엄 등급':'상품 등급 레이블이 프리미엄', '품격 등급':'상품 등급 레이블이 품격', '스탠다드 등급':'상품 등급 레이블이 스탠다드', '실속+ 등급':'상품 등급 레이블이 실속+'
 };
 const DEST_LABELS = {
   gangwon:'강원권', chungcheong:'충청권 (충북·충남·대전·세종)', honam:'호남권 (전북·전남·광주)',
@@ -24830,6 +24907,14 @@ function aiLabelStyleTest(key, F){
   return {v:false, t:`'${meta.name}' 레이블 미적용`};
 }
 // 선호 스타일 판정 — 스타일마다 위 세부 조건·등록값을 조합한다. 키워드만으로 정하던 예전 방식을 보강(난이도·미식 등)
+// 코스 경관·지형 계열 스타일 판정 — 골프장 등록부의 지형 유형·세부 특성(각각 [값 읽는 함수, 일치 정규식])을 보고, 아니면 상품 문구 키워드로 본다
+function aiCourseView(F, a, b, words){
+  const C = F.courses || [], probes = [a, b].filter(Boolean).map(([get, re])=>aiMulti(C, x=>{ const v = get(x); return aiInfoFilled(v) ? v : ''; }, v=>re.test(v), v=>`코스 ${String(v).slice(0,28)}`)).filter(Boolean);
+  const t = probes.find(r=>r.v===true); if (t) return t;
+  const kw = aiKwRes(F, words, true, '코스 지형·경관 정보 미등록 — 상담 시 확인'); if (kw.v===true) return kw;
+  if (probes.length) return probes.every(r=>r.v===false) ? {v:false, t:probes.map(r=>r.t).join(' · ')} : (probes.find(r=>r.v===null) || probes[0]);
+  return kw;
+}
 function aiStyleTest(styleVal, F){
   const D = k => aiDetailTest(k, F), K = (words, withInc) => aiKwRes(F, words, withInc);
   const first = (...rs) => rs.find(r=>r && r.v!==null) || rs.find(r=>r && r.t) || {v:null, t:''};
@@ -24873,6 +24958,36 @@ function aiStyleTest(styleVal, F){
     case '친구·동호회 골프': return aiAny([D('pax:4'), D('pax:group')]);
     case '프라이빗·VIP형': return aiAny([D('svc:vip'), D('svc:private'), D('move:private')]);
     case '올인원 패키지 (그린피·숙박·식사·카트·캐디피)': return D('pkg:allin');
+    case '올인원 구조 (식사 일부 제외)': {
+      if (ai.packageType) return {v:/^올인원 구조/.test(ai.packageType), t:`상품 구성: ${ai.packageType}`};
+      return aiKwRes(F, ['올인원 구조'], false, '상품 구성 미등록 — 상담 시 확인');
+    }
+    case '다색 골프 (여러 골프장)': return D('course:multi');
+    case '오션뷰 코스': return aiCourseView(F, [x=>x.elevation, /해안|링크스/], [x=>(x.terrainTraits||[]).join(' '), /해안형|오션뷰|바다/], ['오션뷰','씨사이드','바다 전망','해안','ocean']);
+    case '마운틴뷰 코스': return aiCourseView(F, [x=>x.elevation, /산악/], [x=>(x.terrainTraits||[]).join(' '), /산악형|마운틴|설산/], ['마운틴뷰','마운틴','설산','산악','알프스']);
+    case '숲속 라운드': return aiCourseView(F, [x=>x.elevation, /임간/], null, ['숲속','임간','삼림','포레스트','우드랜드']);
+    case '평탄한 코스': return aiCourseView(F, [x=>x.elevation, /평지|평탄/], [x=>(x.terrainTraits||[]).join(' '), /평탄|평지/], ['평탄','평지']);
+    case '아름다운 코스': return aiCourseView(F, [x=>x.elevation, /해안|수변|산악/], [x=>(x.terrainTraits||[]).join(' '), /해안형|수변형|탁 트이고|오션뷰/], ['절경','경관','풍경','전망','포토','뷰']);
+    case '고원 라운드': return aiKwRes(F, ['고원','하이랜드','고지대','해발','highland'], true, '고원 여부 미등록 — 상담 시 확인');
+    case '야간 라운드': return aiKwRes(F, ['야간','나이트','조명','night'], true, '야간 라운드 정보 미등록 — 상담 시 확인');
+    case '리조트 코스': return aiAny([D('lodge:resort'), D('lodge:golftel'), D('lodge:inside'), aiKwRes(F, ['리조트 코스','리조트'], false)]);
+    case '노캐디 라운드': {
+      const r = aiMulti(F.courses||[], x=>x.caddie, v=>/노캐디/.test(v), v=>`캐디 ${v}`); if (r && r.v===true) return r;
+      if (ai.cartCaddie) return {v:/^노캐디/.test(ai.cartCaddie), t:`카트·캐디 방식: ${ai.cartCaddie}`};
+      return r || aiKwRes(F, ['노캐디','셀프'], true, '캐디 운영 정보 미등록 — 상담 시 확인');
+    }
+    case '페어웨이 카트 진입': return aiMulti(F.courses||[], x=>x.cartRule, v=>v==='페어웨이 진입 가능', v=>`카트 ${v}`) || aiKwRes(F, ['페어웨이 진입','페어웨이 카트'], true, '카트 진입 규정 미등록 — 상담 시 확인');
+    case '공항 접근성 우수': return aiMulti(F.lodges||[], x=>aiDurClean(x.airportMin), v=>aiDurMax(v)<=60, v=>`공항에서 ${aiDurLabel(v)}`) || {v:null, t:'공항↔숙소 이동시간 미등록 — 상담 시 확인'};
+    case '골프장 접근성 우수': return D('move:golf10');
+    case '호텔 주변 인프라 우수': {
+      const L = F.lodges||[], FLD = ['nearFood','nearCity','nearSpot','nearMall','nearMarket','nearSpa','nearKorean'];
+      let known = 0, near = 0; L.forEach(x=>FLD.forEach(f=>{ const v = aiProxClean(x[f]); if (aiInfoFilled(v)){ known++; if (aiProxIsNear(v)) near++; } }));
+      if (!known) return {v:null, t:'숙소 주변 시설 거리 미등록 — 상담 시 확인'};
+      if (near>=3) return {v:true, t:`숙소 주변 시설 ${near}곳이 가까움(7종 중 ${known}종 등록)`};
+      return known>=5 ? {v:false, t:`가까운 주변 시설 ${near}곳 (7종 중 ${known}종 등록)`} : {v:null, t:`가까운 주변 시설 ${near}곳 — 일부 항목 미등록, 상담 시 확인`};
+    }
+    case '여유로운 일정': return aiAny([D('relaxed_rounds'), D('free_time')]);
+    case '꽉 찬 일정': return first(D('many_rounds'), aiKwRes(F, ['꽉 찬','빡빡','알찬','풀 스케줄'], true));
   }
   const lo = STYLE_OPTIONS.find(o=>o.value===styleVal);
   if (lo && lo.lbl) return aiLabelStyleTest(lo.lbl, F);

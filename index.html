@@ -5510,7 +5510,8 @@ input::placeholder,textarea::placeholder{color:var(--nm-placeholder);opacity:1}
   background:var(--gb-gloss) padding-box,var(--gb-cream-face) padding-box,var(--gb-rim) border-box;
   color:#7d4f0f;box-shadow:inset 0 0 0 1px rgba(222,170,60,.55),var(--gb-shadow);
 }
-.pd-contact a.phone,.pd-contact a.phone:hover,.pd-contact a.phone:active{
+.pd-contact a.phone,.pd-contact a.phone:hover,.pd-contact a.phone:active,
+.pd-contact a.inq,.pd-contact a.inq:hover,.pd-contact a.inq:active{   /* 예약 문의 = 전화 문의와 같은 금색 면 */
   background:var(--gb-gloss) padding-box,var(--gb-gold-face) padding-box,var(--gb-rim) border-box;
   color:#fff;text-shadow:0 1px 1px rgba(90,50,0,.45);box-shadow:inset 0 0 0 1px rgba(255,226,140,.75),var(--gb-shadow);
 }
@@ -17619,7 +17620,7 @@ function renderProductDetail(p,cat,idx){
   if (kchan)   contactBtns.push(`<a href="${escapeAttr(kchan)}" target="_blank" rel="noopener" class="kakao">💬 카카오 채널</a>`);
   if (kfriend) contactBtns.push(`<a href="${escapeAttr(kfriend)}" target="_blank" rel="noopener" class="kakao">➕ 카톡 친구 추가</a>`);
   // Always offer booking form as fallback
-  contactBtns.push(`<a onclick="closeProductDetail();tkPickDest(DEST_LABELS['${cat.id}']||'${cat.ko}');window.scrollTo({top:scrollTargetY(document.getElementById('booking')),behavior:'smooth'})"><img class="pd-contact-ic" src="assets/icons/icon-inquiry.png" alt="" width="64" height="64" draggable="false"> 예약 문의</a>`);
+  contactBtns.push(`<a class="inq" onclick="closeProductDetail();tkPickDest(DEST_LABELS['${cat.id}']||'${cat.ko}');window.scrollTo({top:scrollTargetY(document.getElementById('booking')),behavior:'smooth'})"><img class="pd-contact-ic" src="assets/icons/icon-inquiry.png" alt="" width="64" height="64" draggable="false"> 예약 문의</a>`);
   // [추가] 예약 문의 오른쪽에 "📍 위치보기" — 관리자에서 등록한 숙박·골프장 위치 링크(국내 카카오맵 / 해외 구글맵)로 이동.
   // 등록된 링크가 하나도 없으면 버튼을 노출하지 않는다
   if (pdLocCount(p)) contactBtns.push(`<a class="loc" role="button" tabindex="0" onclick="openLocChooser()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openLocChooser()}">📍위치・가이드</a>`);
@@ -19094,7 +19095,7 @@ function switchTab(tab){
 }
 const TGT_CRM_VERSION='2026112002';
 // [추가] 실시간 상담(채팅) — 방문자 화면(assets/live-chat.js)은 상담 버튼을 처음 누를 때, 상담원 화면(assets/admin-chat.js)은 관리자 로그인 후 불러온다
-const TGT_CHAT_VERSION='2026120506';
+const TGT_CHAT_VERSION='2026120507';
 let _tgtChatLoading = null, _tgtChatAdminLoading = null;
 function tgtLoadScript(src){
   return new Promise((resolve, reject)=>{ const sc = document.createElement('script'); sc.src = src; sc.onload = resolve; sc.onerror = ()=>reject(new Error('load failed: '+src)); document.head.appendChild(sc); });

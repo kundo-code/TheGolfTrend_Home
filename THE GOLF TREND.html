@@ -9716,7 +9716,7 @@ function collectSiteState(){
     reviewsOverride, channelsOverride, channelPostOverrides, imageHiddenOverrides, calHiddenOverrides,
     noticesOverride, themeOverride, customLinkItems, linkHiddenOverrides,
     collectorEndpoint: collectorEndpointOverride,
-    aiPlaces, chatHours: chatHoursOverride, currencySpread, currencyBank, currencyUseHana,
+    aiPlaces: aiPlacesPublic(aiPlaces), chatHours: chatHoursOverride, currencySpread, currencyBank, currencyUseHana,
   };
 }
 function applySiteState(state){
@@ -9754,7 +9754,7 @@ function applySiteState(state){
   if (state.currencySpread && typeof state.currencySpread==='object'){ currencySpread = curSpreadNorm(state.currencySpread); try{ localStorage.setItem(CUR_SPREAD_KEY, JSON.stringify(currencySpread)); }catch(e){} try{ renderCurrencyWidget(); }catch(e){} }
   if (state.chatHours && typeof state.chatHours==='object'){ chatHoursOverride = state.chatHours; try{ localStorage.setItem(CHAT_HOURS_KEY, JSON.stringify(chatHoursOverride)); }catch(e){} try{ renderChatHoursLabels(); }catch(e){} }
   // 등록부가 없는 예전 상태(이 기능 이전에 저장된 데이터)를 받으면 이 기기의 등록부를 유지하고, 다음 저장 때 함께 올린다
-  if (state.aiPlaces && typeof state.aiPlaces==='object'){ aiPlaces = aiPlacesNorm(state.aiPlaces); try{ localStorage.setItem(AI_PLACES_KEY, JSON.stringify(aiPlaces)); }catch(e){} }
+  if (state.aiPlaces && typeof state.aiPlaces==='object'){ aiPlaces = aiPlacesNorm(state.aiPlaces); mergePlaceMemos(); try{ localStorage.setItem(AI_PLACES_KEY, JSON.stringify(aiPlaces)); }catch(e){} }
   try{
     localStorage.setItem(IMG_KEY, JSON.stringify(imageOverrides));
     localStorage.setItem(IMG_HIDDEN_KEY, JSON.stringify(imageHiddenOverrides));
@@ -9806,6 +9806,50 @@ async function pushSiteState(){
   try{
     await client.from(SITE_STATE_TABLE).upsert({ id:1, data: collectSiteState(), updated_at: new Date().toISOString() });
   }catch(e){ console.error('site state sync failed', e); }
+  pushPlaceMemos();
+}
+// ── 숙소·골프장 등록부의 관리자 전용 메모 ─────────────────────────────────────
+// 사이트 상태(kundo_site_state)는 누구나 읽을 수 있어서, '고객에게는 보이지 않는' 메모는 관리자만 읽고 쓰는 별도 테이블(tgt_place_memos)에 둔다.
+// 공개 상태에는 메모를 빼고 올리고, 관리자로 로그인하면 이 테이블에서 받아 등록부에 다시 합쳐 보여 준다.
+const PLACE_MEMO_TABLE = 'tgt_place_memos';
+let _placeMemos = {}, _placeMemosLoaded = false;
+function aiPlacesPublic(v){
+  const strip = a => (a||[]).map(x=>{ if (!x || typeof x!=='object') return x; const o = Object.assign({}, x); delete o.memo; return o; });
+  return v ? Object.assign({}, v, {lodges:strip(v.lodges), courses:strip(v.courses)}) : v;
+}
+function mergePlaceMemos(){
+  if (!_placeMemosLoaded) return;
+  [aiPlaces.lodges, aiPlaces.courses].forEach(list=>(list||[]).forEach(x=>{ if (x && _placeMemos[x.id]!==undefined) x.memo = _placeMemos[x.id]; }));
+}
+async function loadPlaceMemos(){
+  const client=getSupabaseClient();
+  if (!client || !adminSession) return false;
+  try{
+    const { data, error } = await client.from(PLACE_MEMO_TABLE).select('id,memo');
+    if (error) return false;
+    const localMemos = {};   // 이 브라우저에만 있던 메모(아직 올리지 못한 것)는 지우지 않고 다음 저장 때 올린다
+    [aiPlaces.lodges, aiPlaces.courses].forEach(l=>(l||[]).forEach(x=>{ if (x && x.id && String(x.memo||'').trim()) localMemos[x.id] = x.memo; }));
+    _placeMemos = {}; (data||[]).forEach(r=>{ _placeMemos[r.id] = r.memo; });
+    _placeMemosLoaded = true;
+    Object.keys(localMemos).forEach(id=>{ if (_placeMemos[id]===undefined) _pendingLocalMemos[id] = localMemos[id]; });
+    mergePlaceMemos();
+    if (Object.keys(_pendingLocalMemos).length){ try{ pushPlaceMemos(); }catch(e){} }
+    return true;
+  }catch(e){ console.error('place memos load failed', e); return false; }
+}
+let _pendingLocalMemos = {};
+async function pushPlaceMemos(){
+  const client=getSupabaseClient();
+  if (!client || !adminSession || !_placeMemosLoaded) return;   // 아직 받지 않았으면 올리지 않는다(빈 값으로 덮어쓰지 않도록)
+  try{
+    const cur = {}, kinds = {};
+    [['lodge', aiPlaces.lodges], ['course', aiPlaces.courses]].forEach(([k, l])=>(l||[]).forEach(x=>{ if (x && x.id && String(x.memo||'').trim()){ cur[x.id] = String(x.memo); kinds[x.id] = k; } }));
+    const up = Object.keys(cur).filter(id=>_placeMemos[id]!==cur[id]).map(id=>({id, kind:kinds[id], memo:cur[id], updated_at:new Date().toISOString()}));
+    const del = Object.keys(_placeMemos).filter(id=>cur[id]===undefined && !_pendingLocalMemos[id]);
+    // 등록부에서 지운 숙소·골프장의 메모만 정리(목록에 아직 있는 곳의 메모를 비운 경우도 포함)
+    if (up.length){ const { error } = await client.from(PLACE_MEMO_TABLE).upsert(up); if (error) throw error; up.forEach(o=>{ _placeMemos[o.id] = o.memo; delete _pendingLocalMemos[o.id]; }); }
+    if (del.length){ const { error } = await client.from(PLACE_MEMO_TABLE).delete().in('id', del); if (error) throw error; del.forEach(id=>{ delete _placeMemos[id]; }); }
+  }catch(e){ console.error('place memos sync failed', e); }
 }
 async function pullSiteState(){
   const client=getSupabaseClient();
@@ -15554,7 +15598,7 @@ async function openLocGuide(gArg){
     const prod = getProducts(currentPd.catId)[currentPd.idx];
     g = pdLocGuide(prod);
     // 고객이 처음 열람할 때는 신청자 정보(이름·연락처·성별·출발지역·동의)를 먼저 받는다 — 관리자로 로그인한 상태이거나 이미 입력한 고객(같은 탭)은 바로 연다
-    if (g && !guideGateDone() && !guideGateAdmin()){ openGuideGate(g, prod && prod.title || ''); return; }
+    if (g && (!guideGateDone() || !guideToken()) && !guideGateAdmin()){ openGuideGate(g, prod && prod.title || ''); return; }
   }
   if (!g) return;
   closeLocGuide();
@@ -15566,7 +15610,7 @@ async function openLocGuide(gArg){
   try{
     let url = _locGuideCache[g.url];
     if (!url){
-      const res = await fetch(g.url); if (!res.ok) throw new Error('HTTP '+res.status);
+      const res = await fetch(await guideSignedUrl(g)); if (!res.ok) throw new Error('HTTP '+res.status);   // 비공개 저장소 — 고객 정보 등록 또는 관리자 로그인 확인 후 발급되는 5분짜리 임시 주소
       let html = await res.text();
       // 가이드 파일 안의 스크립트·인라인 이벤트는 모두 제거하고, 화면 전체 확대는 막되(touch-action) 사진은 확대 보기로 크게 볼 수 있게 한다
       html = html.replace(/<script\b[\s\S]*?<\/script>/gi, '').replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*')/gi, '')
@@ -15584,8 +15628,23 @@ async function openLocGuide(gArg){
     fr.src = url;
     const msg = el.querySelector('.lg-msg'); if (msg) msg.replaceWith(fr);
   }catch(e){
+    if (e && e.code==='forbidden' && !guideGateAdmin()){   // 등록 확인이 안 되면(상담 정보가 지워졌거나 다른 기기) 신청자 정보를 다시 받는다
+      try{ sessionStorage.removeItem(GUIDE_GATE_KEY); }catch(_){}
+      closeLocGuide(); const prod = currentPd ? getProducts(currentPd.catId)[currentPd.idx] : null; openGuideGate(g, prod && prod.title || ''); return;
+    }
     const msg = el.querySelector('.lg-msg'); if (msg) msg.textContent = '가이드를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.';
   }
+}
+// 가이드 파일은 비공개 저장소(TGT_guide-html)에 있고, Edge Function(guide-access)이 '상담 세션 토큰(고객 정보 등록 완료)' 또는 '관리자 로그인'을 확인한 뒤 5분짜리 임시 주소를 준다
+function guideToken(){ try{ const v = JSON.parse(localStorage.getItem('kundo_chat_v1')||'null'); return (v && typeof v.token==='string') ? v.token : ''; }catch(e){ return ''; } }
+function guidePathOf(url){ const m = /\/TGT_guide-html\/([^?#]+)/.exec(String(url||'')); return m ? decodeURIComponent(m[1]) : String(url||''); }
+async function guideSignedUrl(g){
+  const headers = {'Content-Type':'application/json', 'apikey':SUPABASE_ANON_KEY};
+  if (guideGateAdmin()){ try{ const { data } = await getSupabaseClient().auth.getSession(); if (data && data.session) headers.Authorization = 'Bearer ' + data.session.access_token; }catch(e){} }
+  const res = await fetch(SUPABASE_URL + '/functions/v1/guide-access', {method:'POST', headers, body:JSON.stringify({path:guidePathOf(g.url), token:guideToken()})});
+  const j = await res.json().catch(()=>({}));
+  if (!res.ok || !j.url){ const err = new Error(j.error || ('HTTP '+res.status)); err.code = j.error || ''; throw err; }
+  return j.url;
 }
 // ── 주변 정보 가이드 열람 전 신청자 정보 수집 ──
 // 하단 "신청자 정보"와 같은 항목(이름·연락처·성별·출발지역 + 개인정보 수집·이용 동의 / 소식 수신 동의)을 받아 실시간 상담의 고객 정보로 등록한다.
@@ -18096,7 +18155,7 @@ async function toggleAdmin(){
   if (isOpen){
     await refreshAdminSession();
     renderAdminAuthGate();
-    if (adminSession){ adminEnterTabs(); siteStatePulled.then(ok=>{ if (ok) tgtPersistProductUids(); }); }
+    if (adminSession){ adminEnterTabs(); siteStatePulled.then(ok=>{ if (ok) tgtPersistProductUids(); return loadPlaceMemos(); }).then(ok=>{ if (ok) refreshCurrentAdminTab(); }); }
   }
 }
 function renderAdminAuthGate(){
@@ -18132,7 +18191,7 @@ async function handleAdminLoginClick(e){
   passEl.value='';
   renderAdminAuthGate();
   adminEnterTabs();
-  siteStatePulled.then(ok=>{ if (ok) tgtPersistProductUids(); }); // 공유 상태를 받은 뒤에만 저장(오래된 데이터로 덮어쓰지 않도록)
+  siteStatePulled.then(ok=>{ if (ok) tgtPersistProductUids(); return loadPlaceMemos(); }).then(ok=>{ if (ok) refreshCurrentAdminTab(); }); // 공유 상태를 받은 뒤에만 저장(오래된 데이터로 덮어쓰지 않도록)
 }
 async function handleForgotPasswordClick(e){
   if (e) e.preventDefault();
@@ -19107,7 +19166,7 @@ function switchTab(tab){
 }
 const TGT_CRM_VERSION='2026112002';
 // [추가] 실시간 상담(채팅) — 방문자 화면(assets/live-chat.js)은 상담 버튼을 처음 누를 때, 상담원 화면(assets/admin-chat.js)은 관리자 로그인 후 불러온다
-const TGT_CHAT_VERSION='2026120510';
+const TGT_CHAT_VERSION='2026120512';
 let _tgtChatLoading = null, _tgtChatAdminLoading = null;
 function tgtLoadScript(src){
   return new Promise((resolve, reject)=>{ const sc = document.createElement('script'); sc.src = src; sc.onload = resolve; sc.onerror = ()=>reject(new Error('load failed: '+src)); document.head.appendChild(sc); });
@@ -25599,7 +25658,7 @@ function waitForSupabaseLib(maxMs){
 // 경우를 대비해 최대 대기 시간은 별도로 둠)
 const siteStatePulled = waitForSupabaseLib(3000)
   .then(()=>pullSiteState())
-  .then(ok=>{ if(ok){ renderAll(); refreshCurrentAdminTab(); if (adminSession) tgtPersistProductUids(); } return ok; })
+  .then(ok=>{ if(ok){ renderAll(); refreshCurrentAdminTab(); if (adminSession) tgtPersistProductUids(); } if (adminSession) loadPlaceMemos().then(m=>{ if (m) refreshCurrentAdminTab(); }); return ok; })
   .catch(()=>false);
 // [Phase] 등록된 채널(블로그·유튜브)의 RSS를 백그라운드에서 가져와 "여행 이야기"에 자동 반영.
 // 다른 기기에서 등록한 채널 목록이 pullSiteState로 막 동기화된 뒤에 시도해야 하므로 그 뒤에 이어서 실행.

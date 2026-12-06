@@ -9688,6 +9688,25 @@ async function tgtShrinkImage(src, maxW, maxH, quality){
 }
 // 업로드용 크기 규칙: 여행 이야기·블로그 카드 이미지 1200px, 요금 포스터는 확대 보기용 2400px + 캐러셀용(높이 1000px) 축소본
 const IMG_SIZE = {card:[1200, 1200, 0.82], posterFull:[2400, 3600, 0.88], posterThumb:[1400, 1000, 0.8]};
+// [성능] 화면에 보이는 크기에 맞춰 줄여 받기 — 올려 둔 원본(수 MB)을 그대로 받지 않고 Supabase 이미지 변환으로
+// 가로 폭에 맞는 WebP를 받는다. 원본 파일과 저장된 주소는 그대로이고, 보여줄 때 주소만 바꾼다. 변환이 안 되면(오류·미지원)
+// tgtImgFallback이 원본 주소로 되돌린다. 작은 이미지는 늘리지 않는다. GIF·SVG·동영상·다른 저장소 주소는 그대로 둔다.
+// opts.origin: 원본 형식(JPEG/PNG) 유지 — 공유·저장용, opts.q: 품질
+function tgtImg(url, w, opts){
+  const u = String(url||''), key = '/storage/v1/object/public/' + MEDIA_BUCKET + '/';
+  const i = u.indexOf(key);
+  if (i < 0 || !/\.(jpe?g|png|webp)(\?|#|$)/i.test(u)) return u;
+  const rest = u.slice(i + key.length).split(/[?#]/)[0];
+  return u.slice(0, i) + '/storage/v1/render/image/public/' + MEDIA_BUCKET + '/' + rest
+    + '?width=' + Math.round(w) + '&quality=' + ((opts && opts.q) || 75) + ((opts && opts.origin) ? '&format=origin' : '');
+}
+function tgtImgFallback(img){
+  const o = img && img.getAttribute('data-orig');
+  if (!o || img.dataset.fb === o) return;
+  img.dataset.fb = o; img.src = o;
+}
+// 요금 포스터 — 확대 보기·공유·저장용은 가로 2400px로(이미 2400px 이하로 올린 포스터는 원본 그대로)
+function posterImgUrl(it, opts){ return (it && it.w && it.w <= 2400) ? it.url : tgtImg(it && it.url, 2400, opts); }
 async function uploadOptimized(file, prefix, size){
   try{ const r = await tgtShrinkImage(file, size[0], size[1], size[2]); return {url: await uploadToStorage(r.changed ? r.blob : file, prefix), w:r.w, h:r.h}; }
   catch(e){ if (e && /로그인|Supabase/.test(e.message||'')) throw e; return {url: await uploadToStorage(file, prefix)}; }
@@ -17260,7 +17279,7 @@ function renderProductDetail(p,cat,idx){
     if (p.titleMedia.type==='video'){
       html += `<video src="${escapeAttr(p.titleMedia.url)}" muted loop playsinline></video>`;
     } else {
-      html += `<img src="${escapeAttr(p.titleMedia.url)}" alt="${escapeAttr(productImgAlt(cat,p))}" loading="eager" decoding="async">`;
+      html += `<img src="${escapeAttr(tgtImg(p.titleMedia.url,1600))}" data-orig="${escapeAttr(p.titleMedia.url)}" onerror="tgtImgFallback(this)" alt="${escapeAttr(productImgAlt(cat,p))}" loading="eager" decoding="async">`;
     }
   }
   html += `</div></div>`;
@@ -17293,14 +17312,14 @@ function renderProductDetail(p,cat,idx){
       <div class="pd-section-title pd-gallery-title"><span class="pd-gallery-title-txt">🖼️ 이미지 갤러리${num}${sub}</span>${n>1?`<span class="pd-gallery-counter">1 / ${n}</span>`:''}</div>
       <div class="pd-gallery-main">
         ${items.map((m,i)=> i===0
-          ? `<img src="${escapeAttr(m.url)}" class="active" alt="${altBase}${g.subtitle?' '+escapeAttr(g.subtitle):''} - 사진 1" loading="${k===0?'eager':'lazy'}" decoding="async">`
-          : `<img data-src="${escapeAttr(m.url)}" alt="${altBase}${g.subtitle?' '+escapeAttr(g.subtitle):''} - 사진 ${i+1}" decoding="async">`).join('')}
+          ? `<img src="${escapeAttr(tgtImg(m.url,1600))}" data-orig="${escapeAttr(m.url)}" onerror="tgtImgFallback(this)" class="active" alt="${altBase}${g.subtitle?' '+escapeAttr(g.subtitle):''} - 사진 1" loading="${k===0?'eager':'lazy'}" decoding="async">`
+          : `<img data-src="${escapeAttr(tgtImg(m.url,1600))}" data-orig="${escapeAttr(m.url)}" onerror="tgtImgFallback(this)" alt="${altBase}${g.subtitle?' '+escapeAttr(g.subtitle):''} - 사진 ${i+1}" decoding="async">`).join('')}
         ${items.map((m,i)=> m.caption && String(m.caption).trim() ? `<span class="pd-cap${i===0?' active':''}" data-i="${i}">${escapeAttr(String(m.caption).trim())}</span>` : '').join('')}
         ${n>1?`<button class="pd-gallery-nav prev" onclick="pdGalleryNext(-1,${k})" aria-label="이전">‹</button>
         <button class="pd-gallery-nav next" onclick="pdGalleryNext(1,${k})" aria-label="다음">›</button>`:''}
       </div>
       ${thumbLayout && n>1 ? `<div class="pd-thumbs">
-        ${items.map((m,i)=>`<div class="pd-thumb ${i===0?'active':''}" onclick="pdGalleryGo(${i},${k})"><img src="${escapeAttr(m.url)}" alt="" loading="lazy" decoding="async"></div>`).join('')}
+        ${items.map((m,i)=>`<div class="pd-thumb ${i===0?'active':''}" onclick="pdGalleryGo(${i},${k})"><img src="${escapeAttr(tgtImg(m.url,240,{q:70}))}" data-orig="${escapeAttr(m.url)}" onerror="tgtImgFallback(this)" alt="" loading="lazy" decoding="async"></div>`).join('')}
       </div>` : ''}
     </div>`;
   });
@@ -17984,13 +18003,20 @@ function pdShareText(p, link){
   if (link) out.push('\n👉 자세히 보기\n'+link);
   return out.join('\n').trim();
 }
+// 변환된 사진을 못 받으면 원본으로 다시 시도한다
+async function pdFetchShareImg(spec){
+  let r = await fetch(spec.url);
+  if (!r.ok && spec.orig && spec.orig !== spec.url) r = await fetch(spec.orig);
+  return r;
+}
 function pdShareSpec(p, catId, idx){
   const poster = pdPosterOf(p);
   const title = richToText(p.title||'');
   const link = getProductShareUrl(catId, idx);
   const text = pdShareText(p, link);
-  if (poster) return {url:poster.url, kind:'poster', title, text, link};
-  return {url:pdShareImageUrl(p, catId), kind:'card', title, text, link};
+  if (poster) return {url:posterImgUrl(poster, {origin:true, q:90}), orig:poster.url, kind:'poster', title, text, link};
+  const cardUrl = pdShareImageUrl(p, catId);
+  return {url:tgtImg(cardUrl, 1600, {origin:true, q:85}), orig:cardUrl, kind:'card', title, text, link};
 }
 // 공유 시트(navigator.share)는 버튼을 누른 바로 그 순간에 열어야 해서(특히 iOS), 상세 페이지 맨 아래 공유 버튼 줄이 화면에 보이면 이미지를 미리 받아 둔다 —
 // 미리 받아 둔 경우 버튼을 한 번 누르면 바로 공유 시트가 열린다
@@ -18003,7 +18029,7 @@ function pdSharePrefetchWatch(p){
     try{
       if (token!==pdShareToken || !navigator.share) return;
       const spec = pdShareSpec(p, catId, idx); if (!spec.url) return;
-      const resp = await fetch(spec.url); if (!resp.ok) return;
+      const resp = await pdFetchShareImg(spec); if (!resp.ok) return;
       const blob = await resp.blob();
       if (token!==pdShareToken) return;
       const ext = (blob.type.split('/')[1]||'jpg').replace('jpeg','jpg').split('+')[0];
@@ -18045,7 +18071,7 @@ async function shareProductImage(btn){
     btn.textContent = `이미지 불러오는 중... (${Math.floor((Date.now()-startedAt)/1000)}초)`;
   }, 1000);
   try{
-    const resp = await fetch(imageUrl);
+    const resp = await pdFetchShareImg(spec);
     if (!resp.ok) throw new Error('http '+resp.status);
     const blob = await resp.blob();
     clearInterval(tickTimer);
@@ -18985,7 +19011,7 @@ function preloadPlbNeighbors(list){
   [lbIdx-1, lbIdx+1].forEach(rawPos=>{
     const pos=(rawPos+list.length)%list.length;
     const it=list[pos];
-    if (it && it.url) new Image().src = it.url;
+    if (it && it.url) new Image().src = posterImgUrl(it, {q:85});
   });
 }
 function plbRender(){
@@ -18993,7 +19019,7 @@ function plbRender(){
   const item=list[lbIdx];
   const img=document.getElementById('plbImg');
   const ctr=document.getElementById('plbCounter');
-  if(img) img.src=item?.url||'';
+  if(img){ delete img.dataset.fb; img.onerror = ()=>tgtImgFallback(img); img.setAttribute('data-orig', item?.url||''); img.src = item ? posterImgUrl(item, {q:85}) : ''; }
   if(ctr) ctr.textContent=`${lbIdx+1} / ${list.length}`;
   preloadPlbNeighbors(list);
   const dl=document.getElementById('plbDetailLink');
@@ -19021,7 +19047,8 @@ async function pkgLbDownload(){
   const btn = document.getElementById('plbDownload');
   if (btn) btn.classList.add('busy');
   try{
-    const res = await fetch(item.url);
+    let res = await fetch(posterImgUrl(item, {origin:true, q:90}));
+    if (!res.ok) res = await fetch(item.url);   // 변환이 안 되면 원본으로
     if (!res.ok) throw new Error('HTTP '+res.status);
     const blob = await res.blob();
     const url = URL.createObjectURL(blob);

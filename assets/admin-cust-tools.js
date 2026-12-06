@@ -478,6 +478,82 @@ const rw = (course, times)=>({hide:true, course, times});
       <div class="tct-btns"><button type="button" class="b" data-x>닫기</button></div>`);
     m.box.querySelectorAll('[data-x]').forEach(b=>b.onclick = m.close);
   }
-  function run(act, id, helpers){ H = helpers; ({cedit:editCust, cdel:delCust, cimport:importCust, cmsg:openMsg, cadd:addCust, cmlog:showLog})[act](id); }
+  // ── 개인정보 보관 기간 점검 ──────────────────────────────────
+  // 기준표는 docs/privacy-retention.md. 마지막 상담·연락일(연락 기록이 없으면 등록·가져온 날)로부터 정해진 기간이 지나면 파기 대상이다.
+  // 자동으로 지우지 않는다 — 만료된 고객 목록을 보여 주고, 관리자가 확인한 뒤 직접 선택해서 삭제한다(삭제는 되돌릴 수 없다).
+  // 구분별 보관 연수(정책값). 바꾸려면 여기와 docs/privacy-retention.md, 개인정보처리방침을 함께 고친다.
+  const RETENTION_YEARS = {booked:5, consult:5, imported:5};
+  const RET_LABEL = {booked:'예약 진행 고객', consult:'상담 고객', imported:'가져온 고객(연락 이력 없음)'};
+  const SOON_DAYS = 60;
+  const tms = v => { const t = v ? new Date(v).getTime() : NaN; return isNaN(t) ? 0 : t; };
+  function lastContact(r){
+    const ls = r.last_sent || {};
+    return Math.max(tms(r.created_at), tms(r.last_message_at), tms(r.first_response_at), tms(r.closed_at), ...Object.values(ls).map(tms));
+  }
+  function retClass(r, lc){
+    const stage = r.resv_stage && r.resv_stage !== 'intake';
+    if (stage) return 'booked';
+    if (/#import/.test(r.page||'') && lc - tms(r.created_at) < 60000) return 'imported';   // 가져온 뒤 연락한 적이 없을 때만
+    return 'consult';
+  }
+  function addYears(ms, y){ const d = new Date(ms); d.setFullYear(d.getFullYear() + y); return d.getTime(); }
+  const ymd = ms => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
+  async function showRetention(){
+    const { data, error } = await H.client().from('tgt_chat_sessions').select('id,name,page,created_at,last_message_at,first_response_at,closed_at,resv_stage,last_sent').limit(5000);
+    if (error){ alert('고객 목록을 불러오지 못했어요: ' + H.errText(error)); return; }
+    const now = Date.now(), soonMs = now + SOON_DAYS*86400000;
+    const items = (data||[]).map(r=>{ const lc = lastContact(r), cl = retClass(r, lc), exp = addYears(lc, RETENTION_YEARS[cl]); return {r, lc, cl, exp}; });
+    const expired = items.filter(x=>x.exp <= now).sort((a,b)=>a.exp-b.exp);
+    const soon = items.filter(x=>x.exp > now && x.exp <= soonMs);
+    const first = items.filter(x=>x.exp > now).sort((a,b)=>a.exp-b.exp)[0];
+    const nm = r => esc(H.S.cust.unmask ? r.name : H.maskName(r.name));
+    const m = modal(`<h3>🗂 개인정보 보관 기간 점검<button type="button" class="x" data-x>×</button></h3>
+      <div class="tct-sec"><h4>보관 기준</h4>
+        <div style="font-size:.84rem;line-height:1.7">마지막 상담·연락일(연락 기록이 없으면 등록·가져온 날)로부터<br>
+        ${Object.keys(RET_LABEL).map(k=>`· ${esc(RET_LABEL[k])}: <b>${RETENTION_YEARS[k]}년</b>`).join('<br>')}<br>
+        <span class="tct-note">상담·예약으로 실제 연락하면 그날부터 다시 셉니다. 자동으로 지우지 않고, 아래 목록을 확인한 뒤 직접 삭제합니다.</span></div></div>
+      <div class="tct-sec"><h4>현황</h4><div style="font-size:.86rem;line-height:1.8">전체 <b>${items.length}</b>명 · 보관 기간이 지난 고객 <b style="color:${expired.length?'#c0392b':'inherit'}">${expired.length}</b>명 · ${SOON_DAYS}일 안에 만료되는 고객 <b>${soon.length}</b>명${first ? `<br>다음 만료일: <b>${ymd(first.exp)}</b> (${esc(RET_LABEL[first.cl])})` : ''}${items.length>=5000?'<br><span class="tct-note">5,000명까지만 조회했어요.</span>':''}</div></div>
+      <div class="tct-sec" id="retList"></div>
+      <div class="tct-btns"><button type="button" class="b" data-x>닫기</button></div>`);
+    m.box.querySelectorAll('[data-x]').forEach(b=>b.onclick = m.close);
+    const list = m.box.querySelector('#retList');
+    const sel = new Set(), SHOW = 200;
+    function draw(confirming){
+      if (!expired.length){ list.innerHTML = `<h4>삭제 대상</h4><div style="font-size:.86rem">보관 기간이 지난 고객이 없습니다.</div>`; return; }
+      const rows = expired.slice(0, SHOW);
+      list.innerHTML = `<h4>삭제 대상 (보관 기간 경과 ${expired.length}명${expired.length>SHOW?` · 오래된 ${SHOW}명 표시`:''})</h4>
+        <div style="max-height:46vh;overflow:auto"><table style="width:100%;border-collapse:collapse;font-size:.82rem">
+        <thead><tr style="text-align:left"><th style="padding:4px"><input type="checkbox" id="retAll" ${rows.every(x=>sel.has(x.r.id))?'checked':''}></th><th>이름</th><th>구분</th><th>기준일</th><th>만료일</th></tr></thead><tbody>
+        ${rows.map(x=>`<tr style="border-top:1px solid #e3e8f0"><td style="padding:4px"><input type="checkbox" data-rid="${esc(x.r.id)}" ${sel.has(x.r.id)?'checked':''}></td><td>${nm(x.r)}</td><td>${esc(RET_LABEL[x.cl])}</td><td>${ymd(x.lc)}</td><td>${ymd(x.exp)}</td></tr>`).join('')}</tbody></table></div>
+        <div class="tct-btns">${confirming
+          ? `<span style="align-self:center;font-size:.84rem;color:#c0392b;font-weight:800">선택한 ${sel.size}명의 정보와 상담 대화를 완전히 삭제합니다. 되돌릴 수 없어요.</span><button type="button" class="b" id="retNo">취소</button><button type="button" class="b danger" id="retYes">삭제하기</button>`
+          : `<button type="button" class="b danger" id="retDel" ${sel.size?'':'disabled'}>선택한 ${sel.size}명 삭제</button>`}</div>
+        <div id="retMsg" class="tct-note" style="margin-top:6px"></div>`;
+      list.querySelector('#retAll').onchange = e=>{ rows.forEach(x=>{ if (e.target.checked) sel.add(x.r.id); else sel.delete(x.r.id); }); draw(false); };
+      list.querySelectorAll('[data-rid]').forEach(c=>c.onchange = ()=>{ if (c.checked) sel.add(c.dataset.rid); else sel.delete(c.dataset.rid); draw(false); });
+      const del = list.querySelector('#retDel'); if (del) del.onclick = ()=>draw(true);
+      const no = list.querySelector('#retNo'); if (no) no.onclick = ()=>draw(false);
+      const yes = list.querySelector('#retYes'); if (yes) yes.onclick = async ()=>{
+        yes.disabled = true; const msg = list.querySelector('#retMsg'); msg.textContent = '삭제하는 중...';
+        const ids = [...sel]; let done = 0;
+        try{
+          for (let i=0; i<ids.length; i+=100){
+            const part = ids.slice(i, i+100);
+            const { error } = await H.client().from('tgt_chat_sessions').delete().in('id', part);
+            if (error) throw error;
+            done += part.length;
+          }
+        }catch(e){ msg.textContent = `${done}명 삭제 후 멈췄어요: ${H.errText(e)}`; yes.disabled = false; }
+        if (done){
+          try{ const { data:ss } = await H.client().auth.getSession(); await H.client().from('tgt_admin_access_logs').insert({user_id:(ss && ss.session && ss.session.user.id) || null, action:'retention_delete', target:'tgt_chat_sessions', detail:{count:done}}); }catch(e){}
+          H.S.cust.rows = H.S.cust.rows.filter(x=>!ids.slice(0,done).includes(x.id)); ids.slice(0,done).forEach(id=>H.S.cust.sel.delete(id)); H.renderAll();
+          for (const id of ids.slice(0,done)){ const k = expired.findIndex(x=>x.r.id===id); if (k>=0) expired.splice(k,1); sel.delete(id); }
+          draw(false); const m2 = list.querySelector('#retMsg'); if (m2) m2.textContent = `${done}명을 삭제했어요.`;
+        }
+      };
+    }
+    draw(false);
+  }
+  function run(act, id, helpers){ H = helpers; ({cedit:editCust, cdel:delCust, cimport:importCust, cmsg:openMsg, cadd:addCust, cmlog:showLog, cret:showRetention})[act](id); }
   window.TGT_CUST_TOOLS = {run};
 })();

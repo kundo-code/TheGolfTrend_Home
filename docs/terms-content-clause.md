@@ -18,5 +18,6 @@
 
 ④ 회사는 위반이 확인되면 접근 제한, 게시 중단 요청, 손해배상 청구 등 필요한 조치를 할 수 있습니다.
 
-## 함께 확인할 것
-- 조항 ②-5(AI 학습 목적 수집 금지)를 두면 `robots.txt`에서 학습용 크롤러(GPTBot, ClaudeBot)를 허용한 설정과 어긋납니다. AI 검색·사용자 요청 조회 크롤러(OAI-SearchBot, ChatGPT-User, Claude-SearchBot, Claude-User, PerplexityBot)는 계속 허용할 수 있습니다.
+## robots.txt와의 관계
+조항 ②-5(AI 학습 목적 수집 금지)에 맞춰 `robots.txt`에서 학습용 크롤러(GPTBot, ClaudeBot)를 차단했습니다. AI 검색·사용자 요청 조회 크롤러(OAI-SearchBot, ChatGPT-User, Claude-SearchBot, Claude-User, PerplexityBot)와 Googlebot·Bingbot은 계속 허용합니다. 이미 수집된 내용에는 영향이 없고 앞으로의 수집에만 적용됩니다.
+다른 학습용 크롤러(예: Google-Extended, CCBot, Applebot-Extended)는 아직 제한하지 않았습니다. 필요하면 같은 방식으로 추가할 수 있습니다.

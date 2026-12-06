@@ -11,12 +11,11 @@ Allow: /
 
 # ── 검색엔진·AI 검색 크롤러 명시적 허용 ──────────────────────────────
 # 위 기본 정책과 같은 "전체 허용"이며, AI 검색(ChatGPT·Perplexity·Claude·Copilot·Google)이
-# 상품 페이지(/golf/)를 읽고 인용할 수 있도록 이름을 밝혀 둡니다.
+# 상품 페이지(/golf/)를 읽고 인용할 수 있도록 이름을 밝혀 둡니다. (AI 학습용 크롤러는 아래에서 따로 제한)
 # 크롤러마다 규칙이 따로 있으면 그 크롤러는 위 "User-agent: *" 대신 자기 이름의 규칙만 따릅니다.
 
-# OpenAI — 검색 노출(OAI-SearchBot)·학습(GPTBot)·사용자가 대화 중 요청한 조회(ChatGPT-User)
+# OpenAI — 검색 노출(OAI-SearchBot)과 사용자가 대화 중 요청한 조회(ChatGPT-User)는 허용합니다.
 User-agent: OAI-SearchBot
-User-agent: GPTBot
 User-agent: ChatGPT-User
 Allow: /
 
@@ -25,11 +24,18 @@ User-agent: PerplexityBot
 User-agent: Perplexity-User
 Allow: /
 
-# Anthropic(Claude)
-User-agent: ClaudeBot
+# Anthropic(Claude) — 검색(Claude-SearchBot)과 사용자 요청 조회(Claude-User)는 허용합니다.
 User-agent: Claude-SearchBot
 User-agent: Claude-User
 Allow: /
+
+# ── AI 학습용 크롤러 제한 ────────────────────────────────────────────
+# 통합이용약관 '콘텐츠의 이용 및 수집 제한' 조항(AI 모델 학습·미세조정 목적 수집 금지)과 맞춥니다.
+# 학습용 크롤러(GPTBot·ClaudeBot)만 막고, 위의 AI 검색·사용자 요청 조회 크롤러와 Googlebot·Bingbot은 그대로 허용합니다.
+# 이미 수집된 내용에는 영향이 없고 앞으로의 수집에만 적용됩니다.
+User-agent: GPTBot
+User-agent: ClaudeBot
+Disallow: /
 
 # Google · Bing(Microsoft Copilot·ChatGPT 검색이 참고)
 User-agent: Googlebot

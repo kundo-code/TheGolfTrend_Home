@@ -1965,6 +1965,16 @@ footer{padding:80px 24px 40px;border-top:1px solid rgba(10,23,48,.08);background
 .admin-logout{flex-shrink:0;margin-left:8px;background:var(--nm-surface);border:none;color:var(--nm-text-soft);font-size:.76rem;font-weight:600;padding:8px 14px;border-radius:var(--nm-r-pill);cursor:pointer;box-shadow:var(--nm-shadow-raised-sm)}
 .admin-logout:hover{color:#fff;background:var(--nm-gold-grad);box-shadow:var(--nm-shadow-blue)}
 .admin-login{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px;padding:32px 24px;overflow-y:auto}
+/* 2단계 인증 코드 입력 단계 — 로그인 칸을 숨기고 코드 입력만 보여 준다 */
+.admin-login #alMfaStep{display:none;flex-direction:column;gap:10px}
+.admin-login.mfa-step > :not(#alMfaStep){display:none!important}
+.admin-login.mfa-step #alMfaStep{display:flex}
+.admin-mfa-toggle{margin-left:8px!important}
+#adminMfaForm p{margin:0;font-size:.82rem;line-height:1.55;color:var(--nm-text-soft)}
+#adminMfaForm .mfa-qr{align-self:center;width:180px;height:180px;background:#fff;padding:8px;border-radius:8px}
+#adminMfaForm .mfa-secret{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.8rem;word-break:break-all;user-select:all;background:var(--nm-white);padding:8px 10px;border-radius:var(--nm-r-md);color:var(--nm-text)}
+#adminMfaForm .mfa-actions{display:flex;gap:8px}
+#adminMfaForm .mfa-actions button{flex:1}
 .admin-login .al-desc{font-size:.86rem;color:var(--nm-text-soft);line-height:1.5;margin-bottom:4px}
 .admin-login input{padding:12px 14px;background:var(--nm-white);border:none;border-radius:var(--nm-r-md);color:var(--nm-text);font-size:.9rem;font-family:'Pretendard','Noto Sans KR',sans-serif;box-shadow:var(--nm-shadow-inset)}
 .admin-login input:focus{outline:none;box-shadow:var(--nm-shadow-inset),0 0 0 2px var(--nm-blue)}
@@ -6821,6 +6831,13 @@ button.spot-region-tag:active{filter:brightness(.95);transform:translateY(1px)}
     <p class="al-error" id="alError"></p>
     <button type="button" class="al-forgot-link" onclick="handleForgotPasswordClick(event)">비밀번호를 잊으셨나요?</button>
     <p class="al-forgot-msg" id="alForgotMsg"></p>
+    <div id="alMfaStep">
+      <p class="al-desc">2단계 인증 — 인증 앱(구글 OTP, Microsoft Authenticator 등)에 표시된 6자리 코드를 입력하세요.</p>
+      <input type="text" id="alMfaCode" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="6자리 코드" autocomplete="one-time-code" onkeydown="if(event.key==='Enter')handleMfaVerifyClick(event)">
+      <button class="al-submit" id="alMfaSubmit" onclick="handleMfaVerifyClick(event)">확인</button>
+      <p class="al-error" id="alMfaError"></p>
+      <button type="button" class="al-forgot-link" onclick="cancelMfaStep()">처음으로 돌아가기</button>
+    </div>
   </div>
   <div id="adminAuthedArea">
   <div class="admin-tabs">
@@ -6833,6 +6850,7 @@ button.spot-region-tag:active{filter:brightness(.95);transform:translateY(1px)}
     <button data-tab="links" onclick="switchTab('links')">브랜드 링크</button>
     <button data-tab="legal" onclick="switchTab('legal')">법적고지 및 이용안내</button>
     <button class="admin-pwchange-toggle" id="adminPwChangeToggle" onclick="togglePwChangeForm()" style="display:none">비밀번호 변경</button>
+    <button class="admin-pwchange-toggle admin-mfa-toggle" id="adminMfaToggle" onclick="toggleMfaPanel()" style="display:none">2단계 인증</button>
     <button class="admin-logout" id="adminLogoutBtn" onclick="adminLogout()" style="display:none">로그아웃</button>
   </div>
   <div class="admin-pwchange-form" id="adminPwChangeForm" style="display:none">
@@ -6841,6 +6859,7 @@ button.spot-region-tag:active{filter:brightness(.95);transform:translateY(1px)}
     <button class="pwc-submit" onclick="handleChangePasswordClick(event)">변경하기</button>
     <p class="pwc-msg" id="pwcMsg"></p>
   </div>
+  <div class="admin-pwchange-form" id="adminMfaForm" style="display:none"></div>
   <div class="admin-body">
     <div id="tabImages">
       <div class="admin-section"><h4 class="admin-h4-lg">헤드라인 배너</h4><div id="adminHeadline"></div></div>
@@ -9606,7 +9625,9 @@ async function refreshAdminSession(){
   const client=getSupabaseClient();
   if (!client) return null;
   const { data } = await client.auth.getSession();
-  adminSession = data.session || null;
+  // 2단계 인증을 켠 계정이 비밀번호로만 로그인한 세션이면 관리자로 보지 않고 코드 입력 단계로 보낸다
+  adminMfaPending = !!(data.session && tgtNeedsMfa(data.session));
+  adminSession = (data.session && !adminMfaPending) ? data.session : null;
   return adminSession;
 }
 async function adminLogin(email, password){
@@ -9615,6 +9636,69 @@ async function adminLogin(email, password){
   const { data, error } = await client.auth.signInWithPassword({email, password});
   if (error) return {ok:false, message:error.message};
   adminSession = data.session;
+  if (tgtNeedsMfa(data.session)){ adminSession = null; adminMfaPending = true; return {ok:false, needMfa:true}; }
+  adminMfaPending = false;
+  return {ok:true};
+}
+// ── 관리자 2단계 인증(인증 앱 6자리 코드) ─────────────────────────────
+// 서버(tgt_is_admin)가 "인증 앱을 등록한 관리자는 2단계(aal2)로 로그인했을 때만 관리자 권한"을 확인한다.
+// 여기서는 화면 쪽 흐름만 맡는다: 비밀번호 로그인 뒤 코드 입력, 설정·해제 화면
+let adminMfaPending = false;
+function tgtJwtAal(sess){
+  try{ let p = String(sess.access_token||'').split('.')[1].replace(/-/g,'+').replace(/_/g,'/'); while (p.length%4) p += '='; return JSON.parse(atob(p)).aal || 'aal1'; }
+  catch(e){ return 'aal1'; }
+}
+function tgtNeedsMfa(sess){
+  return !!(sess && sess.user && Array.isArray(sess.user.factors) && sess.user.factors.some(f=>f && f.status==='verified') && tgtJwtAal(sess)!=='aal2');
+}
+function mfaErrMsg(err){
+  const m = String((err && err.message) || '');
+  return /invalid|expired|code|verif/i.test(m) ? '코드가 맞지 않습니다. 인증 앱에 표시된 6자리 코드를 다시 확인하세요.' : (m || '처리하지 못했습니다. 잠시 후 다시 시도해 주세요.');
+}
+async function adminVerifyMfa(code){
+  const client=getSupabaseClient();
+  if (!client) return {ok:false, message:'Supabase 클라이언트를 불러오지 못했습니다 (인터넷 연결을 확인하세요).'};
+  try{
+    const { data:fl, error:e1 } = await client.auth.mfa.listFactors();
+    if (e1) return {ok:false, message:e1.message};
+    const fa = ((fl && fl.totp) || []).find(x=>x.status==='verified');
+    if (!fa) return {ok:false, message:'등록된 인증 앱을 찾지 못했습니다. 처음부터 다시 로그인해 주세요.'};
+    const { error } = await client.auth.mfa.challengeAndVerify({factorId:fa.id, code});
+    if (error) return {ok:false, message:mfaErrMsg(error)};
+    const { data } = await client.auth.getSession();
+    adminSession = data.session || null; adminMfaPending = false;
+    return adminSession ? {ok:true} : {ok:false, message:'로그인 상태를 확인하지 못했습니다. 다시 시도해 주세요.'};
+  }catch(e){ return {ok:false, message:mfaErrMsg(e)}; }
+}
+// 설정 화면용: 등록된(확인 완료) 인증 앱 정보와 확인 안 된 임시 등록
+async function adminMfaFactors(){
+  const client=getSupabaseClient();
+  if (!client) throw new Error('Supabase 클라이언트를 불러오지 못했습니다 (인터넷 연결을 확인하세요).');
+  const { data, error } = await client.auth.mfa.listFactors();
+  if (error) throw error;
+  const all = (data && data.all) || [];
+  return {verified:((data && data.totp) || []).find(x=>x.status==='verified') || null, pending:all.filter(x=>x.factor_type==='totp' && x.status!=='verified')};
+}
+async function adminMfaEnrollStart(){
+  const client=getSupabaseClient();
+  const st = await adminMfaFactors();
+  for (const p of st.pending){ try{ await client.auth.mfa.unenroll({factorId:p.id}); }catch(e){} }   // 끝내지 못한 이전 시도는 정리
+  const { data, error } = await client.auth.mfa.enroll({factorType:'totp', friendlyName:'관리자 인증 앱 '+new Date().toISOString().slice(0,16)});
+  if (error) throw error;
+  return {id:data.id, qr:(data.totp && data.totp.qr_code) || '', secret:(data.totp && data.totp.secret) || ''};
+}
+async function adminMfaEnrollConfirm(factorId, code){
+  const client=getSupabaseClient();
+  const { error } = await client.auth.mfa.challengeAndVerify({factorId, code});
+  if (error) return {ok:false, message:mfaErrMsg(error)};
+  const { data } = await client.auth.getSession();   // 확인이 끝나면 지금 세션도 2단계(aal2)로 올라간다 — 바로 잠기지 않는다
+  if (data && data.session) adminSession = data.session;
+  return {ok:true};
+}
+async function adminMfaUnenroll(factorId){
+  const client=getSupabaseClient();
+  const { error } = await client.auth.mfa.unenroll({factorId});
+  if (error) return {ok:false, message:error.message};
   return {ok:true};
 }
 async function adminLogout(){
@@ -10085,8 +10169,8 @@ function tgtAuthResolved(v){
     const client = (typeof window.supabase!=='undefined') ? getSupabaseClient() : null;
     if (!client || !client.auth){ if (++tries < 40) return setTimeout(start, 250); return tgtAuthResolved(false); }   // 10초 안에 라이브러리가 없으면 기록 자체가 불가
     try{
-      if (client.auth.onAuthStateChange) client.auth.onAuthStateChange((ev, sess)=>{ if (_tgtAuthed!==null) _tgtAuthed = !!sess; if (sess){ try{ tgtChatAdminBoot(); }catch(e){} } });
-      Promise.resolve(client.auth.getSession()).then(r=>tgtAuthResolved(r && r.data && r.data.session), ()=>tgtAuthResolved(false));
+      if (client.auth.onAuthStateChange) client.auth.onAuthStateChange((ev, sess)=>{ const ok = !!sess && !tgtNeedsMfa(sess); if (_tgtAuthed!==null) _tgtAuthed = ok; if (ok){ try{ tgtChatAdminBoot(); }catch(e){} } });
+      Promise.resolve(client.auth.getSession()).then(r=>{ const se = r && r.data && r.data.session; tgtAuthResolved(se && !tgtNeedsMfa(se)); }, ()=>tgtAuthResolved(false));
     }catch(e){ tgtAuthResolved(false); }
   };
   if (document.readyState==='complete') start(); else window.addEventListener('load', start);
@@ -18192,8 +18276,11 @@ function renderAdminAuthGate(){
   const area=document.getElementById('adminAuthedArea');
   const logoutBtn=document.getElementById('adminLogoutBtn');
   const pwToggleBtn=document.getElementById('adminPwChangeToggle');
+  const mfaToggleBtn=document.getElementById('adminMfaToggle');
   if (!gate||!area) return;
   const loggedIn=!!adminSession;
+  gate.classList.toggle('mfa-step', !loggedIn && adminMfaPending);   // 비밀번호는 맞고 2단계 코드만 남은 상태
+  if (mfaToggleBtn) mfaToggleBtn.style.display=loggedIn?'inline-block':'none';
   gate.style.display=loggedIn?'none':'flex';
   area.style.display=loggedIn?'flex':'none';
   if (logoutBtn) logoutBtn.style.display=loggedIn?'inline-block':'none';
@@ -18202,6 +18289,8 @@ function renderAdminAuthGate(){
     // 로그인 화면으로 돌아왔을 때 비밀번호 변경 폼이 열려있던 상태로 남지 않도록 초기화
     const pwForm=document.getElementById('adminPwChangeForm');
     if (pwForm) pwForm.style.display='none';
+    const mfaForm=document.getElementById('adminMfaForm');
+    if (mfaForm) mfaForm.style.display='none';
   }
 }
 async function handleAdminLoginClick(e){
@@ -18216,11 +18305,100 @@ async function handleAdminLoginClick(e){
   btn.disabled=true; const origTxt=btn.textContent; btn.textContent='로그인 중...';
   const result=await adminLogin(email,password);
   btn.disabled=false; btn.textContent=origTxt;
+  if (result.needMfa){ passEl.value=''; renderAdminAuthGate(); const c=document.getElementById('alMfaCode'); if (c){ c.value=''; c.focus(); } return; }
   if (!result.ok){ errEl.textContent=result.message||'로그인에 실패했습니다.'; return; }
   passEl.value='';
   renderAdminAuthGate();
   adminEnterTabs();
   siteStatePulled.then(ok=>{ if (ok) tgtPersistProductUids(); return loadPlaceMemos(); }).then(ok=>{ if (ok) refreshCurrentAdminTab(); }); // 공유 상태를 받은 뒤에만 저장(오래된 데이터로 덮어쓰지 않도록)
+}
+async function handleMfaVerifyClick(e){
+  if (e) e.preventDefault();
+  const codeEl=document.getElementById('alMfaCode'), errEl=document.getElementById('alMfaError'), btn=document.getElementById('alMfaSubmit');
+  const code=(codeEl.value||'').replace(/\s/g,'');
+  errEl.textContent='';
+  if (!/^\d{6}$/.test(code)){ errEl.textContent='6자리 숫자 코드를 입력하세요.'; return; }
+  btn.disabled=true; const origTxt=btn.textContent; btn.textContent='확인 중...';
+  const result=await adminVerifyMfa(code);
+  btn.disabled=false; btn.textContent=origTxt;
+  if (!result.ok){ errEl.textContent=result.message||'확인하지 못했습니다.'; codeEl.select(); return; }
+  codeEl.value='';
+  renderAdminAuthGate();
+  adminEnterTabs();
+  siteStatePulled.then(ok=>{ if (ok) tgtPersistProductUids(); return loadPlaceMemos(); }).then(ok=>{ if (ok) refreshCurrentAdminTab(); });
+}
+async function cancelMfaStep(){
+  const client=getSupabaseClient();
+  try{ if (client) await client.auth.signOut(); }catch(e){}
+  adminSession=null; adminMfaPending=false;
+  const c=document.getElementById('alMfaCode'); if (c) c.value='';
+  const er=document.getElementById('alMfaError'); if (er) er.textContent='';
+  renderAdminAuthGate();
+}
+// 2단계 인증 설정·해제 화면(관리자 패널 상단 "2단계 인증" 버튼)
+function toggleMfaPanel(){
+  const form=document.getElementById('adminMfaForm');
+  if (!form) return;
+  const showing=form.style.display!=='none';
+  form.style.display=showing?'none':'flex';
+  if (!showing) renderMfaPanel();
+}
+function mfaEsc(v){ return String(v==null?'':v).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+async function renderMfaPanel(step){
+  const form=document.getElementById('adminMfaForm'); if (!form) return;
+  const note = (txt, cls)=>`<p class="pwc-msg ${cls||''}" id="mfaMsg">${mfaEsc(txt||'')}</p>`;
+  if (step && step.view==='enroll'){
+    form.innerHTML = `<p><b>1.</b> 휴대폰의 인증 앱(구글 OTP, Microsoft Authenticator 등)에서 아래 QR 코드를 스캔하세요.</p>`
+      + (step.qr ? `<img class="mfa-qr" alt="2단계 인증 QR 코드" src="${mfaEsc(step.qr)}">` : '')
+      + `<p>QR을 읽을 수 없으면 이 키를 앱에 직접 입력하세요. <b>이 키를 안전한 곳에 보관하세요.</b> 휴대폰을 바꿀 때 같은 키로 다시 등록할 수 있습니다.</p>`
+      + `<div class="mfa-secret">${mfaEsc(step.secret)}</div>`
+      + `<p><b>2.</b> 앱에 표시된 6자리 코드를 입력하면 설정이 끝납니다.</p>`
+      + `<input type="text" id="mfaCode" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="6자리 코드" autocomplete="one-time-code">`
+      + `<div class="mfa-actions"><button class="pwc-submit" id="mfaConfirmBtn">확인하고 켜기</button><button class="pwc-submit" id="mfaCancelBtn" style="background:var(--nm-surface);color:var(--nm-text-soft)">취소</button></div>` + note('');
+    const codeEl=document.getElementById('mfaCode');
+    codeEl.addEventListener('keydown', ev=>{ if (ev.key==='Enter') document.getElementById('mfaConfirmBtn').click(); });
+    document.getElementById('mfaConfirmBtn').onclick = async ()=>{
+      const msg=document.getElementById('mfaMsg'), code=(codeEl.value||'').replace(/\s/g,'');
+      msg.className='pwc-msg';
+      if (!/^\d{6}$/.test(code)){ msg.textContent='6자리 숫자 코드를 입력하세요.'; msg.classList.add('is-error'); return; }
+      const b=document.getElementById('mfaConfirmBtn'); b.disabled=true;
+      const r=await adminMfaEnrollConfirm(step.id, code);
+      b.disabled=false;
+      if (!r.ok){ msg.textContent=r.message; msg.classList.add('is-error'); return; }
+      renderMfaPanel({view:'done'});
+    };
+    document.getElementById('mfaCancelBtn').onclick = async ()=>{ try{ await adminMfaUnenroll(step.id); }catch(e){} renderMfaPanel(); };
+    return;
+  }
+  if (step && step.view==='done'){
+    form.innerHTML = `<p><b>2단계 인증이 켜졌습니다.</b> 다음 로그인부터 비밀번호 뒤에 인증 앱의 6자리 코드가 필요합니다. 지금 로그인한 상태는 그대로 유지됩니다.</p>` + note('');
+    return;
+  }
+  if (step && step.view==='confirm-off'){
+    form.innerHTML = `<p>해제하면 비밀번호만으로 관리자 로그인이 됩니다. 정말 해제하시겠습니까?</p><div class="mfa-actions"><button class="pwc-submit" id="mfaOffYes">해제</button><button class="pwc-submit" id="mfaOffNo" style="background:var(--nm-surface);color:var(--nm-text-soft)">취소</button></div>` + note('');
+    document.getElementById('mfaOffNo').onclick = ()=>renderMfaPanel();
+    document.getElementById('mfaOffYes').onclick = async ()=>{
+      const msg=document.getElementById('mfaMsg'); msg.className='pwc-msg';
+      const r=await adminMfaUnenroll(step.id);
+      if (!r.ok){ msg.textContent=r.message||'해제하지 못했습니다.'; msg.classList.add('is-error'); return; }
+      renderMfaPanel();
+    };
+    return;
+  }
+  form.innerHTML = `<p>불러오는 중...</p>`;
+  let st;
+  try{ st = await adminMfaFactors(); }catch(e){ form.innerHTML = `<p>2단계 인증 상태를 불러오지 못했습니다: ${mfaEsc(e && e.message)}</p>`; return; }
+  if (st.verified){
+    form.innerHTML = `<p><b>2단계 인증 사용 중</b> — 로그인할 때 인증 앱의 6자리 코드가 필요합니다.</p><div class="mfa-actions"><button class="pwc-submit" id="mfaOffBtn" style="background:var(--nm-surface);color:var(--nm-text-soft)">해제</button></div>` + note('');
+    document.getElementById('mfaOffBtn').onclick = ()=>renderMfaPanel({view:'confirm-off', id:st.verified.id});
+    return;
+  }
+  form.innerHTML = `<p>비밀번호 외에 인증 앱의 6자리 코드를 한 번 더 확인합니다. 비밀번호가 유출되어도 관리자 권한을 지킬 수 있습니다.</p><button class="pwc-submit" id="mfaStartBtn">설정 시작</button>` + note('');
+  document.getElementById('mfaStartBtn').onclick = async ()=>{
+    const b=document.getElementById('mfaStartBtn'), msg=document.getElementById('mfaMsg'); b.disabled=true; msg.className='pwc-msg';
+    try{ const en=await adminMfaEnrollStart(); renderMfaPanel({view:'enroll', ...en}); }
+    catch(e){ b.disabled=false; msg.textContent=(e && e.message) || '설정을 시작하지 못했습니다.'; msg.classList.add('is-error'); }
+  };
 }
 async function handleForgotPasswordClick(e){
   if (e) e.preventDefault();

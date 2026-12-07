@@ -482,7 +482,7 @@ const rw = (course, times)=>({hide:true, course, times});
   // 기준표는 docs/privacy-retention.md. 마지막 상담·연락일(연락 기록이 없으면 등록·가져온 날)로부터 정해진 기간이 지나면 파기 대상이다.
   // 자동으로 지우지 않는다 — 만료된 고객 목록을 보여 주고, 관리자가 확인한 뒤 직접 선택해서 삭제한다(삭제는 되돌릴 수 없다).
   // 구분별 보관 연수(정책값). 바꾸려면 여기와 docs/privacy-retention.md, 개인정보처리방침을 함께 고친다.
-  const RETENTION_YEARS = {booked:5, consult:5, imported:5};
+  const RETENTION_YEARS = {booked:5, consult:3, imported:5};
   const RET_LABEL = {booked:'예약 진행 고객', consult:'상담 고객', imported:'가져온 고객(연락 이력 없음)'};
   const SOON_DAYS = 60;
   const tms = v => { const t = v ? new Date(v).getTime() : NaN; return isNaN(t) ? 0 : t; };

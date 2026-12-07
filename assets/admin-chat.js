@@ -179,7 +179,8 @@
   async function loadSessions(){
     const c = client(); if (!c || !authed()) return;
     const { data, error } = await selectSessions(q=>q.order('last_message_at', {ascending:false}).limit(150));
-    if (error){ S.missing = isMissing(error); S.error = S.missing ? '' : errText(error); return; }
+    if (error){ S.missing = isMissing(error); S.error = S.missing ? '' : errText(error); noteAuthFail(error); return; }
+    authFailN = 0;
     S.missing = false; S.error = ''; S.sessions = sorted(data || []); S.loadedList = true;
     const open = S.sessions.filter(x=>x.status !== '종료');
     S.waiting = open.filter(x=>x.unread_admin > 0).length;
@@ -218,9 +219,19 @@
     if (S.prevMap && S.prevMap[S.sel] !== undefined) S.prevMap[S.sel] = 0;
     await c.from('tgt_chat_sessions').update({unread_admin:0}).eq('id', S.sel);
   }
+  // 로그인이 풀렸는데 열려 있는 탭이 관리자 상태로 계속 요청하면(8초·30초마다) 서버에 권한 오류가 하루 수천 건 쌓인다 —
+  // 권한 오류가 두 번 연속 나오면 세션을 서버에 확인하고, 끊겼으면 관리자 상태를 풀어 요청을 멈춘다
+  const isAuthErr = e => !!e && (e.code === '42501' || e.status === 401 || e.status === 403 || /permission denied|jwt/i.test(String(e.message||'')));
+  let authFailN = 0;
+  function noteAuthFail(e){
+    if (!isAuthErr(e)){ authFailN = 0; return; }
+    if (++authFailN < 2) return;
+    authFailN = 0;
+    try{ if (typeof window.tgtAdminAuthLost === 'function') window.tgtAdminAuthLost(); }catch(_){}
+  }
   async function ping(){
     const c = client(); if (!c || !authed() || S.missing) return;
-    try{ await c.rpc('tgt_chat_admin_ping', {p_online: !!S.avail}); }catch(e){}
+    try{ const r = await c.rpc('tgt_chat_admin_ping', {p_online: !!S.avail}); if (r && r.error) noteAuthFail(r.error); else authFailN = 0; }catch(e){}
   }
 
   // ── 백그라운드(로그인 중 항상) ─────────────────────────────

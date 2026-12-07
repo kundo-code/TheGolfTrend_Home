@@ -9424,7 +9424,7 @@ function noticeEditFormHTML(n){
     </div>
     <div class="abc-field-row">
       <label class="abc-label">공지 본문</label>
-      ${richTextFieldHTML(noticeBodyToRichInit(n.body||''), `setNoticeField('${n.id}','body',__HTML__)`, {raw:true, link:true, noSub:true, attrs:'data-notice-body', minHeight:'180px', placeholder:'공지 내용을 입력하세요. 글자를 드래그해 선택한 뒤 🔗링크로 주소를 걸 수 있어요.'})}
+      ${richTextFieldHTML(noticeBodyToRichInit(n.body||''), `setNoticeField('${n.id}','body',__HTML__)`, {raw:true, link:true, attrs:'data-notice-body', minHeight:'180px', placeholder:'공지 내용을 입력하세요. 글자를 드래그해 선택한 뒤 🔗링크로 주소를 걸 수 있어요.'})}
     </div>
     <div class="notice-schedule-row">
       <div class="abc-field-row">

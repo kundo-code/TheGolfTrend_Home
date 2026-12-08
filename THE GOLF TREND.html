@@ -2667,11 +2667,11 @@ table.rtf-table.rtf-tind3{margin-left:calc(var(--sub-ind1) * 3)!important;width:
 /* [수정] 상품 카드별 독립 카드 — 팝업 틀(.ep-card)은 상품마다 따로 갖고(테두리·배경·상세 보기/닫기 버튼 포함), .ep-popup-box는 카드 폭만 잡아 주는 투명 래퍼.
    이전·다음 버튼·점·카운터(.ep-popup-footer)만 카드 아래에 하나로 공유한다 */
 .ep-popup-box{width:320px;max-width:92vw;position:relative}
-.ep-card{height:100%;display:flex;flex-direction:column;background:linear-gradient(180deg,var(--pine),var(--pine-deep));border:1px solid var(--glass-border-soft);border-radius:22px;overflow:hidden;box-shadow:0 40px 90px -34px rgba(0,0,0,.6),0 4px 20px rgba(0,0,0,.4);position:relative;animation:popupIn .4s cubic-bezier(.22,1,.36,1) both} /* 그림자 가로 번짐을 줄여(-34px) 좌우 20px 클리핑 경계에서 잘린 띠가 보이지 않게 */
+.ep-card{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;background:linear-gradient(180deg,var(--pine),var(--pine-deep));border:1px solid var(--glass-border-soft);border-radius:22px;overflow:hidden;box-shadow:0 40px 90px -34px rgba(0,0,0,.6),0 4px 20px rgba(0,0,0,.4);position:relative;animation:popupIn .4s cubic-bezier(.22,1,.36,1) both} /* 그림자 가로 번짐을 줄여(-34px) 좌우 20px 클리핑 경계에서 잘린 띠가 보이지 않게 */
 .ep-card .popup-actions{margin-top:auto}
-/* [수정] EDITOR'S PICK 팝업 닫기(×) — 이미지 위(우측 상단 레이블을 가리던 자리)가 아니라, 카드 맨 위에 따로 확보한 띠(.ep-card-head)의 오른쪽 끝에 둔다. 레이블이 이미지 밖으로 조금 걸쳐도 닿지 않도록 이미지와 간격을 둔다 */
-.ep-card-head{flex:0 0 auto;position:relative;z-index:6;display:flex;align-items:center;justify-content:flex-end;height:52px;padding:0 12px 10px 16px}
-.ep-card-head .popup-close.ep-popup-x{position:static;top:auto;right:auto;flex:0 0 auto;width:30px;height:30px;font-size:1.1rem;line-height:1}
+/* [수정] EDITOR'S PICK 팝업 닫기(×) — 카드 위에 따로 둔 띠(.ep-card-head)의 오른쪽 끝에 두고, 띠의 바탕은 투명(버튼만 보임). 이미지·레이블은 카드 안에서 띠 아래에 놓여 × 가 가리지 않는다 */
+.ep-card-head{flex:0 0 auto;position:relative;z-index:6;display:flex;align-items:center;justify-content:flex-end;height:46px;padding:0 4px 8px 16px;background:transparent}
+.ep-card-head .popup-close.ep-popup-x{position:static;top:auto;right:auto;flex:0 0 auto;width:34px;height:34px}
 /* [Phase] 항목별 요금표 팝업(.popup-card)과 동일하게, "이미지 밖으로 배치" 레이블이 카드의 둥근
    모서리에 잘리지 않도록 클리핑을 풀어준다 */
 .ep-card.pv-label-overflow{overflow:visible}
@@ -2691,7 +2691,7 @@ table.rtf-table.rtf-tind3{margin-left:calc(var(--sub-ind1) * 3)!important;width:
    열어줘, 레이블은 잘리지 않으면서도 다음/이전 슬라이드가 크게 드러나지는 않도록 함 */
 .ep-popup-viewport{overflow:visible;clip-path:inset(-9999px -20px -9999px -20px)}
 .ep-popup-track{--ep-gap:40px;display:flex;gap:var(--ep-gap);transition:transform .45s cubic-bezier(.22,1,.36,1)} /* [수정] 상품 사이 간격 — 넘기는 도중 앞 상품의 이미지 밖 레이블이 다음 상품 이미지 위로 올라가 보이던 문제 */
-.ep-popup-slide{flex:0 0 100%;min-width:0}
+.ep-popup-slide{flex:0 0 100%;min-width:0;display:flex;flex-direction:column}
 /* [버그 수정] 위의 가로 20px 여유 때문에 옆 슬라이드(다른 상품 카드) 이미지가 카드 좌우 밖으로 살짝
    드러나 보이던 문제 — 현재 슬라이드만 보이게 하고(나머지는 visibility:hidden), 슬라이드가 넘어가는
    동안(.ep-moving)에만 가로를 카드 경계에서 정확히 잘라 두 슬라이드가 함께 움직이는 모습만 보이게 한다 */
@@ -5518,6 +5518,18 @@ input::placeholder,textarea::placeholder{color:var(--nm-placeholder);opacity:1}
 .plb-detail-link:hover,.pa-more:hover,.pa-tab.active:hover,.cv-nav-item.active:hover,.pa-tab:hover,.cv-nav-item:hover,.sec-more:hover,.dest-all-btn:hover,.kakao-btn:hover,.pkg-nav-btn:hover,.pd-gallery-nav:hover,.plb-prev:hover,.plb-next:hover,.plb-close:hover,.ep-popup-nav:hover,.popup-close:hover,.pd-side-nav:hover,.pa-x:hover,.pc-chooser-x:hover,.notice-popup-close:hover,.legal-modal-close:hover,.widget-detail-close:hover{filter:brightness(1.05) saturate(1.05)}
 .plb-detail-link:hover,.pa-more:hover,.pa-tab.active:hover,.cv-nav-item.active:hover,.pa-tab:hover,.cv-nav-item:hover,.sec-more:hover,.dest-all-btn:hover,.kakao-btn:hover,.pa-x:hover,.pc-chooser-x:hover,.notice-popup-close:hover,.legal-modal-close:hover,.widget-detail-close:hover{transform:translateY(-1px)}
 .pkg-nav-btn:active,.pd-gallery-nav:active,.plb-prev:active,.plb-next:active,.plb-close:active,.ep-popup-nav:active,.popup-close:active,.pd-side-nav:active,.pa-x:active,.pc-chooser-x:active,.notice-popup-close:active,.legal-modal-close:active,.widget-detail-close:active,.plb-detail-link:active,.pa-more:active,.pa-tab.active:active,.cv-nav-item.active:active,.pa-tab:active,.cv-nav-item:active,.sec-more:active,.kakao-btn:active{filter:brightness(.95)}
+/* [수정] 팝업(항목별 요금표·EDITOR'S PICK)의 ‹ › × 버튼 — 크림 바탕 + 금색 테두리(문의하기 버튼과 같은 소재)에 갈색 기호.
+   글자(‹ › ×)는 글꼴마다 아래로 쏠려 보여서 숨기고, 같은 모양을 CSS 도형(마스크)으로 버튼 정중앙에 그린다 */
+.ep-popup-nav,.ep-popup-nav:hover,.ep-popup-nav:active,.ep-popup-nav:focus-visible,.popup-close,.popup-close:hover,.popup-close:active,.popup-close:focus-visible{
+  background:var(--gb-gloss) padding-box,var(--gb-cream-face) padding-box,var(--gb-rim) border-box;
+  color:#7d4f0f;text-shadow:none;box-shadow:inset 0 0 0 1px rgba(222,170,60,.55),var(--gb-shadow);
+  font-size:0;line-height:0;display:inline-flex;align-items:center;justify-content:center;
+}
+.ep-popup-nav::before,.popup-close::before{content:'';display:block;width:42%;height:42%;background:currentColor;
+  -webkit-mask:var(--ic-glyph) center/contain no-repeat;mask:var(--ic-glyph) center/contain no-repeat}
+.ep-popup-nav.prev::before{--ic-glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M15.5 4 7.5 12l8 8' fill='none' stroke='%23000' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+.ep-popup-nav.next::before{--ic-glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M8.5 4l8 8-8 8' fill='none' stroke='%23000' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+.popup-close::before{--ic-glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 5l14 14M19 5 5 19' fill='none' stroke='%23000' stroke-width='4.6' stroke-linecap='round'/%3E%3C/svg%3E")}
 .sec-more{padding:6px 16px;font-size:.85rem;border-width:1.5px;display:inline-flex}
 .sec-more:hover{gap:10px}
 .pa-tab,.cv-nav-item{border-width:1.5px}
@@ -19442,7 +19454,7 @@ function switchTab(tab){
 }
 const TGT_CRM_VERSION='2026112002';
 // [추가] 실시간 상담(채팅) — 방문자 화면(assets/live-chat.js)은 상담 버튼을 처음 누를 때, 상담원 화면(assets/admin-chat.js)은 관리자 로그인 후 불러온다
-const TGT_CHAT_VERSION='2026120807';
+const TGT_CHAT_VERSION='2026120808';
 let _tgtChatLoading = null, _tgtChatAdminLoading = null;
 function tgtLoadScript(src){
   return new Promise((resolve, reject)=>{ const sc = document.createElement('script'); sc.src = src; sc.onload = resolve; sc.onerror = ()=>reject(new Error('load failed: '+src)); document.head.appendChild(sc); });
@@ -26166,8 +26178,7 @@ function epSlideCardHTML(item, active, di){
     : getCatBgStyle(cat);
   // [Phase] EDITOR'S PICK 팝업 이미지에도 등록된 레이블 이미지를 동일하게 노출
   const epLabelOverlay = cardLabelOverlayHTML(p.cardLabels, true); // [수정] 팝업 슬라이드는 옆으로 밀려 화면 밖에 있다가 넘어오므로 레이블 이미지를 미리(lazy 아님) 불러온다
-  return `<div class="ep-popup-slide${active?' active':''}" data-i="${di}"><div class="ep-card${epLabelOverlay.hasOutside?' pv-label-overflow':''}">
-    <div class="ep-card-head"><button type="button" class="popup-close ep-popup-x" onclick="closeEpPopup()" aria-label="닫기">×</button></div>
+  return `<div class="ep-popup-slide${active?' active':''}" data-i="${di}"><div class="ep-card-head"><button type="button" class="popup-close ep-popup-x" onclick="closeEpPopup()" aria-label="닫기">×</button></div><div class="ep-card${epLabelOverlay.hasOutside?' pv-label-overflow':''}">
     <div class="popup-visual${epLabelOverlay.hasOutside?' pv-label-overflow':''}">
       <div class="pv-clip"><div class="pv-bg" style="${bgStyle}"></div></div>
       ${prepOverlayHTML(p)}

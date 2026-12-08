@@ -1660,6 +1660,7 @@ html.pa-open,html.pa-open body{overflow:hidden}
 .loc-guide-row .loc-guide-name{flex:1 1 auto;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.82rem;font-weight:700}
 .loc-guide-row .loc-guide-name em{font-style:normal;font-weight:500;opacity:.6;margin-left:6px}
 .loc-guide-row .loc-btns{flex:0 0 auto}
+.loc-guide-row .loc-guide-title{flex:1 1 180px;min-width:0;font-size:.8rem;padding:6px 10px}   /* [추가] 고객에게 보일 가이드 이름 입력 */
 .loc-row{display:grid;grid-template-columns:28px minmax(0,.8fr) minmax(0,1.6fr) auto;gap:6px;align-items:center;margin-bottom:6px;border-radius:8px}
 /* [추가] 위치 링크 줄을 손잡이(⠿)로 잡고 위아래로 끌어 순서 이동 — 마우스·터치 공통(포인터 이벤트) */
 .loc-drag{display:flex;align-items:center;justify-content:center;height:34px;border-radius:8px;cursor:grab;color:#8a94a6;font-size:1.15rem;line-height:1;user-select:none;-webkit-user-select:none;touch-action:none;background:rgba(10,23,48,.05)}
@@ -5378,6 +5379,10 @@ input::placeholder,textarea::placeholder{color:var(--nm-placeholder);opacity:1}
 .product-expand{display:flex;align-items:center;justify-content:center;align-self:center;margin:auto 0 12px;padding:6px 18px;border-radius:100px;
   border:1.5px solid rgba(221,179,103,.55);background:rgba(221,179,103,.14);color:var(--gold-deep);font:inherit;font-size:.8rem;font-weight:700;cursor:pointer}
 .product-expand .pe-close{display:none}
+/* [수정] 모바일: 펼쳐보기/접기 버튼을 카드 안쪽 폭에 맞춰 넓히고(작은 알약 → 가로로 꽉 찬 버튼) 높이도 키워 손가락으로 누르기 쉽게 한다 */
+@media(max-width:780px){
+  .product-expand{align-self:stretch;width:auto;padding:11px 18px;font-size:.9rem;border-radius:14px}
+}
 .product.expanded .product-expand .pe-open{display:none}
 .product.expanded .product-expand .pe-close{display:inline}
 /* [버그 수정] 한 줄의 카드는 기본으로 가장 긴 카드 높이에 맞춰 늘어난다(stretch) — 카드를 여러 장 펼쳐 둔 뒤 하나를 접어도 다른 펼친 카드 높이에
@@ -5545,6 +5550,10 @@ input::placeholder,textarea::placeholder{color:var(--nm-placeholder);opacity:1}
 .pd-contact a:hover{filter:brightness(1.05) saturate(1.05);transform:translateY(-1px)}
 .pd-contact a:active{filter:brightness(.95);transform:translateY(1px)}
 /* [추가] 타이틀 영역 우측 하단 "📞 전화 문의"·"📍위치・가이드" — 아래 문의하기 버튼과 같은 색, 가로 폭은 글자 크기에 맞춘 작은 알약(글자·여백 110%) */
+.pd-top-info{margin-top:10px}
+.pd-top-info .pd-top-row{margin-bottom:8px}
+.pd-top-info .pd-top-boxes{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}
+.pd-top-info .pd-top-tags{margin-bottom:0}
 .pd-contact.pd-top-contact{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:9px;padding:11px 0 0}
 .pd-contact.pd-top-contact a,.pd-contact.pd-top-contact a:hover,.pd-contact.pd-top-contact a:active{flex:0 0 auto;width:auto;padding:7px 17px;gap:6px;font-size:.836rem;white-space:nowrap;line-height:1.3}
 
@@ -7275,7 +7284,8 @@ function ensureExtended(p){
   // [추가] 상세 "문의하기 > 📍 위치보기" 링크 — 숙박 위치·골프장 위치(각각 여러 개, 국내는 카카오맵·해외는 구글맵)
   if (!p.locLinks || typeof p.locLinks!=='object') p.locLinks={stay:[],golf:[],food:[],sight:[]};
   ['stay','golf','food','sight'].forEach(k=>{ if (!Array.isArray(p.locLinks[k])) p.locLinks[k]=[]; });
-  if (p.locGuide && (typeof p.locGuide!=='object' || !p.locGuide.url)) delete p.locGuide;   // 주변 정보 가이드(HTML 파일) — {url, name, size, at}
+  if (p.locGuide && (typeof p.locGuide!=='object' || !p.locGuide.url)) delete p.locGuide;   // 주변 정보 가이드(HTML 파일) — {url, name, size, at} (예전 한 개짜리 값: 아래 locGuides와 함께 읽는다)
+  if (p.locGuides!==undefined){ if (Array.isArray(p.locGuides)) p.locGuides = p.locGuides.filter(g=>g && typeof g==='object' && g.url); else delete p.locGuides; }   // [추가] 주변 정보 가이드 여러 개 — [{url, name, title, size, at}]
   if (p.pkgPoster===undefined) p.pkgPoster=null; // [Phase 3 상품등록 개선]
   if (p.editorsPick===undefined) p.editorsPick=false; // [Phase 3 상품등록 개선]
   if (p.editorsPickPopup===undefined) p.editorsPickPopup=false; // [수정] EDITOR'S PICK 상품을 홈 진입 팝업으로도 노출할지 여부
@@ -14535,6 +14545,28 @@ function cardTagBoxStyle(bg){
   const dark=(0.299*r+0.587*g+0.114*b)/255 < 0.6;
   return `background:${bg};border-color:${bg};${dark?'color:#fff;':''}`;
 }
+// [추가] 상세 페이지 타이틀 아래 "기본정보 카드박스"(최소 인원·항공·기간·박수·출발지·숙소위치·티켓)와 "카드태그 박스" — 상품 카드와 같은 박스·색을 그대로 쓴다. 값이 없는 박스는 만들지 않고, 하나도 없으면 ''
+function pdTopInfoHTML(p){
+  const airfareText = p.airfareIncluded==='included' ? '항공 포함' : (p.airfareIncluded==='excluded' ? '항공 불포함' : '');
+  const left = [
+    p.minPeople ? `<span class="product-minpeople-box">👥 ${escapeAttr(fmtMinPeople(p.minPeople))}</span>` : '',
+    airfareText ? `<span class="product-minpeople-box ${p.airfareIncluded==='excluded'?'airfare-excluded':'airfare-normal'}">✈️ ${escapeAttr(airfareText)}</span>` : '',
+  ].join('');
+  const right = p.nights ? `<span class="product-period-box"${periodBoxStyle(p)?` style="${periodBoxStyle(p)}"`:''}>🗓 ${p.nights}</span>` : '';
+  const stayTxt = stayText(p.labels && p.labels.stayNights);
+  const boxes = [
+    stayTxt ? `<span class="product-period-box">🌙 ${escapeAttr(stayTxt)}</span>` : '',
+    depRegionText(p) ? `<span class="product-period-box">🛫 ${escapeAttr(depRegionText(p))}</span>` : '',
+    lodgeText(p) ? `<span class="product-period-box lodge-box lodge-${p.lodgeLocation}">📍 ${escapeAttr(lodgeText(p))}</span>` : '',
+    ticketText(p) ? `<span class="product-period-box ticket-box">🎟️ ${escapeAttr(ticketText(p))}</span>` : '',
+  ].join('');
+  const tags = cardTagEntries(p);
+  let h = '';
+  if (left || right) h += `<div class="product-period-row-top pd-top-row"><span class="prt-left">${left}</span><span class="prt-right">${right}</span></div>`;
+  if (boxes) h += `<div class="pd-top-boxes">${boxes}</div>`;
+  if (tags.length) h += `<div class="product-tag-row pd-top-tags">${tags.map(t=>`<span class="tag-inline"${t.bg?` style="${cardTagBoxStyle(t.bg)}"`:''}>${t.html}</span>`).join('')}</div>`;
+  return h ? `<div class="pd-top-info">${h}</div>` : '';
+}
 // [추가] 타이틀 이미지 위 안내 문구(기본 "상품 준비중") — 관리자 토글로 켜고 끈다. 이미지 가로·세로
 // 정중앙에, 권역별·국가별 카드 이미지의 지역명(.cat-card .name-ko)과 같은 글꼴·크기로 표시한다
 const PREP_OVERLAY_DEFAULT = '상품 준비중';
@@ -14576,7 +14608,10 @@ function toggleProductCard(e, btn){
 function productCardClick(e, catId, idx, card){
   const t = e && e.target;
   const onDetailsBtn = t && t.closest && t.closest('.details');
-  if (card && card.classList.contains('has-cp') && !card.classList.contains('expanded') && !onDetailsBtn){
+  // [수정] 모바일: 카드를 한 번 누르면 바로 자세히 보기로 이동한다(접힌 카드가 먼저 펼쳐지던 첫 터치 단계를 없앰). 펼치기·접기는 "펼쳐보기" 버튼으로만 한다.
+  // 데스크탑은 기존처럼 첫 클릭에 펼쳐지고 한 번 더 누르면 이동한다
+  const isMobileCard = !!(window.matchMedia && window.matchMedia('(max-width:780px)').matches);
+  if (!isMobileCard && card && card.classList.contains('has-cp') && !card.classList.contains('expanded') && !onDetailsBtn){
     const btn = card.querySelector('.product-expand');
     if (btn) toggleProductCard(null, btn); else card.classList.add('expanded');
     return;
@@ -15641,14 +15676,23 @@ function locMapBrand(url){
   return 'other';
 }
 // [추가] 주변 정보 가이드(HTML 파일) — 등록돼 있으면 미식·관광/쇼핑 링크 대신 이것을 보여 준다(예전 링크는 지우지 않고 보관만 함)
-function pdLocGuide(p){
-  const g = p && p.locGuide; if (!g || typeof g!=='object') return null;
-  const url = locSafeUrl(g.url); return url ? {url, name:String(g.name||'').trim(), size:Number(g.size)||0, at:g.at||''} : null;
+// [수정] 가이드 파일은 여러 개 등록할 수 있다 — 예전에 올린 한 개(p.locGuide)는 목록(p.locGuides) 맨 앞에 그대로 이어서 보여 주고, 같은 파일은 한 번만 센다
+function locGuideNorm(g){
+  if (!g || typeof g!=='object') return null;
+  const url = locSafeUrl(g.url); return url ? {url, name:String(g.name||'').trim(), title:String(g.title||'').trim(), size:Number(g.size)||0, at:g.at||''} : null;
 }
-function pdLocCount(p){ return pdLocLinks(p).length + (pdLocGuide(p)?1:0); }
+function pdLocGuides(p){
+  const out = [], seen = new Set();
+  [p && p.locGuide].concat(p && Array.isArray(p.locGuides) ? p.locGuides : []).forEach(g=>{ const n = locGuideNorm(g); if (n && !seen.has(n.url)){ seen.add(n.url); out.push(n); } });
+  return out;
+}
+function pdLocGuide(p){ return pdLocGuides(p)[0] || null; }
+// 고객에게 보이는 가이드 이름 — 관리자가 정한 이름 › 파일 이름(.html 제외) › 기본 문구
+function locGuideTitle(g){ return (g && (g.title || String(g.name||'').replace(/\.html?$/i,'').trim())) || '호텔 주변 정보 가이드'; }
+function pdLocCount(p){ return pdLocLinks(p).length + pdLocGuides(p).length; }
 function pdLocLinks(p){
   const out = [];
-  const hasGuide = !!pdLocGuide(p);
+  const hasGuide = pdLocGuides(p).length>0;
   LOC_KINDS.forEach(([kind,title])=>{
     if (hasGuide && (kind==='food' || kind==='sight')) return;
     ((p && p.locLinks && p.locLinks[kind]) || []).forEach(it=>{
@@ -15713,20 +15757,21 @@ const LOC_GUIDE_ZOOM_JS = `(function(){
   document.addEventListener('gesturestart',function(e){ e.preventDefault(); },{passive:false});
   window.addEventListener('load',addBtns); setTimeout(addBtns,600); setTimeout(addBtns,2000);
 })();`;
-async function openLocGuide(gArg){
+// [수정] 가이드가 여러 개일 수 있어, 열 파일(gArg)을 넘기면 그 파일을, 없으면 첫 번째 파일을 연다. 고객은 어느 파일이든 처음 열람할 때 신청자 정보(이름·연락처·성별·출발지역·동의)를
+// 먼저 입력해야 한다 — 관리자로 로그인한 상태이거나 이미 입력한 고객(같은 탭)은 바로 연다. skipGate는 입력을 막 마친 직후 호출할 때만 쓴다
+async function openLocGuide(gArg, skipGate){
   let g = gArg;
+  const prod = currentPd ? getProducts(currentPd.catId)[currentPd.idx] : null;
   if (!g){
-    if (!currentPd) return;
-    const prod = getProducts(currentPd.catId)[currentPd.idx];
+    if (!prod) return;
     g = pdLocGuide(prod);
-    // 고객이 처음 열람할 때는 신청자 정보(이름·연락처·성별·출발지역·동의)를 먼저 받는다 — 관리자로 로그인한 상태이거나 이미 입력한 고객(같은 탭)은 바로 연다
-    if (g && (!guideGateDone() || !guideToken()) && !guideGateAdmin()){ openGuideGate(g, prod && prod.title || ''); return; }
   }
   if (!g) return;
+  if (!skipGate && (!guideGateDone() || !guideToken()) && !guideGateAdmin()){ openGuideGate(g, prod && prod.title || ''); return; }
   closeLocGuide();
   const el = document.createElement('div');
   el.id = 'locGuideView'; el.setAttribute('role','dialog'); el.setAttribute('aria-modal','true');
-  el.innerHTML = `<div class="lg-head"><span>📖 호텔 주변 정보 가이드</span><button type="button" class="lg-x" onclick="closeLocGuide()">닫기 ✕</button></div><div class="lg-msg">가이드를 불러오는 중…</div>`;
+  el.innerHTML = `<div class="lg-head"><span>📖 ${escapeAttr(locGuideTitle(g))}</span><button type="button" class="lg-x" onclick="closeLocGuide()">닫기 ✕</button></div><div class="lg-msg">가이드를 불러오는 중…</div>`;
   document.body.appendChild(el);
   tgtScrollLock('locGuide', true);
   try{
@@ -15746,7 +15791,7 @@ async function openLocGuide(gArg){
     if (!document.getElementById('locGuideView')) return;   // 불러오는 동안 닫음
     const fr = document.createElement('iframe');
     fr.setAttribute('sandbox', 'allow-scripts allow-popups allow-popups-to-escape-sandbox');   // 스크립트는 이 확대 보기용만(같은 출처 권한 없음)
-    fr.setAttribute('title', '호텔 주변 정보 가이드');
+    fr.setAttribute('title', locGuideTitle(g));
     fr.src = url;
     const msg = el.querySelector('.lg-msg'); if (msg) msg.replaceWith(fr);
   }catch(e){
@@ -15839,9 +15884,13 @@ function openGuideGate(g, prodTitle){
     if (!ok){ ggErr('등록 중 문제가 발생했습니다. 잠시 후 다시 시도해 주세요. (계속되면 전화 또는 카카오톡으로 문의해 주세요)'); return; }
     try{ sessionStorage.setItem(GUIDE_GATE_KEY, '1'); }catch(err){}   // 같은 탭에서는 다시 묻지 않는다(개인정보는 저장하지 않음)
     closeGuideGate();
-    openLocGuide(g);
+    openLocGuide(g, true);
   });
   setTimeout(()=>{ const i = form.querySelector('[name=name]'); if (i) i.focus({preventScroll:true}); }, 60);
+}
+function openLocGuideAt(i){   // 선택창에서 고른 번째 가이드 파일 열기
+  const prod = currentPd ? getProducts(currentPd.catId)[currentPd.idx] : null; if (!prod) return;
+  const g = pdLocGuides(prod)[i]; if (g) openLocGuide(g);
 }
 function closeLocGuide(){
   const el = document.getElementById('locGuideView'); if (!el) return;
@@ -15851,10 +15900,10 @@ document.addEventListener('keydown', e=>{ if (e.key!=='Escape') return; if (docu
 function openLocChooser(){
   if (!currentPd) return;
   const p = getProducts(currentPd.catId)[currentPd.idx]; if (!p) return;
-  const items = pdLocLinks(p), guide = pdLocGuide(p); if (!items.length && !guide) return;
-  // 링크가 하나뿐이면 선택창 없이 바로 이동(가이드만 있으면 가이드를 바로 연다)
-  if (items.length===1 && !guide){ window.open(items[0].url, '_blank', 'noopener'); return; }
-  if (!items.length && guide){ openLocGuide(); return; }
+  const items = pdLocLinks(p), guides = pdLocGuides(p); if (!items.length && !guides.length) return;
+  // 링크가 하나뿐이면 선택창 없이 바로 이동(가이드가 한 개뿐이고 링크가 없으면 가이드를 바로 연다 — 가이드가 여러 개면 선택창에서 고르게 한다)
+  if (items.length===1 && !guides.length){ window.open(items[0].url, '_blank', 'noopener'); return; }
+  if (!items.length && guides.length===1){ openLocGuide(); return; }
   closePostChooser();
   const brandName = {kakao:'카카오맵', google:'구글맵', naver:'네이버', other:'지도'};
   const groups = LOC_KINDS.map(([kind,title])=>{
@@ -15862,9 +15911,9 @@ function openLocChooser(){
     return `<div class="pc-loc-group">${title}</div>` + list.map(x=>`<a class="pc-opt pc-opt-map ${x.brand}" href="${escapeAttr(x.url)}" target="_blank" rel="noopener" onclick="closePostChooser()">
       <span class="pc-opt-ic pc-opt-emoji">${LOC_EMOJI[kind]||'📍'}</span>
       <span class="pc-opt-tx"><b>${escapeAttr(x.label||title.replace(/^\S+\s/,''))}</b><em>${x.brand==='naver' && /map/i.test(x.url) ? '네이버지도' : brandName[x.brand]}에서 보기</em></span><span class="pc-opt-arr">→</span></a>`).join('');
-  }).join('') + (guide ? `<div class="pc-loc-group">📖 호텔 주변 정보 가이드</div><a class="pc-opt pc-opt-guide" href="#" onclick="event.preventDefault();closePostChooser();openLocGuide()">
+  }).join('') + (guides.length ? `<div class="pc-loc-group">📖 호텔 주변 정보 가이드${guides.length>1?` (${guides.length})`:''}</div>` + guides.map((g,gi)=>`<a class="pc-opt pc-opt-guide" href="#" onclick="event.preventDefault();closePostChooser();openLocGuideAt(${gi})">
       <span class="pc-opt-ic pc-opt-emoji">📖</span>
-      <span class="pc-opt-tx"><b>호텔 주변 정보 가이드 열람하기</b><em>호텔 정보와 주변 맛집·관광·쇼핑 안내</em></span><span class="pc-opt-arr">→</span></a>` : '');
+      <span class="pc-opt-tx"><b>${escapeAttr(g.title || (guides.length===1 ? '호텔 주변 정보 가이드 열람하기' : locGuideTitle(g)))}</b><em>호텔 정보와 주변 맛집·관광·쇼핑 안내</em></span><span class="pc-opt-arr">→</span></a>`).join('') : '');
   const el = document.createElement('div');
   el.className = 'pc-chooser'; el.id = 'postChooser';
   el.setAttribute('role','dialog'); el.setAttribute('aria-modal','true');
@@ -17383,6 +17432,7 @@ function renderProductDetail(p,cat,idx){
     <div class="cat-row"><div class="cat">${cat.ko} · ${cat.en}</div>${productMonthsTag(p)?`<span class="pt-months">${productMonthsTag(p)}</span>`:''}</div>
     ${productKickerHTML(p, 'pd-kicker')}
     <h2>${p.title}</h2>
+    ${pdTopInfoHTML(p)}
     ${topContactHTML}
   </div>`;
   html += `<div class="pd-slot pd-title-slot">
@@ -19399,7 +19449,7 @@ function switchTab(tab){
 }
 const TGT_CRM_VERSION='2026112002';
 // [추가] 실시간 상담(채팅) — 방문자 화면(assets/live-chat.js)은 상담 버튼을 처음 누를 때, 상담원 화면(assets/admin-chat.js)은 관리자 로그인 후 불러온다
-const TGT_CHAT_VERSION='2026120802';
+const TGT_CHAT_VERSION='2026120804';
 let _tgtChatLoading = null, _tgtChatAdminLoading = null;
 function tgtLoadScript(src){
   return new Promise((resolve, reject)=>{ const sc = document.createElement('script'); sc.src = src; sc.onload = resolve; sc.onerror = ()=>reject(new Error('load failed: '+src)); document.head.appendChild(sc); });
@@ -22586,43 +22636,58 @@ function locLinksEditorHTML(p, isDomestic){
 // 전용 Supabase 버킷(TGT_guide-html)에 올리고, 고객 화면의 📍 위치보기 선택창에 "주변 정보 가이드"로 노출된다
 const LOC_GUIDE_BUCKET = 'TGT_guide-html', LOC_GUIDE_MAX = 20*1024*1024;
 function locGuideEditorHTML(p){
-  const g = pdLocGuide(p);
+  const list = pdLocGuides(p);
   const kb = n=>n>=1048576 ? (n/1048576).toFixed(1)+'MB' : Math.max(1,Math.round(n/1024))+'KB';
   return `<div class="loc-group loc-guide">
-    <div class="loc-group-title">📖 호텔 주변 정보 가이드 (HTML 파일) <span class="loc-count">${g?'등록됨':'없음'}</span></div>
-    <div class="loc-empty" style="text-align:left">호텔 정보와 호텔 주변의 쇼핑·관광·미식 위치·링크 및 안내 카드가 담긴 HTML 파일 하나를 올리면, 고객 화면 "📍 위치보기"에 "호텔 주변 정보 가이드"로 노출됩니다. (골프장·숙박 위치 링크는 위에서 그대로 입력)</div>
-    ${g ? `<div class="loc-row loc-guide-row"><span class="loc-guide-name" title="${escapeAttr(g.name||'')}">📄 ${escapeAttr(g.name||'가이드.html')}${g.size?` <em>${kb(g.size)}</em>`:''}${g.at?` <em>${escapeAttr(String(g.at).slice(0,10))}</em>`:''}</span>
-      <div class="loc-btns"><a class="apc-btn-sm" href="${escapeAttr(g.url)}" target="_blank" rel="noopener" onclick="event.preventDefault();previewLocGuide()">미리보기</a><button type="button" class="apc-btn-sm apc-delete" onclick="removeLocGuide()">연결 해제</button></div></div>` : ''}
-    <label class="apc-btn-sm loc-guide-pick" style="cursor:pointer;display:inline-block">${g?'파일 교체':'+ HTML 파일 선택'}<input type="file" accept=".html,.htm,text/html" hidden onchange="uploadLocGuide(this)"></label>
+    <div class="loc-group-title">📖 호텔 주변 정보 가이드 (HTML 파일) <span class="loc-count">${list.length?list.length+'개 등록됨':'없음'}</span></div>
+    <div class="loc-empty" style="text-align:left">호텔 정보와 호텔 주변의 쇼핑·관광·미식 위치·링크 및 안내 카드가 담긴 HTML 파일을 여러 개 올릴 수 있습니다. 올린 파일 수만큼 고객 화면 "📍 위치・가이드"에 노출되고, 고객은 개인정보(이름·연락처 등)를 입력한 뒤에 열람합니다. (골프장·숙박 위치 링크는 위에서 그대로 입력)</div>
+    ${list.map((g,i)=>`<div class="loc-row loc-guide-row"><span class="loc-guide-name" title="${escapeAttr(g.name||'')}">📄 ${escapeAttr(g.name||'가이드.html')}${g.size?` <em>${kb(g.size)}</em>`:''}${g.at?` <em>${escapeAttr(String(g.at).slice(0,10))}</em>`:''}</span>
+      <input type="text" class="apc-input loc-guide-title" maxlength="40" value="${escapeAttr(g.title||'')}" placeholder="고객에게 보일 이름(비우면 파일 이름)" onchange="setLocGuideTitle(${i},this.value)">
+      <div class="loc-btns"><a class="apc-btn-sm" href="${escapeAttr(g.url)}" target="_blank" rel="noopener" onclick="event.preventDefault();previewLocGuide(${i})">미리보기</a><button type="button" class="apc-btn-sm apc-delete" onclick="removeLocGuide(${i})">삭제</button></div></div>`).join('')}
+    <label class="apc-btn-sm loc-guide-pick" style="cursor:pointer;display:inline-block">+ HTML 파일 추가<input type="file" accept=".html,.htm,text/html" multiple hidden onchange="uploadLocGuide(this)"></label>
     <span class="loc-guide-st" id="locGuideSt"></span>
   </div>`;
 }
+// 목록을 저장할 때는 예전 한 개짜리 값(p.locGuide)을 목록(p.locGuides) 맨 앞으로 옮겨 합친다 — 파일은 하나도 잃지 않는다
+function locGuidesSave(p, list){ p.locGuides = list.map(g=>({url:g.url, name:g.name||'', title:g.title||'', size:g.size||0, at:g.at||''})); delete p.locGuide; saveAdvChange(); renderAdvBody(); }
 async function uploadLocGuide(input){
   const p=getAdvProduct(); if (!p) return;
-  const file = input.files && input.files[0]; input.value='';
+  const files = Array.from((input.files)||[]); input.value='';
   const st = document.getElementById('locGuideSt'); const say = t=>{ if (st) st.textContent = t; };
-  if (!file) return;
-  if (!/\.html?$/i.test(file.name||'')){ say('HTML 파일(.html)만 올릴 수 있습니다.'); return; }
-  if (file.size > LOC_GUIDE_MAX){ say('파일이 너무 큽니다(최대 20MB).'); return; }
+  if (!files.length) return;
+  const bad = files.find(f=>!/\.html?$/i.test(f.name||'')); if (bad){ say('HTML 파일(.html)만 올릴 수 있습니다: '+bad.name); return; }
+  const big = files.find(f=>f.size > LOC_GUIDE_MAX); if (big){ say('파일이 너무 큽니다(파일당 최대 20MB): '+big.name); return; }
   const client = getSupabaseClient();
   if (!client){ say('Supabase에 연결하지 못했습니다(인터넷 연결을 확인하세요).'); return; }
   if (!adminSession){ say('로그인이 필요합니다. 관리자 패널에서 먼저 로그인해주세요.'); return; }
-  say('업로드 중… ('+Math.max(1,Math.round(file.size/1024))+'KB)');
-  try{
-    const path = storagePath('guide', file);
-    const { error } = await client.storage.from(LOC_GUIDE_BUCKET).upload(path, file, {cacheControl:'31536000', upsert:false, contentType:'text/html'});
-    if (error) throw error;
-    const { data } = client.storage.from(LOC_GUIDE_BUCKET).getPublicUrl(path);
-    p.locGuide = {url:data.publicUrl, name:file.name, size:file.size, at:new Date().toISOString()};   // 예전 파일은 저장소에 그대로 남긴다(지우지 않음)
-    saveAdvChange(); renderAdvBody();
-  }catch(e){ say('업로드 실패: '+(e && e.message ? e.message : e)); }
+  const list = pdLocGuides(p); let ok = 0, fail = '';
+  for (let k=0; k<files.length; k++){
+    const file = files[k];
+    say('업로드 중… ('+(k+1)+'/'+files.length+') '+file.name);
+    try{
+      const path = storagePath('guide', file);
+      const { error } = await client.storage.from(LOC_GUIDE_BUCKET).upload(path, file, {cacheControl:'31536000', upsert:false, contentType:'text/html'});
+      if (error) throw error;
+      const { data } = client.storage.from(LOC_GUIDE_BUCKET).getPublicUrl(path);
+      list.push({url:data.publicUrl, name:file.name, title:'', size:file.size, at:new Date().toISOString()});
+      ok++;
+    }catch(e){ fail = file.name+' — '+(e && e.message ? e.message : e); break; }
+  }
+  if (ok) locGuidesSave(p, list);   // 올라간 파일은 실패한 파일이 있어도 목록에 남긴다
+  if (fail){ const st2 = document.getElementById('locGuideSt'); if (st2) st2.textContent = '업로드 실패: '+fail+(ok?' (앞의 '+ok+'개는 추가됨)':''); }
 }
-function removeLocGuide(){
-  const p=getAdvProduct(); if (!p || !p.locGuide) return;
-  if (!confirm('호텔 주변 정보 가이드 연결을 해제할까요? (파일 자체는 저장소에 남아 있고, 예전 미식·관광/쇼핑 링크가 있으면 다시 노출됩니다)')) return;
-  delete p.locGuide; saveAdvChange(); renderAdvBody();
+function setLocGuideTitle(i, v){
+  const p=getAdvProduct(); if (!p) return;
+  const list = pdLocGuides(p); if (!list[i]) return;
+  list[i].title = String(v||'').trim().slice(0,40); locGuidesSave(p, list);
 }
-function previewLocGuide(){ const g = pdLocGuide(getAdvProduct()); if (g) openLocGuide(g); }   // 관리자: 고객 화면과 같은 전체 화면 보기로 미리보기
+function removeLocGuide(i){
+  const p=getAdvProduct(); if (!p) return;
+  const list = pdLocGuides(p); if (!list[i]) return;
+  if (!confirm('"'+(list[i].name||'가이드')+'" 파일을 이 상품에서 삭제할까요?\n고객 화면에서 바로 사라지며, 파일 자체는 저장소에 남아 있습니다.'+(list.length===1?'\n(가이드가 하나도 없으면 예전 미식·관광/쇼핑 링크가 있을 때 다시 노출됩니다)':''))) return;
+  list.splice(i,1); locGuidesSave(p, list);
+}
+function previewLocGuide(i){ const g = pdLocGuides(getAdvProduct())[i||0]; if (g) openLocGuide(g); }   // 관리자: 고객 화면과 같은 전체 화면 보기로 미리보기
 // [추가] 위아래로 끌어 순서를 바꾸는 공용 정렬 — 손잡이(handleSel)를 누른 채 끌면 그 줄이 포인터를 따라 움직이고, 다른 줄 중간선을 넘으면 자리를 바꾼다.
 // 마우스·터치(포인터 이벤트)를 함께 지원하고, 목록이 스크롤 영역보다 길면 가장자리에서 자동으로 스크롤한다. 놓으면 onDone(새 순서의 data-i 배열)을 부른다
 function tgtStartSort(e, handle, listEl, itemSel, onDone){

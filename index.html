@@ -19454,7 +19454,7 @@ function switchTab(tab){
 }
 const TGT_CRM_VERSION='2026112002';
 // [추가] 실시간 상담(채팅) — 방문자 화면(assets/live-chat.js)은 상담 버튼을 처음 누를 때, 상담원 화면(assets/admin-chat.js)은 관리자 로그인 후 불러온다
-const TGT_CHAT_VERSION='2026120808';
+const TGT_CHAT_VERSION='2026120809';
 let _tgtChatLoading = null, _tgtChatAdminLoading = null;
 function tgtLoadScript(src){
   return new Promise((resolve, reject)=>{ const sc = document.createElement('script'); sc.src = src; sc.onload = resolve; sc.onerror = ()=>reject(new Error('load failed: '+src)); document.head.appendChild(sc); });
@@ -20546,6 +20546,9 @@ function advApplyStartState(rec){
       if (d) keep.add(d);
     });
   }
+  // [수정] 처음 들어올 때(마지막으로 수정한 위치 기록이 없을 때)는 "🃏 상품 카드" 항목을 펼친 상태로 시작한다
+  const restored = keep.size>0;
+  if (!restored){ const gc = body.querySelector('details[data-ck="g-card"]'); if (gc) keep.add(gc); }
   body.querySelectorAll('details').forEach(d=>{
     const want = keep.has(d);
     if (d.open!==want) d.open = want;
@@ -20557,7 +20560,7 @@ function advApplyStartState(rec){
   if (!rec) return;
   const go = ()=>{
     const ctls = [...body.querySelectorAll(ADV_CTL_SEL)], el = ctls[rec.ci];
-    if (el && keep.size){
+    if (el && restored){
       const nav = body.querySelector('.adv-sticky-head');
       const top = body.scrollTop + el.getBoundingClientRect().top - body.getBoundingClientRect().top - (nav ? nav.offsetHeight : 0) - body.clientHeight*0.25;
       body.scrollTop = Math.max(0, top);
@@ -20603,7 +20606,7 @@ function advBasicHTML(p){
   const hint = t => `<span style="color:var(--nm-text-soft);font-weight:400;font-size:.7rem;text-transform:none;letter-spacing:0">${t}</span>`;
   const f = v => advFilled(v) ? 1 : 0;
   // ── 상태 배지 계산 ──
-  const exposeN = f(p.editorsPick) + f(productEffMonths(p).length ? 'y' : '');
+  const exposeN = f(p.editorsPick) + f(productEffMonths(p).length ? 'y' : '') + f(p.linkUrl);   // 🔗 연결 링크 · URL도 이 그룹으로 옮겼다
   const cardKeys = [p.titleMedia&&p.titleMedia.url];
   const cardN = cardKeys.filter(advFilled).length;
   const priceKeys = [p.from, p.checkpoint1, cardTagsOf(p).length?'y':'', p.checkpoint2||p.commonPrecautions];   // 💰 가격 · 태그 · 체크포인트 그룹
@@ -20645,7 +20648,7 @@ function advBasicHTML(p){
     </div>
 
     <!-- ═══ 🃏 상품 카드 — 상품 목록 카드에 노출되는 항목 ═══ -->
-    <details class="adv-group" ${advDetailsAttrs('g-card', false)}>
+    <details class="adv-group" ${advDetailsAttrs('g-card', true)}>
       <summary><span class="adv-g-title">🃏 상품 카드</span><span class="adv-where">이미지 · 레이블</span>${advFillBadge(cardN, cardKeys.length)}</summary>
       <div class="adv-group-body">
         ${sub('🖼 이미지')}
@@ -20689,7 +20692,7 @@ function advBasicHTML(p){
 
     <!-- ═══ ⚙️ 노출 · 분류 설정 ═══ -->
     <details class="adv-group" ${advDetailsAttrs('g-expose', false)}>
-      <summary><span class="adv-g-title">⚙️ 노출 · 분류 설정</span><span class="adv-where">EDITOR'S PICK · 추천 판매 시기</span>${advFillBadge(exposeN, 2)}</summary>
+      <summary><span class="adv-g-title">⚙️ 노출 · 분류 설정</span><span class="adv-where">EDITOR'S PICK · 추천 판매 시기 · 연결 링크</span>${advFillBadge(exposeN, 3)}</summary>
       <div class="adv-group-body">
         <!-- [Phase 3 상품등록 개선] EDITOR'S PICK 등록 -->
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;background:rgba(221,179,103,.08);border:1px solid rgba(221,179,103,.3);border-radius:10px">
@@ -20708,6 +20711,15 @@ function advBasicHTML(p){
         ${chipMultiHTML(MONTH_OPTS.map(m=>[m,monthChipLabel(m)]), p.months, val=>`toggleProductMonthsMulti(${val})`)}
         <div class="season-chip-row">${chipMultiHTML(SEASON_TAGS.map(t=>[t.key,t.label]), p.seasonTags, val=>`toggleProductSeasonTag('${val}')`)}</div>
         <div class="file-hint" style="margin-top:4px">시즌 버튼을 고르면 상품 카드 제목 우측 "【 … 】" 자리에 시즌 이름이 그대로 나오고, 그 시즌에 속한 달도 기간별 소팅·자동 비노출 판단에 함께 쓰입니다</div>
+        <!-- [수정] 🔗 연결 링크 · URL(+ 📍 위치 정보 노출 링크·호텔 주변 정보 가이드)은 "자세히 보기(공통)"에서 이쪽으로 옮겼다 — 추천 판매 시기 바로 아래 -->
+        <details class="pe-labels" style="margin-top:14px" ${advDetailsAttrs('d-link', false)}>
+          <summary>🔗 연결 링크 · URL ${advFillBadge(f(p.linkUrl),1)} ${locLinkCount(p)?advBadge(`📍 위치 ${locLinkCount(p)}건`,'ok'):''}</summary>
+          <div class="pe-labels-body">
+            <span class="mw-hint">각 요금 항목 카드 하단에 "네이버블로그 →" 버튼으로 노출</span>
+            <input type="text" value="${escapeAttr(p.linkUrl||'')}" placeholder="https://..." oninput="updateAdvField('linkUrl',this.value)">
+            ${locLinksEditorHTML(p, isDomestic)}
+          </div>
+        </details>
       </div>
     </details>
 
@@ -20958,14 +20970,6 @@ function advBasicHTML(p){
         <details class="pe-labels" ${advDetailsAttrs('d-policy', false)}>
           <summary>⏰ 예약 · 결제 · 취소 규정 ${advFillBadge(f(p.bookingPolicy),1)}</summary>
           <div class="pe-labels-body">${richTextFieldHTML(p.bookingPolicy, "updateAdvField('bookingPolicy',__HTML__)", {cls:'white-field', placeholder:'예: 예약금 30% 선입금 / 출발 14일 전 취소 시 전액 환불, 7일 전 50% ...', minHeight:'120px'})}</div>
-        </details>
-        <details class="pe-labels" ${advDetailsAttrs('d-link', false)}>
-          <summary>🔗 연결 링크 · URL ${advFillBadge(f(p.linkUrl),1)} ${locLinkCount(p)?advBadge(`📍 위치 ${locLinkCount(p)}건`,'ok'):''}</summary>
-          <div class="pe-labels-body">
-            <span class="mw-hint">각 요금 항목 카드 하단에 "네이버블로그 →" 버튼으로 노출</span>
-            <input type="text" value="${escapeAttr(p.linkUrl||'')}" placeholder="https://..." oninput="updateAdvField('linkUrl',this.value)">
-            ${locLinksEditorHTML(p, isDomestic)}
-          </div>
         </details>
       </div>
     </details>

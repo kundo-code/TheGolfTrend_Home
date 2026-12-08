@@ -2671,7 +2671,7 @@ table.rtf-table.rtf-tind3{margin-left:calc(var(--sub-ind1) * 3)!important;width:
 .ep-card .popup-actions{margin-top:auto}
 /* [수정] EDITOR'S PICK 팝업 닫기(×) — 카드 위에 따로 둔 띠(.ep-card-head)의 오른쪽 끝에 두고, 띠의 바탕은 투명(버튼만 보임). 이미지·레이블은 카드 안에서 띠 아래에 놓여 × 가 가리지 않는다 */
 .ep-card-head{flex:0 0 auto;position:relative;z-index:6;display:flex;align-items:center;justify-content:flex-end;height:46px;padding:0 4px 8px 16px;background:transparent}
-.ep-card-head .popup-close.ep-popup-x{position:static;top:auto;right:auto;flex:0 0 auto;width:34px;height:34px}
+.ep-card-head .popup-close.ep-popup-x{position:static;top:auto;right:auto;flex:0 0 auto;width:28px;height:28px}   /* 아래 이전·다음(.ep-popup-nav) 버튼과 같은 크기 */
 /* [Phase] 항목별 요금표 팝업(.popup-card)과 동일하게, "이미지 밖으로 배치" 레이블이 카드의 둥근
    모서리에 잘리지 않도록 클리핑을 풀어준다 */
 .ep-card.pv-label-overflow{overflow:visible}
@@ -19454,7 +19454,7 @@ function switchTab(tab){
 }
 const TGT_CRM_VERSION='2026112002';
 // [추가] 실시간 상담(채팅) — 방문자 화면(assets/live-chat.js)은 상담 버튼을 처음 누를 때, 상담원 화면(assets/admin-chat.js)은 관리자 로그인 후 불러온다
-const TGT_CHAT_VERSION='2026120809';
+const TGT_CHAT_VERSION='2026120810';
 let _tgtChatLoading = null, _tgtChatAdminLoading = null;
 function tgtLoadScript(src){
   return new Promise((resolve, reject)=>{ const sc = document.createElement('script'); sc.src = src; sc.onload = resolve; sc.onerror = ()=>reject(new Error('load failed: '+src)); document.head.appendChild(sc); });
@@ -20293,7 +20293,7 @@ function renderLinkAdminGroup(group){
 // ========== ADVANCED PRODUCT EDITOR ==========
 function openAdvEditor(catId, idx, resume){
   currentAdv={catId, idx}; activeAdvTab='basic'; _ctagPending=null; // 편집창을 새로 열면 입력 안 한 빈 태그 칸은 없앤다
-  const lastRec = resume ? null : advLastEditGet(catId, idx);   // 저장하고 닫았던 상품이면 마지막으로 수정한 위치(탭·펼친 항목·칸)
+  const lastRec = null;   // [수정] 고급 편집은 열 때마다 항상 첫 화면 — 기본·요금표 탭에서 "🃏 상품 카드" 항목만 펼친 상태로 시작한다(예전처럼 마지막으로 수정한 위치·탭을 복원하지 않는다)
   adminPosRememberProduct(catId, idx); adminPosSave({tab:'products', adv:true, advTab:'basic', advScroll:0});
   advResetEntryOpenState(); // 요금 항목 펼침 상태는 상품마다 따로 — 다른 상품을 열면 초기화
   ADV_GROUP_KEYS.forEach(k=>{ advOpenState[k] = false; }); advSaveOpenState(); // 큰 항목 6개는 편집창을 열 때마다 모두 접힌 상태로 시작

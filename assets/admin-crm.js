@@ -234,7 +234,7 @@
       .crm-rtf-scope .rtf-editable.rtf-active-target{box-shadow:0 0 0 2px var(--nm-blue,#2F6FED)}
       .crm-rtf-scope .rtf-editable:empty:before{content:attr(data-placeholder);color:#94a3b8;pointer-events:none}
       .crm-rich-view{white-space:normal}
-      .crm-rich-view .rtf-sub{padding-left:1.5em}.crm-rich-view .rtf-sub.rtf-sub2{padding-left:3em}
+      .crm-rich-view .rtf-sub{padding-left:1em}.crm-rich-view .rtf-sub.rtf-sub2{padding-left:2em}
       .crm-item-req{background:#fffbeb;border-radius:8px;padding:6px 9px}
       .crm-tag.cat{background:#EDE9FE;color:#5B21B6}
       .crm-linkbtn{border:none;background:none;color:#1d4ed8;font-size:.78rem;font-weight:800;cursor:pointer;padding:6px 0}

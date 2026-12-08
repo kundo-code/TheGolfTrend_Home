@@ -19439,7 +19439,7 @@ function switchTab(tab){
 }
 const TGT_CRM_VERSION='2026112002';
 // [추가] 실시간 상담(채팅) — 방문자 화면(assets/live-chat.js)은 상담 버튼을 처음 누를 때, 상담원 화면(assets/admin-chat.js)은 관리자 로그인 후 불러온다
-const TGT_CHAT_VERSION='2026120805';
+const TGT_CHAT_VERSION='2026120806';
 let _tgtChatLoading = null, _tgtChatAdminLoading = null;
 function tgtLoadScript(src){
   return new Promise((resolve, reject)=>{ const sc = document.createElement('script'); sc.src = src; sc.onload = resolve; sc.onerror = ()=>reject(new Error('load failed: '+src)); document.head.appendChild(sc); });
@@ -26164,6 +26164,7 @@ function epSlideCardHTML(item, active, di){
   // [Phase] EDITOR'S PICK 팝업 이미지에도 등록된 레이블 이미지를 동일하게 노출
   const epLabelOverlay = cardLabelOverlayHTML(p.cardLabels, true); // [수정] 팝업 슬라이드는 옆으로 밀려 화면 밖에 있다가 넘어오므로 레이블 이미지를 미리(lazy 아님) 불러온다
   return `<div class="ep-popup-slide${active?' active':''}" data-i="${di}"><div class="ep-card${epLabelOverlay.hasOutside?' pv-label-overflow':''}">
+    <button type="button" class="popup-close ep-popup-x" onclick="closeEpPopup()" aria-label="닫기">×</button>
     <div class="popup-visual${epLabelOverlay.hasOutside?' pv-label-overflow':''}">
       <div class="pv-clip"><div class="pv-bg" style="${bgStyle}"></div></div>
       ${prepOverlayHTML(p)}

@@ -2669,6 +2669,9 @@ table.rtf-table.rtf-tind3{margin-left:calc(var(--sub-ind1) * 3)!important;width:
 .ep-popup-box{width:320px;max-width:92vw;position:relative}
 .ep-card{height:100%;display:flex;flex-direction:column;background:linear-gradient(180deg,var(--pine),var(--pine-deep));border:1px solid var(--glass-border-soft);border-radius:22px;overflow:hidden;box-shadow:0 40px 90px -34px rgba(0,0,0,.6),0 4px 20px rgba(0,0,0,.4);position:relative;animation:popupIn .4s cubic-bezier(.22,1,.36,1) both} /* 그림자 가로 번짐을 줄여(-34px) 좌우 20px 클리핑 경계에서 잘린 띠가 보이지 않게 */
 .ep-card .popup-actions{margin-top:auto}
+/* [수정] EDITOR'S PICK 팝업 닫기(×) — 이미지 위(우측 상단 레이블을 가리던 자리)가 아니라, 카드 맨 위에 따로 확보한 띠(.ep-card-head)의 오른쪽 끝에 둔다. 레이블이 이미지 밖으로 조금 걸쳐도 닿지 않도록 이미지와 간격을 둔다 */
+.ep-card-head{flex:0 0 auto;position:relative;z-index:6;display:flex;align-items:center;justify-content:flex-end;height:52px;padding:0 12px 10px 16px}
+.ep-card-head .popup-close.ep-popup-x{position:static;top:auto;right:auto;flex:0 0 auto;width:30px;height:30px;font-size:1.1rem;line-height:1}
 /* [Phase] 항목별 요금표 팝업(.popup-card)과 동일하게, "이미지 밖으로 배치" 레이블이 카드의 둥근
    모서리에 잘리지 않도록 클리핑을 풀어준다 */
 .ep-card.pv-label-overflow{overflow:visible}
@@ -19439,7 +19442,7 @@ function switchTab(tab){
 }
 const TGT_CRM_VERSION='2026112002';
 // [추가] 실시간 상담(채팅) — 방문자 화면(assets/live-chat.js)은 상담 버튼을 처음 누를 때, 상담원 화면(assets/admin-chat.js)은 관리자 로그인 후 불러온다
-const TGT_CHAT_VERSION='2026120806';
+const TGT_CHAT_VERSION='2026120807';
 let _tgtChatLoading = null, _tgtChatAdminLoading = null;
 function tgtLoadScript(src){
   return new Promise((resolve, reject)=>{ const sc = document.createElement('script'); sc.src = src; sc.onload = resolve; sc.onerror = ()=>reject(new Error('load failed: '+src)); document.head.appendChild(sc); });
@@ -26164,7 +26167,7 @@ function epSlideCardHTML(item, active, di){
   // [Phase] EDITOR'S PICK 팝업 이미지에도 등록된 레이블 이미지를 동일하게 노출
   const epLabelOverlay = cardLabelOverlayHTML(p.cardLabels, true); // [수정] 팝업 슬라이드는 옆으로 밀려 화면 밖에 있다가 넘어오므로 레이블 이미지를 미리(lazy 아님) 불러온다
   return `<div class="ep-popup-slide${active?' active':''}" data-i="${di}"><div class="ep-card${epLabelOverlay.hasOutside?' pv-label-overflow':''}">
-    <button type="button" class="popup-close ep-popup-x" onclick="closeEpPopup()" aria-label="닫기">×</button>
+    <div class="ep-card-head"><button type="button" class="popup-close ep-popup-x" onclick="closeEpPopup()" aria-label="닫기">×</button></div>
     <div class="popup-visual${epLabelOverlay.hasOutside?' pv-label-overflow':''}">
       <div class="pv-clip"><div class="pv-bg" style="${bgStyle}"></div></div>
       ${prepOverlayHTML(p)}

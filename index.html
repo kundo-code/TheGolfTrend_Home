@@ -1660,6 +1660,7 @@ html.pa-open,html.pa-open body{overflow:hidden}
 .loc-guide-row .loc-guide-name{flex:1 1 auto;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.82rem;font-weight:700}
 .loc-guide-row .loc-guide-name em{font-style:normal;font-weight:500;opacity:.6;margin-left:6px}
 .loc-guide-row .loc-btns{flex:0 0 auto}
+.loc-guide-row .loc-drag{flex:0 0 34px;width:34px}
 .loc-guide-row .loc-guide-title{flex:1 1 180px;min-width:0;font-size:.8rem;padding:6px 10px}   /* [추가] 고객에게 보일 가이드 이름 입력 */
 .loc-row{display:grid;grid-template-columns:28px minmax(0,.8fr) minmax(0,1.6fr) auto;gap:6px;align-items:center;margin-bottom:6px;border-radius:8px}
 /* [추가] 위치 링크 줄을 손잡이(⠿)로 잡고 위아래로 끌어 순서 이동 — 마우스·터치 공통(포인터 이벤트) */
@@ -5379,10 +5380,8 @@ input::placeholder,textarea::placeholder{color:var(--nm-placeholder);opacity:1}
 .product-expand{display:flex;align-items:center;justify-content:center;align-self:center;margin:auto 0 12px;padding:6px 18px;border-radius:100px;
   border:1.5px solid rgba(221,179,103,.55);background:rgba(221,179,103,.14);color:var(--gold-deep);font:inherit;font-size:.8rem;font-weight:700;cursor:pointer}
 .product-expand .pe-close{display:none}
-/* [수정] 모바일: 펼쳐보기/접기 버튼을 카드 안쪽 폭에 맞춰 넓히고(작은 알약 → 가로로 꽉 찬 버튼) 높이도 키워 손가락으로 누르기 쉽게 한다 */
-@media(max-width:780px){
-  .product-expand{align-self:stretch;width:auto;padding:11px 18px;font-size:.9rem;border-radius:14px}
-}
+/* [수정] 모바일·데스크탑 공통: 펼쳐보기/접기 버튼을 카드 안쪽 폭에 맞춰 넓히고(작은 알약 → 가로로 꽉 찬 버튼) 높이도 키운다 */
+.product-expand{align-self:stretch;width:auto;padding:11px 18px;font-size:.9rem;border-radius:14px}
 .product.expanded .product-expand .pe-open{display:none}
 .product.expanded .product-expand .pe-close{display:inline}
 /* [버그 수정] 한 줄의 카드는 기본으로 가장 긴 카드 높이에 맞춰 늘어난다(stretch) — 카드를 여러 장 펼쳐 둔 뒤 하나를 접어도 다른 펼친 카드 높이에
@@ -14606,16 +14605,7 @@ function toggleProductCard(e, btn){
   try{ fitCardLines(card); }catch(err){}   // 펼치는 순간 나타난 요약 설명 줄의 글자 크기를 카드 폭에 맞춘다
 }
 function productCardClick(e, catId, idx, card){
-  const t = e && e.target;
-  const onDetailsBtn = t && t.closest && t.closest('.details');
-  // [수정] 모바일: 카드를 한 번 누르면 바로 자세히 보기로 이동한다(접힌 카드가 먼저 펼쳐지던 첫 터치 단계를 없앰). 펼치기·접기는 "펼쳐보기" 버튼으로만 한다.
-  // 데스크탑은 기존처럼 첫 클릭에 펼쳐지고 한 번 더 누르면 이동한다
-  const isMobileCard = !!(window.matchMedia && window.matchMedia('(max-width:780px)').matches);
-  if (!isMobileCard && card && card.classList.contains('has-cp') && !card.classList.contains('expanded') && !onDetailsBtn){
-    const btn = card.querySelector('.product-expand');
-    if (btn) toggleProductCard(null, btn); else card.classList.add('expanded');
-    return;
-  }
+  // [수정] 모바일·데스크탑 모두 카드를 한 번 누르면 바로 자세히 보기로 이동한다. 펼치기·접기는 "펼쳐보기" 버튼으로만 한다(버튼은 이 클릭이 카드로 전달되지 않게 막는다)
   openProductDetail(catId, idx);
 }
 function productCardHTML(p, catId, idx){
@@ -19449,7 +19439,7 @@ function switchTab(tab){
 }
 const TGT_CRM_VERSION='2026112002';
 // [추가] 실시간 상담(채팅) — 방문자 화면(assets/live-chat.js)은 상담 버튼을 처음 누를 때, 상담원 화면(assets/admin-chat.js)은 관리자 로그인 후 불러온다
-const TGT_CHAT_VERSION='2026120804';
+const TGT_CHAT_VERSION='2026120805';
 let _tgtChatLoading = null, _tgtChatAdminLoading = null;
 function tgtLoadScript(src){
   return new Promise((resolve, reject)=>{ const sc = document.createElement('script'); sc.src = src; sc.onload = resolve; sc.onerror = ()=>reject(new Error('load failed: '+src)); document.head.appendChild(sc); });
@@ -22641,9 +22631,10 @@ function locGuideEditorHTML(p){
   return `<div class="loc-group loc-guide">
     <div class="loc-group-title">📖 호텔 주변 정보 가이드 (HTML 파일) <span class="loc-count">${list.length?list.length+'개 등록됨':'없음'}</span></div>
     <div class="loc-empty" style="text-align:left">호텔 정보와 호텔 주변의 쇼핑·관광·미식 위치·링크 및 안내 카드가 담긴 HTML 파일을 여러 개 올릴 수 있습니다. 올린 파일 수만큼 고객 화면 "📍 위치・가이드"에 노출되고, 고객은 개인정보(이름·연락처 등)를 입력한 뒤에 열람합니다. (골프장·숙박 위치 링크는 위에서 그대로 입력)</div>
-    ${list.map((g,i)=>`<div class="loc-row loc-guide-row"><span class="loc-guide-name" title="${escapeAttr(g.name||'')}">📄 ${escapeAttr(g.name||'가이드.html')}${g.size?` <em>${kb(g.size)}</em>`:''}${g.at?` <em>${escapeAttr(String(g.at).slice(0,10))}</em>`:''}</span>
+    ${list.length>1?`<div class="loc-empty" style="text-align:left">⠿ 손잡이를 끌어 순서를 바꿀 수 있습니다. 고객 화면 선택창에도 이 순서대로 나옵니다.</div>`:''}
+    ${list.length?`<div class="loc-rows loc-guide-rows" data-kind="guide">`:''}${list.map((g,i)=>`<div class="loc-row loc-guide-row" data-i="${i}"><span class="loc-drag" title="끌어서 순서 이동 (마우스·손가락)" aria-label="순서 이동 손잡이">⠿</span><span class="loc-guide-name" title="${escapeAttr(g.name||'')}">📄 ${escapeAttr(g.name||'가이드.html')}${g.size?` <em>${kb(g.size)}</em>`:''}${g.at?` <em>${escapeAttr(String(g.at).slice(0,10))}</em>`:''}</span>
       <input type="text" class="apc-input loc-guide-title" maxlength="40" value="${escapeAttr(g.title||'')}" placeholder="고객에게 보일 이름(비우면 파일 이름)" onchange="setLocGuideTitle(${i},this.value)">
-      <div class="loc-btns"><a class="apc-btn-sm" href="${escapeAttr(g.url)}" target="_blank" rel="noopener" onclick="event.preventDefault();previewLocGuide(${i})">미리보기</a><button type="button" class="apc-btn-sm apc-delete" onclick="removeLocGuide(${i})">삭제</button></div></div>`).join('')}
+      <div class="loc-btns"><a class="apc-btn-sm" href="${escapeAttr(g.url)}" target="_blank" rel="noopener" onclick="event.preventDefault();previewLocGuide(${i})">미리보기</a><button type="button" class="apc-btn-sm apc-delete" onclick="removeLocGuide(${i})">삭제</button></div></div>`).join('')}${list.length?`</div>`:''}
     <label class="apc-btn-sm loc-guide-pick" style="cursor:pointer;display:inline-block">+ HTML 파일 추가<input type="file" accept=".html,.htm,text/html" multiple hidden onchange="uploadLocGuide(this)"></label>
     <span class="loc-guide-st" id="locGuideSt"></span>
   </div>`;
@@ -22743,8 +22734,14 @@ document.addEventListener('pointerdown', e=>{
   const h = e.target.closest && e.target.closest('.loc-drag'); if (!h) return;
   const list = h.closest('.loc-rows'); if (!list) return;
   const kind = list.dataset.kind;
-  tgtStartSort(e, h, list, '.loc-row', order=>reorderLocLinks(kind, order));
+  tgtStartSort(e, h, list, '.loc-row', order=>kind==='guide' ? reorderLocGuides(order) : reorderLocLinks(kind, order));
 });
+function reorderLocGuides(order){   // 가이드(HTML) 파일 순서 — 고객 화면 선택창 순서도 이 순서를 따른다
+  const p=getAdvProduct(); if (!p) return;
+  const list = pdLocGuides(p);
+  if (order.length!==list.length || order.some(i=>!list[i])) { renderAdvBody(); return; }
+  locGuidesSave(p, order.map(i=>list[i]));
+}
 function reorderLocLinks(kind, order){
   const p=getAdvProduct(); if (!p) return;
   const list = locListOf(p,kind);

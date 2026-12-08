@@ -5378,6 +5378,10 @@ input::placeholder,textarea::placeholder{color:var(--nm-placeholder);opacity:1}
 .product-expand{display:flex;align-items:center;justify-content:center;align-self:center;margin:auto 0 12px;padding:6px 18px;border-radius:100px;
   border:1.5px solid rgba(221,179,103,.55);background:rgba(221,179,103,.14);color:var(--gold-deep);font:inherit;font-size:.8rem;font-weight:700;cursor:pointer}
 .product-expand .pe-close{display:none}
+/* [수정] 모바일: 펼쳐보기/접기 버튼을 카드 안쪽 폭에 맞춰 넓히고(작은 알약 → 가로로 꽉 찬 버튼) 높이도 키워 손가락으로 누르기 쉽게 한다 */
+@media(max-width:780px){
+  .product-expand{align-self:stretch;width:auto;padding:11px 18px;font-size:.9rem;border-radius:14px}
+}
 .product.expanded .product-expand .pe-open{display:none}
 .product.expanded .product-expand .pe-close{display:inline}
 /* [버그 수정] 한 줄의 카드는 기본으로 가장 긴 카드 높이에 맞춰 늘어난다(stretch) — 카드를 여러 장 펼쳐 둔 뒤 하나를 접어도 다른 펼친 카드 높이에
@@ -5545,6 +5549,10 @@ input::placeholder,textarea::placeholder{color:var(--nm-placeholder);opacity:1}
 .pd-contact a:hover{filter:brightness(1.05) saturate(1.05);transform:translateY(-1px)}
 .pd-contact a:active{filter:brightness(.95);transform:translateY(1px)}
 /* [추가] 타이틀 영역 우측 하단 "📞 전화 문의"·"📍위치・가이드" — 아래 문의하기 버튼과 같은 색, 가로 폭은 글자 크기에 맞춘 작은 알약(글자·여백 110%) */
+.pd-top-info{margin-top:10px}
+.pd-top-info .pd-top-row{margin-bottom:8px}
+.pd-top-info .pd-top-boxes{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}
+.pd-top-info .pd-top-tags{margin-bottom:0}
 .pd-contact.pd-top-contact{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:9px;padding:11px 0 0}
 .pd-contact.pd-top-contact a,.pd-contact.pd-top-contact a:hover,.pd-contact.pd-top-contact a:active{flex:0 0 auto;width:auto;padding:7px 17px;gap:6px;font-size:.836rem;white-space:nowrap;line-height:1.3}
 
@@ -14535,6 +14543,28 @@ function cardTagBoxStyle(bg){
   const dark=(0.299*r+0.587*g+0.114*b)/255 < 0.6;
   return `background:${bg};border-color:${bg};${dark?'color:#fff;':''}`;
 }
+// [추가] 상세 페이지 타이틀 아래 "기본정보 카드박스"(최소 인원·항공·기간·박수·출발지·숙소위치·티켓)와 "카드태그 박스" — 상품 카드와 같은 박스·색을 그대로 쓴다. 값이 없는 박스는 만들지 않고, 하나도 없으면 ''
+function pdTopInfoHTML(p){
+  const airfareText = p.airfareIncluded==='included' ? '항공 포함' : (p.airfareIncluded==='excluded' ? '항공 불포함' : '');
+  const left = [
+    p.minPeople ? `<span class="product-minpeople-box">👥 ${escapeAttr(fmtMinPeople(p.minPeople))}</span>` : '',
+    airfareText ? `<span class="product-minpeople-box ${p.airfareIncluded==='excluded'?'airfare-excluded':'airfare-normal'}">✈️ ${escapeAttr(airfareText)}</span>` : '',
+  ].join('');
+  const right = p.nights ? `<span class="product-period-box"${periodBoxStyle(p)?` style="${periodBoxStyle(p)}"`:''}>🗓 ${p.nights}</span>` : '';
+  const stayTxt = stayText(p.labels && p.labels.stayNights);
+  const boxes = [
+    stayTxt ? `<span class="product-period-box">🌙 ${escapeAttr(stayTxt)}</span>` : '',
+    depRegionText(p) ? `<span class="product-period-box">🛫 ${escapeAttr(depRegionText(p))}</span>` : '',
+    lodgeText(p) ? `<span class="product-period-box lodge-box lodge-${p.lodgeLocation}">📍 ${escapeAttr(lodgeText(p))}</span>` : '',
+    ticketText(p) ? `<span class="product-period-box ticket-box">🎟️ ${escapeAttr(ticketText(p))}</span>` : '',
+  ].join('');
+  const tags = cardTagEntries(p);
+  let h = '';
+  if (left || right) h += `<div class="product-period-row-top pd-top-row"><span class="prt-left">${left}</span><span class="prt-right">${right}</span></div>`;
+  if (boxes) h += `<div class="pd-top-boxes">${boxes}</div>`;
+  if (tags.length) h += `<div class="product-tag-row pd-top-tags">${tags.map(t=>`<span class="tag-inline"${t.bg?` style="${cardTagBoxStyle(t.bg)}"`:''}>${t.html}</span>`).join('')}</div>`;
+  return h ? `<div class="pd-top-info">${h}</div>` : '';
+}
 // [추가] 타이틀 이미지 위 안내 문구(기본 "상품 준비중") — 관리자 토글로 켜고 끈다. 이미지 가로·세로
 // 정중앙에, 권역별·국가별 카드 이미지의 지역명(.cat-card .name-ko)과 같은 글꼴·크기로 표시한다
 const PREP_OVERLAY_DEFAULT = '상품 준비중';
@@ -14576,7 +14606,10 @@ function toggleProductCard(e, btn){
 function productCardClick(e, catId, idx, card){
   const t = e && e.target;
   const onDetailsBtn = t && t.closest && t.closest('.details');
-  if (card && card.classList.contains('has-cp') && !card.classList.contains('expanded') && !onDetailsBtn){
+  // [수정] 모바일: 카드를 한 번 누르면 바로 자세히 보기로 이동한다(접힌 카드가 먼저 펼쳐지던 첫 터치 단계를 없앰). 펼치기·접기는 "펼쳐보기" 버튼으로만 한다.
+  // 데스크탑은 기존처럼 첫 클릭에 펼쳐지고 한 번 더 누르면 이동한다
+  const isMobileCard = !!(window.matchMedia && window.matchMedia('(max-width:780px)').matches);
+  if (!isMobileCard && card && card.classList.contains('has-cp') && !card.classList.contains('expanded') && !onDetailsBtn){
     const btn = card.querySelector('.product-expand');
     if (btn) toggleProductCard(null, btn); else card.classList.add('expanded');
     return;
@@ -17383,6 +17416,7 @@ function renderProductDetail(p,cat,idx){
     <div class="cat-row"><div class="cat">${cat.ko} · ${cat.en}</div>${productMonthsTag(p)?`<span class="pt-months">${productMonthsTag(p)}</span>`:''}</div>
     ${productKickerHTML(p, 'pd-kicker')}
     <h2>${p.title}</h2>
+    ${pdTopInfoHTML(p)}
     ${topContactHTML}
   </div>`;
   html += `<div class="pd-slot pd-title-slot">
@@ -19399,7 +19433,7 @@ function switchTab(tab){
 }
 const TGT_CRM_VERSION='2026112002';
 // [추가] 실시간 상담(채팅) — 방문자 화면(assets/live-chat.js)은 상담 버튼을 처음 누를 때, 상담원 화면(assets/admin-chat.js)은 관리자 로그인 후 불러온다
-const TGT_CHAT_VERSION='2026120802';
+const TGT_CHAT_VERSION='2026120803';
 let _tgtChatLoading = null, _tgtChatAdminLoading = null;
 function tgtLoadScript(src){
   return new Promise((resolve, reject)=>{ const sc = document.createElement('script'); sc.src = src; sc.onload = resolve; sc.onerror = ()=>reject(new Error('load failed: '+src)); document.head.appendChild(sc); });

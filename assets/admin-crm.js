@@ -1855,14 +1855,15 @@
     await checkReady(); if (!isUsable()) return;
     const client = sb();
     const since = new Date(Date.now() - 400*86400000).toISOString();
-    const [c, b, l, ev] = await Promise.all([
+    const [c, b, l, ev, yr] = await Promise.all([
       client.from(TABLES.consultations).select('*').eq('is_deleted', false).limit(10000),
       client.from(TABLES.bookings).select('*').limit(10000),
       client.from(LEADS_TABLE_NAME).select('id,created_at,destination,party_size,source,recommended_product,status').limit(10000),   // 개인정보(이름·연락처)는 통계에 불러오지 않음
       client.from(TABLES.events).select('created_at,session_id,event_type,product_uid,product_title,product_cat,travel_region,rank,criteria').gte('created_at', since).order('created_at', {ascending:false}).limit(60000),
+      client.from('tgt_site_events_yearly').select('year,event_type,events,sessions_sum,days').order('year', {ascending:false}),   // 1년이 지나 지워진 방문 기록의 연도별 집계(아직 만들어지기 전이면 오류 → 빈 값)
     ]);
     if (c.error || b.error){ state.stats.error = errText(c.error || b.error); return; }
-    state.stats.cons = c.data||[]; state.stats.bookings = b.data||[]; state.stats.leads = l.error ? [] : (l.data||[]); state.stats.events = ev.error ? [] : (ev.data||[]);
+    state.stats.cons = c.data||[]; state.stats.bookings = b.data||[]; state.stats.leads = l.error ? [] : (l.data||[]); state.stats.events = ev.error ? [] : (ev.data||[]); state.stats.yearly = (yr && !yr.error) ? (yr.data||[]) : []; state.stats.yearlyReady = !!(yr && !yr.error);
     state.stats.loaded = true; state.stats.error = '';
   }
 
@@ -2071,6 +2072,7 @@
       <p class="crm-note">문의 건수와 인원, 예약 건수와 인원은 따로 집계합니다. 인원 미기록 문의는 "미확인"으로 둡니다.</p></div>
     ${visitorHTML(D)}
     ${aiReferralHTML(D)}
+    ${yearlyArchiveHTML()}
     ${advisorHTML(D)}`;
   }
   // 홈페이지 방문자 반응(익명) — 관심 지표일 뿐 상담·예약 실적에는 넣지 않는다
@@ -2192,6 +2194,18 @@
   function aiEngineOf(e){
     const c = crit(e), ref = String(c.ref||'').toLowerCase(), us = String((c.utm && c.utm.source)||'');
     return AI_ENGINES.find(g=>g.hosts.some(h=>ref===h || ref.endsWith('.'+h)) || (us && g.utm.test(us))) || null;
+  }
+  // ══ 연도별 방문 지표 — 방문 기록(tgt_site_events)은 1년이 지나면 매일 새벽 자동으로 지워지는데, 지우기 직전에 날짜·이벤트·상품·기기·유입별 건수로 집계해 남긴다(이름·연락처·방문자 코드·검색 조건 없음).
+  // 여기서는 그 집계(tgt_site_events_yearly)를 연도별 표로 보여 준다. 기간·권역 필터와는 무관하다
+  function yearlyArchiveHTML(){
+    const head = `<h5>🗂 연도별 방문 지표 <span class="crm-note" style="font-weight:500">— 1년이 지나 지워진 방문 기록을 개인 식별 없이 집계해 남긴 값 · 매일 새벽 자동 갱신</span></h5>`;
+    const rows = state.stats.yearly || [];
+    if (!rows.length) return `<div class="crm-card">${head}<div class="crm-empty">${state.stats.yearlyReady ? '아직 집계된 해가 없습니다. 방문 기록은 1년이 지나면 이곳 연도별 지표로 옮겨지고(가장 오래된 기록은 2026-10-24 → 2027-10-24부터), 원본 기록은 지워집니다.' : '연도별 집계 기능을 준비 중입니다(데이터베이스 설정 적용 전).'}</div></div>`;
+    const years = [...new Set(rows.map(r=>r.year))].sort((a,b)=>b-a);
+    const get = (y, types) => rows.filter(r=>r.year===y && types.includes(r.event_type)).reduce((a,r)=>a+Number(r.events||0), 0);
+    const cols = [['방문(페이지 조회)',['page_view']],['상품 상세 보기',['detail_view']],['상품 조회',['product_view']],['권역·국가 조회',['category_view']],['추천 노출',['recommend_view']],['추천 검색',['recommend_search']],['상담 신청',['inquiry_submit','recommend_inquiry']],['전화·카톡·채널 클릭',['channel_click','kakao_click']]];
+    return `<div class="crm-card">${head}${table(['연도'].concat(cols.map(c=>c[0])), years.map(y=>[`<b>${y}년</b>`].concat(cols.map(c=>fmtN(get(y, c[1]))))))}
+      <p class="crm-note">값은 해당 연도의 기록 건수입니다. 지워지기 전(최근 1년)의 방문 지표는 위 "홈페이지 방문 행동"에서 확인하세요. 상품별 연도 지표는 데이터베이스의 tgt_site_events_yearly_product에 함께 남습니다.</p></div>`;
   }
   function aiReferralHTML(D){
     const ev = eventsInScope(D), pv = ev.filter(e=>e.event_type==='page_view');

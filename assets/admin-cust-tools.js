@@ -308,21 +308,51 @@ const rw = (course, times)=>({hide:true, course, times});
       <div class="tct-sec"><h4><span style="color:#1d4ed8">✅ 포함</span> · <span style="color:#c0392b">❌ 불포함</span> <span class="tct-note">(상태를 고르면 포함/불포함 목록에 자동으로 들어가요)</span></h4>${items}</div>
       </div>`;
   }
-  const MSG_TABS = [['resv','📋 예약 안내'],['confirm','✅ 예약 확정 안내'],['free','🎉 이벤트·자유 안내'],['notice','📢 공지 전달']];
-  const KIND_LABEL = {resv:'예약 안내', confirm:'예약 확정 안내', free:'이벤트·자유 안내', notice:'공지 전달'};
+  // 🛂 여권 정보 수집·이용 동의 안내 — 해외 골프 패키지에서 카카오톡·문자로 여권을 받기 전에 보내는 별도 동의 안내(고유식별정보라 일반 항목과 따로 동의를 받는다).
+  // 제공받는 자·국가는 상품마다 달라 입력하고, 비어 있으면 [ ] 자리표시로 남긴다. 법적 필수 고지(항목·목적·보유기간·국외 제공 내용·거부 권리와 불이익)를 모두 담는다
+  const PRIV_URL = ()=>{ try{ return (typeof getLegalUrl==='function' && getLegalUrl('privacy')) || ''; }catch(e){ return ''; } };
+  function genPassport(pp){
+    const who = (pp.who||'').trim() || '[제공받는 업체명 입력]', ct = (pp.country||'').trim() || '[국가 입력]', link = (pp.link||'').trim();
+    return ['안녕하세요, {고객명}님. 더골프트렌드입니다.','',
+      '해외 골프 패키지 예약(항공·숙소·골프장 수배)을 위해 여권 정보가 필요합니다. 아래 내용을 확인하신 뒤 "동의합니다"라고 회신해 주세요.','',
+      '📋 여권 정보 수집·이용 동의 안내',
+      '■ 수집 항목: 여권번호, 영문 성명, 생년월일 (여권 사본 사진 포함)',
+      '■ 이용 목적: 항공권 발권 및 현지 숙소·골프장 예약',
+      '■ 보유·이용 기간: 여행 종료 및 정산 완료 후 즉시 파기 (분쟁·법령상 보존 사유가 있으면 그 사유가 끝날 때까지)',
+      '■ 해외 제공: 예약을 위해 최소한의 정보를 현지 업체에 제공합니다.',
+      '  - 제공받는 자: ' + who,
+      '  - 국가: ' + ct,
+      '  - 제공 시기: 예약 진행 시',
+      '  - 이용 목적·보유 기간: 해당 예약 처리 목적 달성 시까지',
+      '■ 동의 거부: 동의를 거부하실 수 있으나, 여권 정보 없이는 해외 항공권과 현지 예약을 진행할 수 없습니다.','',
+      '자세한 내용은 개인정보 취급방침에서 확인하실 수 있습니다.'].concat(link ? [link] : []).concat(['',
+      '동의하시면 "동의합니다"를 입력해 주세요. 동의 확인 후 여권 사진을 보내 주시면 됩니다.','☎ 010-9405-6842']).join('\n');
+  }
+  const PASSPORT_OK = '{고객명}님, 여권 정보 수집·이용 동의가 확인되었습니다.\n여권 사진을 보내 주세요. 정산 완료 후 파기하며, 다른 분께는 공유하지 말아 주세요.\n☎ 010-9405-6842';
+  function passportFormHTML(pp){
+    const v = x => esc(pp[x]||'');
+    return `<div class="tct-sec"><h4>🛂 여권 정보 수집·이용 동의 안내 <span class="tct-note">(해외 골프 패키지 고객에게 여권을 요청하기 전에 보내는 별도 동의 안내예요)</span></h4>
+      <div class="tct-r1"><label>제공받는 자(현지 업체명)<input type="text" data-pp="who" value="${v('who')}" placeholder="예: 현지 호텔·골프장·항공사·수배 업체"></label>
+      <label>국가<input type="text" data-pp="country" value="${v('country')}" placeholder="예: 말레이시아"></label></div>
+      <div class="tct-r2"><label>개인정보 취급방침 링크<input type="text" data-pp="link" value="${v('link')}" placeholder="https://..."></label></div>
+      <div class="tct-btns" style="justify-content:flex-start;margin:4px 0 6px"><button type="button" class="b" data-act="pprq">📋 동의 요청 문구</button><button type="button" class="b" data-act="ppok">✅ 동의 확인 답장 문구</button></div>
+      <div class="tct-note">고객이 "동의합니다"라고 회신하면 대화방이 동의 기록이 돼요. 보낸 기록은 "마지막 발송 기록"에 남고, 고객 메모에 "여권 동의 확인: 날짜"를 한 줄 적어 두면 좋아요. 여권 사진은 정산 완료 후 대화방·갤러리에서 삭제하세요.</div></div>`;
+  }
+  const MSG_TABS = [['resv','📋 예약 안내'],['passport','🛂 여권 동의 안내'],['confirm','✅ 예약 확정 안내'],['free','🎉 이벤트·자유 안내'],['notice','📢 공지 전달']];
+  const KIND_LABEL = {resv:'예약 안내', passport:'여권 동의 안내', confirm:'예약 확정 안내', free:'이벤트·자유 안내', notice:'공지 전달'};
   // 편집창의 줄(div)마다 글자만 모아 문자열로 — innerText는 빈 줄을 두 번 세는 경우가 있어서 직접 만든다
   const edText = ed => [...ed.childNodes].map(n=>n.textContent).join('\n');
   async function openMsg(){
     const ids = [...H.S.cust.sel]; const recs = rowsById(ids);
     if (!recs.length){ alert('메시지를 보낼 고객을 먼저 선택해 주세요. (목록 왼쪽 체크박스)'); return; }
-    const M = {tab:'resv', chan:'sms', f:defForm('dom'), text:'', texts:{}, raws:{}, htmls:{}, sent:new Set(), noticeId:''};
+    const M = {tab:'resv', chan:'sms', f:defForm('dom'), text:'', texts:{}, raws:{}, htmls:{}, sent:new Set(), noticeId:'', pp:{who:'', country:'', link:PRIV_URL()}};
     // 마지막으로 보낸 내용 불러오기(선택한 고객 중 가장 최근 발송 기록) — 다시 열어도 초기화되지 않게
     try{
       const { data } = await H.client().from('tgt_chat_sessions').select('id,last_msgs').in('id', ids);
       (data||[]).forEach(d=>{ const r = recs.find(x=>x.id===d.id); if (r) r.last_msgs = d.last_msgs || null; });
     }catch(e){}
     const latest = key => recs.map(r=>(r.last_msgs||{})[key]).filter(Boolean).sort((x,y)=>String(y.at).localeCompare(String(x.at)))[0];
-    ['resv','confirm','free','notice'].forEach(k=>{ const x = latest(k); if (!x) return; M.texts[k] = x.text||''; if (x.html) M.htmls[k] = x.html; else if (x.raw) M.raws[k] = x.raw; if (k==='notice') M.noticeId = x.noticeId||''; });
+    ['resv','passport','confirm','free','notice'].forEach(k=>{ const x = latest(k); if (!x) return; if (k==='passport' && x.pp) Object.assign(M.pp, x.pp); M.texts[k] = x.text||''; if (x.html) M.htmls[k] = x.html; else if (x.raw) M.raws[k] = x.raw; if (k==='notice') M.noticeId = x.noticeId||''; });
     const fx = [latest('resv'), latest('confirm')].filter(x=>x && x.form).sort((x,y)=>String(y.at).localeCompare(String(x.at)))[0];
     if (fx){ M.f = fixMeals(Object.assign(defForm(fx.form.ver==='ovs' ? 'ovs' : 'dom'), fx.form)); syncDays(M.f); }
     const m = modal(''); m.ov.dataset.keep = '1';
@@ -364,7 +394,7 @@ const rw = (course, times)=>({hide:true, course, times});
     // 탭을 열 때: 저장된 내용이 있으면 그대로, 없으면 새로 만든다
     function openTab(k){
       M.tab = k; syncDays(M.f);
-      if (M.texts[k] == null || (isResv() && M.texts[k] === '')){ if (isResv()){ const raw = genResv(M.f, k); M.texts[k] = clean(raw); M.raws[k] = raw; } else M.texts[k] = ''; }
+      if (M.texts[k] == null || (isResv() && M.texts[k] === '')){ if (isResv()){ const raw = genResv(M.f, k); M.texts[k] = clean(raw); M.raws[k] = raw; } else if (k==='passport'){ const raw = genPassport(M.pp); M.texts[k] = clean(raw); M.raws[k] = raw; } else M.texts[k] = ''; }
       M.text = M.texts[k] || '';
     }
     function paint(){
@@ -375,6 +405,7 @@ const rw = (course, times)=>({hide:true, course, times});
       const tabs = MSG_TABS;
       let panel = '';
       if (M.tab==='notice'){ const ns = notices(); panel = `<div class="tct-sec"><h4>📢 전체 공지에서 불러오기</h4><select data-notice><option value="">공지를 선택하세요</option>${ns.map(n=>`<option value="${esc(n.id)}" ${M.noticeId===n.id?'selected':''}>${esc(toPlain(n.title).slice(0,60))}</option>`).join('')}</select>${ns.length?'':'<div class="tct-note">등록된 공지가 없어요(관리자 패널 › 전체 공지).</div>'}</div>`; }
+      else if (M.tab==='passport') panel = passportFormHTML(M.pp);
       else if (isResv()) panel = resvFormHTML(M.f, M.tab);
       else panel = `<div class="tct-sec"><h4>🎉 이벤트·자유 안내</h4><div class="tct-btns" style="justify-content:flex-start;margin:0 0 6px"><button type="button" class="b" data-act="preset" data-p="event">이벤트 안내 양식</button><button type="button" class="b" data-act="preset" data-p="info">일반 안내 양식</button><button type="button" class="b" data-act="name">＋ {고객명} 넣기</button></div></div>`;
       const fmt = [['bold','<b>B</b>','굵게'],['underline','<u>U</u>','밑줄'],['sep'],['fc:#1d4ed8','<span style="color:#1d4ed8">●</span> 파랑','글자색 파랑'],['fc:#c0392b','<span style="color:#c0392b">●</span> 빨강','글자색 빨강'],['fc:#1b2536','<span style="color:#1b2536">●</span> 검정','글자색 검정'],['clear','서식 지우기','선택한 글자의 서식 지우기'],['sep'],['ins:────────','─ 구분선','구분선 넣기'],['ins:✓ ','✓ 포함','포함 줄 머리'],['ins:X ','X 불포함','불포함 줄 머리'],['ins:▶ ','▶','▶ 넣기'],['ins:※ ','※','※ 넣기'],['ins:{고객명}','{고객명}','고객 이름 자리']]
@@ -394,7 +425,7 @@ const rw = (course, times)=>({hide:true, course, times});
       if (M.sent.has(id)) return; M.sent.add(id);
       const r = recs.find(x=>x.id===id); if (!r) return;
       const now = new Date().toISOString(), tab = M.tab;
-      const entry = {text:M.texts[tab]||M.text, html:M.htmls[tab]||'', raw:M.htmls[tab] ? '' : (M.raws[tab]||''), at:now}; if (isResv()) entry.form = M.f; if (tab==='notice') entry.noticeId = M.noticeId;
+      const entry = {text:M.texts[tab]||M.text, html:M.htmls[tab]||'', raw:M.htmls[tab] ? '' : (M.raws[tab]||''), at:now}; if (isResv()) entry.form = M.f; if (tab==='passport') entry.pp = M.pp; if (tab==='notice') entry.noticeId = M.noticeId;
       const lm = Object.assign({}, r.last_msgs||{}, {[tab]:entry}), ls = Object.assign({}, r.last_sent||{}, {[tab]:now});
       const patch = {last_msgs:lm, last_sent:ls};
       if (tab==='resv' || tab==='confirm'){
@@ -423,6 +454,8 @@ const rw = (course, times)=>({hide:true, course, times});
       if (a==='close'){ m.close(); return; }
       if (a==='tab'){ openTab(t.dataset.t); draw(); return; }
       if (a==='chan'){ M.chan = t.dataset.c; draw(); return; }
+      if (a==='pprq'){ const raw = genPassport(M.pp); setText(raw); return; }
+      if (a==='ppok'){ setText(PASSPORT_OK); return; }
       if (a==='addrow'){ const rows = M.f.days[+t.dataset.d].rows; rows.push({...newRow(), hide: rows.every(x=>x.hide)}); draw(); regen(); return; }
       if (a==='delrow'){ const rows = M.f.days[+t.dataset.d].rows; if (rows.length>1) rows.splice(+t.dataset.r,1); else rows[0] = newRow(); draw(); regen(); return; }
       if (a==='deltime'){ const ts = M.f.days[+t.dataset.d].rows[+t.dataset.r].times; if (ts.length>1) ts.pop(); else ts[0] = ''; draw(); regen(); return; }
@@ -441,6 +474,7 @@ const rw = (course, times)=>({hide:true, course, times});
     });
     m.box.addEventListener('input', e=>{
       const t = e.target;
+      if (t.dataset && t.dataset.pp){ M.pp[t.dataset.pp] = t.value; const raw = genPassport(M.pp); M.texts.passport = clean(raw); M.raws.passport = raw; delete M.htmls.passport; M.text = clean(raw); const ed = m.box.querySelector('#tctMsg'); if (ed) ed.innerHTML = linesHTML(raw); refreshRec(); return; }
       if (t.dataset && t.dataset.money!==undefined){ const pos = t.selectionStart||0, before = t.value.slice(0,pos).replace(/\D/g,'').length, raw = digits(t.value); t.value = raw ? won(raw) : ''; let c = 0, i = 0; for (; i<t.value.length && c<before; i++) if (/\d/.test(t.value[i])) c++; try{ t.setSelectionRange(i,i); }catch(_){} }
       if (t.id==='tctMsg'){ syncFromEditor(); refreshRec(); return; }
       bind(t, false);
@@ -472,7 +506,7 @@ const rw = (course, times)=>({hide:true, course, times});
     const r = H.S.cust.rows.find(x=>x.id===id); if (!r) return;
     const { data, error } = await H.client().from('tgt_chat_sessions').select('last_msgs').eq('id', id).maybeSingle();
     if (error){ alert('발송 기록을 불러오지 못했어요: ' + H.errText(error)); return; }
-    const lm = (data && data.last_msgs) || {}, keys = ['resv','confirm','free','notice'].filter(k=>lm[k]);
+    const lm = (data && data.last_msgs) || {}, keys = ['resv','passport','confirm','free','notice'].filter(k=>lm[k]);
     const m = modal(`<h3>📨 마지막 발송 기록 · ${esc(H.S.cust.unmask ? r.name : H.maskName(r.name))}<button type="button" class="x" data-x>×</button></h3>
       ${keys.length ? keys.map(k=>`<div class="tct-sec"><h4>${esc(KIND_LABEL[k])} <span class="tct-note">${esc(new Date(lm[k].at).toLocaleString('ko-KR'))}</span></h4><div class="tct-pv" style="min-height:0;max-height:40vh">${esc(String(lm[k].text||'').split('{고객명}').join(H.S.cust.unmask ? r.name : H.maskName(r.name))).split('\n').map(l=>l?`<div>${l}</div>`:'<div><br></div>').join('')}</div></div>`).join('') : '<div class="tct-note">아직 보낸 메시지 기록이 없어요. (메시지 보내기에서 \'보냄\'을 체크하면 기록돼요)</div>'}
       <div class="tct-btns"><button type="button" class="b" data-x>닫기</button></div>`);

@@ -1438,8 +1438,8 @@ section.block{padding:100px 24px;position:relative}
 .pd-price-overview{margin:0 20px 14px}   /* 💳 요금표 제목(좌우 20px 여백)과 시작 위치를 맞춘다 */
 .pd-guide-note{padding:12px 14px!important;background:rgba(221,179,103,.1);border:1px solid rgba(221,179,103,.3);border-radius:10px;font-size:.8rem;gap:5px!important}
 .pd-passport-note{padding:12px 14px;background:rgba(221,179,103,.1);border:1px solid rgba(221,179,103,.3);border-radius:10px;font-size:.8rem;line-height:1.6;color:rgba(10,23,48,.78)}   /* [추가] 해외 상품 상세 — 여권 정보 안내 */
-.pd-passport-note b{color:var(--gold-deep)}
-.pd-passport-note a{color:#1D4ED8;text-decoration:underline;text-underline-offset:2px;white-space:nowrap}
+.pd-passport-note .pp-title{font-weight:800;color:var(--gold-deep);margin-bottom:4px}
+.pd-passport-note .pp-link{display:inline-block;margin-top:6px;color:#1D4ED8;text-decoration:underline;text-underline-offset:2px}
 .pd-guide-note .row{font-size:.8rem;color:rgba(10,23,48,.78)}
 .pd-guide-note .row .ic:empty{display:none}
 .pd-guide-note .row.row-sub{padding-left:var(--sub-ind1)}
@@ -17419,6 +17419,8 @@ function detectLinkBrand(url){
   return { icon:'🔗', label:'홈페이지에서 보기' };
 }
 
+// 해외 상품 상세 "여권 정보 및 개인정보 보호 안내" 문구
+const PASSPORT_NOTICE_TEXT = '해외 골프여행 예약에 필요한 여권 정보는 사전 안내 및 필요한 동의 절차를 거쳐 수집합니다. 수집된 정보는 예약 및 여행 진행 목적으로만 이용하며, 이용 목적 달성 후 더 이상 필요하지 않은 경우 안전하게 파기합니다.';
 function renderProductDetail(p,cat,idx){
   const c=document.getElementById('pdContent');
   const hasTitleMedia = p.titleMedia && p.titleMedia.url;
@@ -17856,10 +17858,10 @@ function renderProductDetail(p,cat,idx){
     html += `<div class="pd-slot"><div class="pd-section-title">⏰ 예약 · 결제 · 취소 규정</div><div class="pd-check-list plain pd-policy">${bookingPolicyRows}</div></div>`;
   }
 
-  // [추가] 해외 상품: 여권 정보는 예약 확정 시 별도 동의를 받은 뒤 받는다는 안내 + 개인정보 취급방침 링크(예약·결제·취소 규정 바로 아래)
+  // [수정] 해외 상품: "여권 정보 및 개인정보 보호 안내" — 예약·결제·취소 규정 바로 아래(국내 상품에는 보이지 않음). 안내문은 한 군데(PASSPORT_NOTICE_TEXT)에서 고친다
   if (!isDomesticCat(cat.id)){
     const privUrl = (typeof getLegalUrl==='function' && getLegalUrl('privacy')) || '';
-    html += `<div class="pd-slot"><div class="pd-passport-note">🛂 <b>여권 정보 안내</b> — 해외 예약 확정 시 여권 정보(여권번호·영문명·생년월일)가 필요하며, 별도 동의를 받은 뒤 안내드립니다. 여권 정보는 여행 종료·정산 완료 후 즉시 파기합니다.${privUrl?` <a href="${escapeAttr(privUrl)}" target="_blank" rel="noopener">개인정보 취급방침 보기 →</a>`:''}</div></div>`;
+    html += `<div class="pd-slot"><div class="pd-passport-note"><div class="pp-title">🛂 여권 정보 및 개인정보 보호 안내</div><div class="pp-body">${escapeAttr(PASSPORT_NOTICE_TEXT)}</div>${privUrl?`<a class="pp-link" href="${escapeAttr(privUrl)}" target="_blank" rel="noopener">개인정보 처리방침 보기 →</a>`:''}</div></div>`;
   }
 
   // Calendar note (informational)
@@ -19463,7 +19465,7 @@ function switchTab(tab){
 }
 const TGT_CRM_VERSION='2026112002';
 // [추가] 실시간 상담(채팅) — 방문자 화면(assets/live-chat.js)은 상담 버튼을 처음 누를 때, 상담원 화면(assets/admin-chat.js)은 관리자 로그인 후 불러온다
-const TGT_CHAT_VERSION='2026120901';
+const TGT_CHAT_VERSION='2026121001';
 let _tgtChatLoading = null, _tgtChatAdminLoading = null;
 function tgtLoadScript(src){
   return new Promise((resolve, reject)=>{ const sc = document.createElement('script'); sc.src = src; sc.onload = resolve; sc.onerror = ()=>reject(new Error('load failed: '+src)); document.head.appendChild(sc); });

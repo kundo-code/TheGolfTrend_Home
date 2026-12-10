@@ -308,35 +308,81 @@ const rw = (course, times)=>({hide:true, course, times});
       <div class="tct-sec"><h4><span style="color:#1d4ed8">✅ 포함</span> · <span style="color:#c0392b">❌ 불포함</span> <span class="tct-note">(상태를 고르면 포함/불포함 목록에 자동으로 들어가요)</span></h4>${items}</div>
       </div>`;
   }
-  // 🛂 여권 정보 수집·이용 동의 안내 — 해외 골프 패키지에서 카카오톡·문자로 여권을 받기 전에 보내는 별도 동의 안내(고유식별정보라 일반 항목과 따로 동의를 받는다).
-  // 제공받는 자·국가는 상품마다 달라 입력하고, 비어 있으면 [ ] 자리표시로 남긴다. 법적 필수 고지(항목·목적·보유기간·국외 제공 내용·거부 권리와 불이익)를 모두 담는다
+  // 🛂 여권 정보 수집·이용 및 제공 동의 안내 — 해외 골프 패키지에서 여권을 받기 전에 보내는 별도 동의 안내.
+  // 4개 항목(① 일반 개인정보 수집·이용 ② 고유식별정보(여권번호) 처리 ③ 제3자 제공 ④ 국외 이전)을 항목별로 동의/미동의 회신받는다.
+  // 업체·국가·항목 등은 상품마다 달라 입력하고, 비어 있으면 [ … 입력] 자리표시로 남겨 둔다(자리표시가 남아 있으면 보내기가 막힌다).
   const PRIV_URL = ()=>{ try{ return (typeof getLegalUrl==='function' && getLegalUrl('privacy')) || ''; }catch(e){ return ''; } };
+  const PP_DEF = {extra:'', tpName:'', tpItems:'영문 성명, 생년월일, 여권번호', tpPurpose:'해외 항공·숙소·골프장 예약 업무', tpKeep:'',
+    ovCountry:'', ovName:'', ovContact:'', ovItems:'영문 성명, 생년월일, 여권번호', ovWhen:'예약·발권 진행 시', ovHow:'', ovPurpose:'해외 항공·숙소·골프장 예약 업무', ovKeep:'', link:''};
+  const PP_BAR = '━━━━━━━━━━━━━━';
   function genPassport(pp){
-    const who = (pp.who||'').trim() || '[제공받는 업체명 입력]', ct = (pp.country||'').trim() || '[국가 입력]', link = (pp.link||'').trim();
-    return ['안녕하세요, {고객명}님. 더골프트렌드입니다.','',
-      '해외 골프 패키지 예약(항공·숙소·골프장 수배)을 위해 여권 정보가 필요합니다. 아래 내용을 확인하신 뒤 "동의합니다"라고 회신해 주세요.','',
-      '📋 여권 정보 수집·이용 동의 안내',
-      '■ 수집 항목: 여권번호, 영문 성명, 생년월일 (여권 사본 사진 포함)',
-      '■ 이용 목적: 항공권 발권 및 현지 숙소·골프장 예약',
-      '■ 보유·이용 기간: 여행 종료 및 정산 완료 후 즉시 파기 (분쟁·법령상 보존 사유가 있으면 그 사유가 끝날 때까지)',
-      '■ 해외 제공: 예약을 위해 최소한의 정보를 현지 업체에 제공합니다.',
-      '  - 제공받는 자: ' + who,
-      '  - 국가: ' + ct,
-      '  - 제공 시기: 예약 진행 시',
-      '  - 이용 목적·보유 기간: 해당 예약 처리 목적 달성 시까지',
-      '■ 동의 거부: 동의를 거부하실 수 있으나, 여권 정보 없이는 해외 항공권과 현지 예약을 진행할 수 없습니다.','',
-      '자세한 내용은 개인정보 취급방침에서 확인하실 수 있습니다.'].concat(link ? [link] : []).concat(['',
-      '동의하시면 "동의합니다"를 입력해 주세요. 동의 확인 후 여권 사진을 보내 주시면 됩니다.','☎ 010-9405-6842']).join('\n');
+    const q = (k, label) => (pp[k]||'').trim() || `[${label} 입력]`;
+    const extra = (pp.extra||'').trim();
+    return [
+      '㈜더골프트렌드','',
+      '안녕하세요, {고객명}님.','㈜더골프트렌드입니다.','',
+      '고객님의 안전하고 원활한 해외 골프여행 예약을 위해 필요한 여권 정보의 수집·이용 및 제공에 대해 안내드립니다.','',
+      '아래 내용을 확인하신 후 각 항목의 동의 여부를 회신해 주세요.','',
+      PP_BAR,'🛂 여권 정보 수집·이용 및 제공 동의',PP_BAR,'',
+      '① 일반 개인정보 수집·이용','',
+      '■ 수집 항목','영문 성명, 생년월일' + (extra ? ', ' + extra : ''),'',
+      '■ 이용 목적','항공권 예약·발권 및 해외 숙소·골프장 예약 등 여행계약 이행','',
+      '■ 보유 기간','예약 및 여행 진행 등 이용 목적이 달성되어 더 이상 필요하지 않을 때까지','',
+      '■ 동의 거부 권리','동의를 거부하실 수 있으나, 해당 정보가 필수적인 예약 서비스의 이용이 제한될 수 있습니다.','',
+      '② 고유식별정보 처리','',
+      '■ 수집 항목','여권번호','',
+      '■ 이용 목적','항공권 예약·발권 및 여권번호가 필요한 해외 예약 업무','',
+      '■ 보유 기간','이용 목적 달성 후 더 이상 필요하지 않은 경우 지체 없이 파기','',
+      '■ 동의 거부 권리','동의를 거부하실 수 있으나, 여권번호가 필수적인 예약 서비스의 이용이 제한될 수 있습니다.','',
+      '③ 개인정보 제3자 제공','',
+      '■ 제공받는 자: ' + q('tpName','업체명'),
+      '■ 제공 항목: ' + q('tpItems','제공 항목'),
+      '■ 이용 목적: ' + q('tpPurpose','이용 목적'),
+      '■ 보유 기간: ' + q('tpKeep','업체 보유 기간'),'',
+      '동의를 거부하실 수 있으나, 해당 정보가 필수적인 예약 서비스의 이용이 제한될 수 있습니다.','',
+      '④ 개인정보 국외 이전','',
+      '■ 이전 국가: ' + q('ovCountry','국가명'),
+      '■ 이전받는 자: ' + q('ovName','업체명'),
+      '■ 연락처: ' + q('ovContact','전화번호 또는 이메일'),
+      '■ 이전 항목: ' + q('ovItems','이전 항목'),
+      '■ 이전 시기: ' + q('ovWhen','이전 시기'),
+      '■ 이전 방법: ' + q('ovHow','전송 방법'),
+      '■ 이용 목적: ' + q('ovPurpose','이용 목적'),
+      '■ 보유 기간: ' + q('ovKeep','업체 보유 기간'),'',
+      '국외 이전에 대한 동의를 거부하실 수 있습니다. 동의 거부 또는 철회는 본 메시지에 회신하거나 고객센터로 요청하실 수 있으며, 해당 정보의 국외 이전이 필수적인 예약 서비스는 이용이 제한될 수 있습니다.','',
+      PP_BAR,'📋 동의 여부 회신 방법',PP_BAR,'',
+      '아래 항목별로 동의 또는 미동의를 선택하여 회신해 주세요.','',
+      '① 개인정보 수집·이용: 동의 / 미동의','② 고유식별정보 처리: 동의 / 미동의','③ 개인정보 제3자 제공: 동의 / 미동의','④ 개인정보 국외 이전: 동의 / 미동의','',
+      '동의 확인 후 필요한 여권 정보 제출 방법을 안내해 드리겠습니다.','',
+      '수집한 개인정보는 안내드린 목적에 한하여 이용하며, 관계 법령에 따라 보존해야 하는 정보를 제외하고 이용 목적이 달성되면 지체 없이 파기합니다.','',
+      '자세한 내용은 개인정보 처리방침에서 확인하실 수 있습니다.', q('link','처리방침 링크'),'',
+      '고객님의 소중한 개인정보를 안전하게 관리하겠습니다.','',
+      '㈜더골프트렌드','☎ 010-9405-6842'].join('\n');
   }
-  const PASSPORT_OK = '{고객명}님, 여권 정보 수집·이용 동의가 확인되었습니다.\n여권 사진을 보내 주세요. 정산 완료 후 파기하며, 다른 분께는 공유하지 말아 주세요.\n☎ 010-9405-6842';
-  function passportFormHTML(pp){
+  const PASSPORT_OK = ['{고객명}님, 감사합니다.','개인정보 처리에 대한 동의 여부가 확인되었습니다.','',
+    '예약에 필요한 여권 정보를 안내드린 방법으로 제출해 주세요.','',
+    '여권 사본이 필요한 경우에는 반드시 본인과 담당자 간의 1:1 대화방 또는 별도로 안내드리는 보안 제출 경로를 이용해 주시기 바랍니다.','',
+    '제출하신 여권 정보는 예약 및 여행 진행 목적으로만 사용하며, 이용 목적 달성 후 더 이상 필요하지 않은 경우 지체 없이 파기합니다.','',
+    '고객님의 소중한 개인정보를 안전하게 관리하겠습니다.','','㈜더골프트렌드','☎ 010-9405-6842'].join('\n');
+  const PP_IS_OK = t => /동의 여부가 확인되었습니다/.test(String(t||''));
+  const PP_CONS = [['c1','① 개인정보 수집·이용'],['c2','② 고유식별정보 처리'],['c3','③ 개인정보 제3자 제공'],['c4','④ 개인정보 국외 이전']];
+  function passportFormHTML(pp, cons){
     const v = x => esc(pp[x]||'');
-    return `<div class="tct-sec"><h4>🛂 여권 정보 수집·이용 동의 안내 <span class="tct-note">(해외 골프 패키지 고객에게 여권을 요청하기 전에 보내는 별도 동의 안내예요)</span></h4>
-      <div class="tct-r1"><label>제공받는 자(현지 업체명)<input type="text" data-pp="who" value="${v('who')}" placeholder="예: 현지 호텔·골프장·항공사·수배 업체"></label>
-      <label>국가<input type="text" data-pp="country" value="${v('country')}" placeholder="예: 말레이시아"></label></div>
-      <div class="tct-r2"><label>개인정보 취급방침 링크<input type="text" data-pp="link" value="${v('link')}" placeholder="https://..."></label></div>
-      <div class="tct-btns" style="justify-content:flex-start;margin:4px 0 6px"><button type="button" class="b" data-act="pprq">📋 동의 요청 문구</button><button type="button" class="b" data-act="ppok">✅ 동의 확인 답장 문구</button></div>
-      <div class="tct-note">고객이 "동의합니다"라고 회신하면 대화방이 동의 기록이 돼요. 보낸 기록은 "마지막 발송 기록"에 남고, 고객 메모에 "여권 동의 확인: 날짜"를 한 줄 적어 두면 좋아요. 여권 사진은 정산 완료 후 대화방·갤러리에서 삭제하세요.</div></div>`;
+    const f = (k, lab, ph) => `<label>${lab}<input type="text" data-pp="${k}" value="${v(k)}" placeholder="${esc(ph||'')}"></label>`;
+    const all = PP_CONS.every(([k])=>cons[k]);
+    return `<div class="tct-sec"><h4>🛂 여권 정보 수집·이용 및 제공 동의 <span class="tct-note">(해외 골프 패키지 고객에게 여권을 받기 전에 보내는 별도 동의 안내 · 4개 항목을 따로 동의받아요)</span></h4>
+      <div class="tct-r2">${f('extra','① 그 밖의 수집 항목(없으면 비워 두세요)','예: 항공 마일리지 번호')}</div>
+      <h4 style="margin-top:10px">③ 제3자 제공</h4>
+      <div class="tct-r1">${f('tpName','제공받는 자(업체명)','예: ○○호텔')}${f('tpItems','제공 항목','')}${f('tpPurpose','이용 목적','')}</div>
+      <div class="tct-r2">${f('tpKeep','해당 업체의 실제 보유 기간','예: 예약 처리 후 30일')}</div>
+      <h4 style="margin-top:10px">④ 국외 이전 <button type="button" class="b" data-act="pp3to4" style="margin-left:6px">③ 내용 복사</button></h4>
+      <div class="tct-r1">${f('ovCountry','이전 국가','예: 말레이시아')}${f('ovName','이전받는 자(업체명)','')}${f('ovContact','연락처(전화·이메일)','')}</div>
+      <div class="tct-r1">${f('ovItems','이전 항목','')}${f('ovWhen','이전 시기','')}${f('ovHow','이전 방법','예: 카카오톡 1:1 대화·이메일')}</div>
+      <div class="tct-r1">${f('ovPurpose','이용 목적','')}${f('ovKeep','해당 업체의 실제 보유 기간','')}${f('link','개인정보 처리방침 링크','https://...')}</div>
+      <h4 style="margin-top:10px">✅ 고객 회신 확인 <span class="tct-note">(고객이 4개 항목을 모두 "동의"로 회신한 것을 확인한 뒤 체크해요)</span></h4>
+      <div class="tct-chs" style="gap:10px;flex-wrap:wrap">${PP_CONS.map(([k,l])=>`<label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer"><input type="checkbox" data-cons="${k}" ${cons[k]?'checked':''}> ${l}</label>`).join('')}</div>
+      <div class="tct-btns" style="justify-content:flex-start;margin:8px 0 6px"><button type="button" class="b" data-act="pprq">📋 동의 요청 문구</button><button type="button" class="b" data-act="ppok" ${all?'':'disabled'} title="${all?'':'4개 항목이 모두 동의로 확인되어야 보낼 수 있어요'}">✅ 동의 확인 답장 문구</button></div>
+      <div class="tct-note">동의 확인 답장은 위 4개 항목이 모두 체크된 경우에만 넣고 보낼 수 있어요(미동의가 하나라도 있으면 보낼 수 없어요). 빈 칸([ … 입력])이 남아 있으면 동의 요청 문구도 보낼 수 없어요. 여러 명을 함께 보낼 때는 한 명씩 확인한 뒤 보내세요. 보낸 기록은 "마지막 발송 기록"에 남고, 고객 메모에 "여권 동의 확인: 날짜"를 한 줄 적어 두면 좋아요. 여권 사진은 정산 완료 후 대화방·갤러리에서 삭제하세요.</div></div>`;
   }
   const MSG_TABS = [['resv','📋 예약 안내'],['passport','🛂 여권 동의 안내'],['confirm','✅ 예약 확정 안내'],['free','🎉 이벤트·자유 안내'],['notice','📢 공지 전달']];
   const KIND_LABEL = {resv:'예약 안내', passport:'여권 동의 안내', confirm:'예약 확정 안내', free:'이벤트·자유 안내', notice:'공지 전달'};
@@ -345,14 +391,14 @@ const rw = (course, times)=>({hide:true, course, times});
   async function openMsg(){
     const ids = [...H.S.cust.sel]; const recs = rowsById(ids);
     if (!recs.length){ alert('메시지를 보낼 고객을 먼저 선택해 주세요. (목록 왼쪽 체크박스)'); return; }
-    const M = {tab:'resv', chan:'sms', f:defForm('dom'), text:'', texts:{}, raws:{}, htmls:{}, sent:new Set(), noticeId:'', pp:{who:'', country:'', link:PRIV_URL()}};
+    const M = {tab:'resv', chan:'sms', f:defForm('dom'), text:'', texts:{}, raws:{}, htmls:{}, sent:new Set(), noticeId:'', pp:Object.assign({}, PP_DEF, {link:PRIV_URL()}), cons:{c1:false, c2:false, c3:false, c4:false}};
     // 마지막으로 보낸 내용 불러오기(선택한 고객 중 가장 최근 발송 기록) — 다시 열어도 초기화되지 않게
     try{
       const { data } = await H.client().from('tgt_chat_sessions').select('id,last_msgs').in('id', ids);
       (data||[]).forEach(d=>{ const r = recs.find(x=>x.id===d.id); if (r) r.last_msgs = d.last_msgs || null; });
     }catch(e){}
     const latest = key => recs.map(r=>(r.last_msgs||{})[key]).filter(Boolean).sort((x,y)=>String(y.at).localeCompare(String(x.at)))[0];
-    ['resv','passport','confirm','free','notice'].forEach(k=>{ const x = latest(k); if (!x) return; if (k==='passport' && x.pp) Object.assign(M.pp, x.pp); M.texts[k] = x.text||''; if (x.html) M.htmls[k] = x.html; else if (x.raw) M.raws[k] = x.raw; if (k==='notice') M.noticeId = x.noticeId||''; });
+    ['resv','passport','confirm','free','notice'].forEach(k=>{ const x = latest(k); if (!x) return; if (k==='passport'){ if (x.pp) Object.assign(M.pp, x.pp); return; } M.texts[k] = x.text||''; if (x.html) M.htmls[k] = x.html; else if (x.raw) M.raws[k] = x.raw; if (k==='notice') M.noticeId = x.noticeId||''; });
     const fx = [latest('resv'), latest('confirm')].filter(x=>x && x.form).sort((x,y)=>String(y.at).localeCompare(String(x.at)))[0];
     if (fx){ M.f = fixMeals(Object.assign(defForm(fx.form.ver==='ovs' ? 'ovs' : 'dom'), fx.form)); syncDays(M.f); }
     const m = modal(''); m.ov.dataset.keep = '1';
@@ -405,7 +451,7 @@ const rw = (course, times)=>({hide:true, course, times});
       const tabs = MSG_TABS;
       let panel = '';
       if (M.tab==='notice'){ const ns = notices(); panel = `<div class="tct-sec"><h4>📢 전체 공지에서 불러오기</h4><select data-notice><option value="">공지를 선택하세요</option>${ns.map(n=>`<option value="${esc(n.id)}" ${M.noticeId===n.id?'selected':''}>${esc(toPlain(n.title).slice(0,60))}</option>`).join('')}</select>${ns.length?'':'<div class="tct-note">등록된 공지가 없어요(관리자 패널 › 전체 공지).</div>'}</div>`; }
-      else if (M.tab==='passport') panel = passportFormHTML(M.pp);
+      else if (M.tab==='passport') panel = passportFormHTML(M.pp, M.cons);
       else if (isResv()) panel = resvFormHTML(M.f, M.tab);
       else panel = `<div class="tct-sec"><h4>🎉 이벤트·자유 안내</h4><div class="tct-btns" style="justify-content:flex-start;margin:0 0 6px"><button type="button" class="b" data-act="preset" data-p="event">이벤트 안내 양식</button><button type="button" class="b" data-act="preset" data-p="info">일반 안내 양식</button><button type="button" class="b" data-act="name">＋ {고객명} 넣기</button></div></div>`;
       const fmt = [['bold','<b>B</b>','굵게'],['underline','<u>U</u>','밑줄'],['sep'],['fc:#1d4ed8','<span style="color:#1d4ed8">●</span> 파랑','글자색 파랑'],['fc:#c0392b','<span style="color:#c0392b">●</span> 빨강','글자색 빨강'],['fc:#1b2536','<span style="color:#1b2536">●</span> 검정','글자색 검정'],['clear','서식 지우기','선택한 글자의 서식 지우기'],['sep'],['ins:────────','─ 구분선','구분선 넣기'],['ins:✓ ','✓ 포함','포함 줄 머리'],['ins:X ','X 불포함','불포함 줄 머리'],['ins:▶ ','▶','▶ 넣기'],['ins:※ ','※','※ 넣기'],['ins:{고객명}','{고객명}','고객 이름 자리']]
@@ -425,7 +471,7 @@ const rw = (course, times)=>({hide:true, course, times});
       if (M.sent.has(id)) return; M.sent.add(id);
       const r = recs.find(x=>x.id===id); if (!r) return;
       const now = new Date().toISOString(), tab = M.tab;
-      const entry = {text:M.texts[tab]||M.text, html:M.htmls[tab]||'', raw:M.htmls[tab] ? '' : (M.raws[tab]||''), at:now}; if (isResv()) entry.form = M.f; if (tab==='passport') entry.pp = M.pp; if (tab==='notice') entry.noticeId = M.noticeId;
+      const entry = {text:M.texts[tab]||M.text, html:M.htmls[tab]||'', raw:M.htmls[tab] ? '' : (M.raws[tab]||''), at:now}; if (isResv()) entry.form = M.f; if (tab==='passport'){ entry.pp = M.pp; entry.cons = Object.assign({}, M.cons); } if (tab==='notice') entry.noticeId = M.noticeId;
       const lm = Object.assign({}, r.last_msgs||{}, {[tab]:entry}), ls = Object.assign({}, r.last_sent||{}, {[tab]:now});
       const patch = {last_msgs:lm, last_sent:ls};
       if (tab==='resv' || tab==='confirm'){
@@ -438,6 +484,13 @@ const rw = (course, times)=>({hide:true, course, times});
       const hr = H.S.cust.rows.find(x=>x.id===id); Object.assign(r, patch); if (hr && hr!==r) Object.assign(hr, patch);
       refreshRec(); H.renderAll();
     }
+    // 여권 동의 안내 탭 안전장치 — ① 동의 확인 답장은 4개 항목이 모두 동의로 확인된 경우에만, ② 동의 요청 문구는 빈 칸([ … 입력])이 없을 때만 복사·보냄 표시가 된다
+    const consAll = ()=> PP_CONS.every(([k])=>M.cons[k]);
+    const ppBlock = ()=>{
+      if (M.tab!=='passport') return '';
+      if (PP_IS_OK(M.text)) return consAll() ? '' : '동의 확인 답장은 ①~④ 4개 항목이 모두 동의로 확인된 경우에만 보낼 수 있어요. "✅ 고객 회신 확인"의 4개 항목을 모두 체크했는지 확인해 주세요.';
+      return /\[[^\]]*입력\]/.test(M.text) ? '동의 요청 문구에 비어 있는 칸([ … 입력])이 남아 있어요. 입력란을 모두 채운 뒤 보내 주세요.' : '';
+    };
     m.box.addEventListener('mousedown', e=>{ if (e.target.closest('[data-fmt]')) e.preventDefault(); });   // 글자 선택을 유지한 채 서식 버튼 누르기
     m.box.addEventListener('click', async e=>{
       const fb = e.target.closest('[data-fmt]');
@@ -454,27 +507,30 @@ const rw = (course, times)=>({hide:true, course, times});
       if (a==='close'){ m.close(); return; }
       if (a==='tab'){ openTab(t.dataset.t); draw(); return; }
       if (a==='chan'){ M.chan = t.dataset.c; draw(); return; }
-      if (a==='pprq'){ const raw = genPassport(M.pp); setText(raw); return; }
-      if (a==='ppok'){ setText(PASSPORT_OK); return; }
+      if (a==='pprq'){ setText(genPassport(M.pp)); return; }
+      if (a==='ppok'){ if (!consAll()){ alert('①~④ 4개 항목이 모두 동의로 확인된 경우에만 동의 확인 답장을 넣을 수 있어요.'); return; } setText(PASSPORT_OK); return; }
+      if (a==='pp3to4'){ const P = M.pp; P.ovName = P.tpName; P.ovItems = P.tpItems; P.ovPurpose = P.tpPurpose; P.ovKeep = P.tpKeep; setText(genPassport(P)); draw(); return; }
       if (a==='addrow'){ const rows = M.f.days[+t.dataset.d].rows; rows.push({...newRow(), hide: rows.every(x=>x.hide)}); draw(); regen(); return; }
       if (a==='delrow'){ const rows = M.f.days[+t.dataset.d].rows; if (rows.length>1) rows.splice(+t.dataset.r,1); else rows[0] = newRow(); draw(); regen(); return; }
       if (a==='deltime'){ const ts = M.f.days[+t.dataset.d].rows[+t.dataset.r].times; if (ts.length>1) ts.pop(); else ts[0] = ''; draw(); regen(); return; }
       if (a==='addtime'){ M.f.days[+t.dataset.d].rows[+t.dataset.r].times.push(''); draw(); return; }
       if (a==='name'){ const ta = m.box.querySelector('#tctMsg'); ta.focus(); document.execCommand('insertText', false, '{고객명}'); syncFromEditor(); refreshRec(); return; }
       if (a==='preset'){ setText(t.dataset.p==='event' ? '안녕하세요, {고객명}님.\n더골프트렌드입니다.\n\n🎉 이벤트 안내\n- 이벤트명:\n- 기간:\n- 혜택:\n- 신청 방법:\n\n궁금하신 점은 언제든 문의해 주세요. 감사합니다.\n☎ 010-9405-6842' : '안녕하세요, {고객명}님.\n더골프트렌드입니다.\n\n안내 말씀드립니다.\n\n\n감사합니다.\n☎ 010-9405-6842'); return; }
+      if ((a==='copy' || a==='app') && ppBlock()){ alert(ppBlock()); return; }
       if (a==='copy'){ const r = recs.find(x=>x.id===t.dataset.id); const ok = await copy(personal(r), richFor(r)); t.textContent = ok ? '복사됨 ✓' : '복사 실패'; setTimeout(()=>{ t.textContent = '내용 복사'; }, 1500); return; }
       if (a==='app'){ const r = recs.find(x=>x.id===t.dataset.id); const ok = await copy(personal(r), richFor(r)); markSent(r.id); if (t.dataset.u) setTimeout(()=>{ try{ location.href = t.dataset.u; }catch(_){} }, 150); t.textContent = ok ? '복사됨 ✓' : '복사 실패'; return; }
-      if (a==='mark' && t.tagName==='A'){ markSent(t.dataset.id); }
+      if (a==='mark' && t.tagName==='A'){ const bk = ppBlock(); if (bk){ e.preventDefault(); alert(bk); return; } markSent(t.dataset.id); }
     });
     m.box.addEventListener('change', e=>{
       const t = e.target;
       if (t.matches('[data-notice]')){ M.noticeId = t.value; const n = notices().find(x=>x.id===t.value); setText(n ? `안녕하세요, {고객명}님.\n더골프트렌드입니다.\n\n📢 ${toPlain(n.title)}\n\n${toPlain(n.body)}\n\n감사합니다.` : ''); return; }
-      if (t.dataset.act==='mark'){ if (t.checked) markSent(t.dataset.id); else M.sent.delete(t.dataset.id); return; }
+      if (t.dataset.act==='mark'){ if (t.checked){ const bk = ppBlock(); if (bk){ t.checked = false; alert(bk); return; } markSent(t.dataset.id); } else M.sent.delete(t.dataset.id); return; }
       bind(t, true);
     });
     m.box.addEventListener('input', e=>{
       const t = e.target;
       if (t.dataset && t.dataset.pp){ M.pp[t.dataset.pp] = t.value; const raw = genPassport(M.pp); M.texts.passport = clean(raw); M.raws.passport = raw; delete M.htmls.passport; M.text = clean(raw); const ed = m.box.querySelector('#tctMsg'); if (ed) ed.innerHTML = linesHTML(raw); refreshRec(); return; }
+      if (t.dataset && t.dataset.cons){ M.cons[t.dataset.cons] = !!t.checked; const ok = m.box.querySelector('[data-act="ppok"]'); if (ok){ ok.disabled = !consAll(); ok.title = consAll() ? '' : '4개 항목이 모두 동의로 확인되어야 보낼 수 있어요'; } if (!consAll() && PP_IS_OK(M.text)) setText(genPassport(M.pp)); return; }
       if (t.dataset && t.dataset.money!==undefined){ const pos = t.selectionStart||0, before = t.value.slice(0,pos).replace(/\D/g,'').length, raw = digits(t.value); t.value = raw ? won(raw) : ''; let c = 0, i = 0; for (; i<t.value.length && c<before; i++) if (/\d/.test(t.value[i])) c++; try{ t.setSelectionRange(i,i); }catch(_){} }
       if (t.id==='tctMsg'){ syncFromEditor(); refreshRec(); return; }
       bind(t, false);

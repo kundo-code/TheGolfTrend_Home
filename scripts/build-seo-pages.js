@@ -295,8 +295,10 @@ ${trackScript(track)}
 `;
 }
 
+// 상담 버튼: 검색엔진이 '/?p=…' 주소를 따라가면 같은 홈페이지의 중복 주소로 잡혀 Search Console에 '대체 페이지·리디렉션' 항목이 쌓인다.
+//   그래서 링크 주소는 홈(/#booking)으로 두고, 사람이 누르면 자바스크립트로 해당 상품 상세(/?p=…)를 연다.
 const cta = (p, data) => `<div class="cta">
-<a class="pri" href="/?p=${encodeURIComponent(p.catId)}:${p.idx}#booking" rel="nofollow">상담 신청 · 자세히 보기</a>
+<a class="pri" href="/#booking" onclick="location.href='/?p=${encodeURIComponent(p.catId)}:${p.idx}#booking';return false" rel="nofollow">상담 신청 · 자세히 보기</a>
 <a href="tel:${esc(data.contact.phone)}">전화 상담 ${esc(data.contact.phone)}</a>
 <a href="${esc(data.contact.kakaoChat)}" target="_blank" rel="noopener">카카오톡 상담</a></div>`;
 

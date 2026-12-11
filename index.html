@@ -5675,12 +5675,12 @@ button.spot-region-tag:hover{filter:brightness(1.05) saturate(1.05);transform:tr
 button.spot-region-tag:active{filter:brightness(.95);transform:translateY(1px)}
 /* [수정] 이번 주 추천 카드(.spotlight)
    - 지역명+제목보조(.spot-kicker)와 제목(h3) 글자를 1pt씩 키우고, 둘 사이 간격을 반 줄만큼 더 벌린다
-   - 이모지(.emo)에만 흰색 외곽선을 둘러 사진 위에서도 또렷하게 보이게 한다(글자에는 외곽선 없음)
+   - 이모지(.emo)와 색이 적용된 글자(.spot-colored: 항공 포함·불포함, 입력란에서 색을 준 글자 — 흰색·밝은 글자는 제외)에 흰색 외곽선을 둘러 사진 위에서도 또렷하게 보이게 한다
    - 해외/국내 버튼과 '자세히 →' 버튼은 1.5배 크기
    - EDITOR'S PICK 마크와 요금·'자세히 →' 줄은 카드 맨 아래로 붙여, 두 카드의 위치가 같은 높이에 맞도록 한다 */
 .spotlight .spot-kicker{font-size:calc(.95rem + 1pt);margin-bottom:calc(2px + .68em)}
 .spotlight h3{font-size:calc(1.44rem + 3pt);word-break:keep-all}   /* 한글 단어 중간에서 줄이 바뀌지 않게(예: '5일'이 '5 / 일'로 갈라지지 않게) */
-.spotlight .emo{
+.spotlight .emo,.spotlight .spot-colored{
   text-shadow:-1px -1px 0 #fff,0 -1px 0 #fff,1px -1px 0 #fff,-1px 0 0 #fff,1px 0 0 #fff,-1px 1px 0 #fff,0 1px 0 #fff,1px 1px 0 #fff,0 0 3px rgba(255,255,255,.9)}
 .spotlight button.spot-region-tag{font-size:1.32rem;padding:7.5px 24px;border-width:2px}
 .spotlight .spot-cta a{padding:6px 21px;font-size:1.2rem;border-width:2px}
@@ -15572,7 +15572,7 @@ function renderSpotlightSlot(slot, layer, entry){
   const displayPrice=getDisplayPrice(p);
   document.getElementById('spotPrice'+sfx).innerHTML = priceInquiryText(p) ? priceInquiryHTML(p) : `${priceWasHTML(p.fromOriginal, displayPrice, '', p.fromCurrency)}${fmtPrice(displayPrice)}<small><span class="price-unit">${curUnit(p.fromCurrency)}</span>${p.fromLabel!==false?' ~부터':''}</small>`;
   document.getElementById('spotLink'+sfx).onclick=(e)=>{e.preventDefault();openProductDetail(entry.catId, idx)};
-  ['spotKicker','spotTitle','spotMeta','spotMove','spotPros'].forEach(k=>spotWrapEmoji(document.getElementById(k+sfx)));
+  ['spotKicker','spotTitle','spotMeta','spotMove','spotPros'].forEach(k=>{ const el=document.getElementById(k+sfx); spotWrapEmoji(el); spotMarkColored(el); });
 }
 // [추가] 이번 주 추천 카드의 이모지를 .emo로 감싼다 — 글자 속 색 이모지는 CSS만으로 따로 고를 수 없어, 흰색 외곽선(.spotlight .emo)을 입히기 위함
 const SPOT_EMOJI_RE = /\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic}|[\u{1F3FB}-\u{1F3FF}])*/gu;
@@ -15589,6 +15589,15 @@ function spotWrapEmoji(el){
     });
     if (last < txt.length) frag.appendChild(document.createTextNode(txt.slice(last)));
     t.parentNode.replaceChild(frag, t);
+  });
+}
+// [추가] 색이 적용된 글자(항공 포함·불포함, 입력란에서 색을 지정한 글자)에 .spot-colored를 붙인다 — 흰색에 가까운 글자는 외곽선이 오히려 번져 보이므로 제외
+function spotMarkColored(el){
+  if (!el) return;
+  el.querySelectorAll('[style*="color"], font[color], .airfare-normal, .airfare-excluded').forEach(n=>{
+    const m = /rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/.exec(getComputedStyle(n).color || '');
+    const light = m && +m[1]>225 && +m[2]>225 && +m[3]>225;
+    n.classList.toggle('spot-colored', !!m && !light);
   });
 }
 function renderSpotlight(){

@@ -3837,6 +3837,10 @@ body.widgets-compact .widget-box{--widget-default-fc:#000}
 .cur-calc-row select{padding:8px 10px;border:1px solid rgba(10,23,48,.15);border-radius:8px;font-size:.8rem;flex:1;min-width:120px}
 .cur-calc-lbl{font-size:.8rem;color:rgba(10,23,48,.6)}
 .cur-calc-arrow{font-size:.9rem;color:rgba(10,23,48,.4);flex-shrink:0}
+/* [추가] ⇄ 두 통화 서로 바꾸기 버튼 */
+.cur-calc-swap{flex:0 0 auto;width:34px;height:34px;padding:0;border-radius:50%;border:1.5px solid rgba(180,122,18,.55);background:linear-gradient(180deg,#fffef9,#fdeccb);color:#7d4f0f;font-size:1.05rem;line-height:1;cursor:pointer;box-shadow:0 2px 5px rgba(122,80,8,.25);transition:transform .2s,filter .2s}
+.cur-calc-swap:hover{filter:brightness(1.05);transform:rotate(180deg)}
+.cur-calc-swap:active{filter:brightness(.95)}
 .cur-calc-result{font-size:1.6rem;font-weight:700;color:var(--pine-deep);text-align:center;margin-bottom:14px;padding:10px;background:rgba(10,23,48,.04);border-radius:10px}
 .cur-full-list{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
 .cur-disclaimer{font-size:.66rem;color:rgba(10,23,48,.45);line-height:1.4}
@@ -5647,6 +5651,35 @@ button.spot-region-tag{cursor:pointer;font-family:inherit;border:1.5px solid tra
   color:#7d4f0f;text-shadow:none;box-shadow:inset 0 0 0 1px rgba(222,170,60,.55),var(--gb-shadow);transition:filter .2s,transform .2s}
 button.spot-region-tag:hover{filter:brightness(1.05) saturate(1.05);transform:translateY(-1px)}
 button.spot-region-tag:active{filter:brightness(.95);transform:translateY(1px)}
+/* [수정] 이번 주 추천 카드(.spotlight)
+   - 지역명+제목보조(.spot-kicker)와 제목(h3) 글자를 1pt씩 키우고, 둘 사이 간격을 반 줄만큼 더 벌린다
+   - 색이 적용된 글자와 이모지(.emo)에는 흰색 외곽선을 둘러 사진 위에서도 또렷하게 보이게 한다
+   - 해외/국내 버튼과 '자세히 →' 버튼은 1.5배 크기
+   - EDITOR'S PICK 마크와 요금·'자세히 →' 줄은 카드 맨 아래로 붙여, 두 카드의 위치가 같은 높이에 맞도록 한다 */
+.spotlight .spot-kicker{font-size:calc(.95rem + 1pt);margin-bottom:calc(2px + .68em)}
+.spotlight h3{font-size:calc(1.44rem + 3pt)}
+.spotlight .emo,.spotlight [style*="color"],.spotlight .airfare-normal,.spotlight .airfare-excluded{
+  text-shadow:-1px -1px 0 #fff,0 -1px 0 #fff,1px -1px 0 #fff,-1px 0 0 #fff,1px 0 0 #fff,-1px 1px 0 #fff,0 1px 0 #fff,1px 1px 0 #fff,0 0 3px rgba(255,255,255,.9)}
+.spotlight button.spot-region-tag{font-size:1.32rem;padding:7.5px 24px;border-width:2px}
+.spotlight .spot-cta a{padding:6px 21px;font-size:1.2rem;border-width:2px}
+.spotlight .spot-tag-row{margin-top:auto}
+/* [변경] 환율 계산기·여행지 둘러보기·상담 신청하기·AI 추천 받기 버튼 — 모양·크기는 그대로, 티타임 상담 버튼(.btn-ghost)처럼 아이보리 면 + 금속 골드 테두리 */
+:root .gb-cream,:root .gb-cream:hover,:root .gb-cream:active,:root .gb-cream:focus-visible{
+  background:var(--gb-gloss) padding-box,var(--gb-cream-face) padding-box,var(--gb-rim) border-box;
+  color:#7d4f0f;text-shadow:none;
+  box-shadow:inset 0 0 0 1px rgba(222,170,60,.55),var(--gb-shadow)}
+:root .ai-submit-btn.gb-cream-sq,:root .ai-submit-btn.gb-cream-sq:hover,:root .ai-submit-btn.gb-cream-sq:active,:root .ai-submit-btn.gb-cream-sq:focus-visible{
+  background:
+    radial-gradient(ellipse 70% 100% at 12% 0%,rgba(255,255,255,.7) 0%,rgba(255,255,255,0) 65%) padding-box,
+    linear-gradient(180deg,#fffef9 0%,#fff6dd 68%,#fdeccb 100%) padding-box,
+    linear-gradient(180deg,#ffeea8 0%,#e9bb48 16%,#b97e10 46%,#8e5a06 60%,#dca83a 82%,#ffe99a 100%) border-box;
+  color:#7d4f0f;text-shadow:none;
+  box-shadow:inset 0 0 0 .5px #c9962b,inset 0 0 0 1.25px #8a5a0a,inset 0 0 0 1.75px rgba(255,226,130,.92),0 5px 12px rgba(122,80,8,.32)}
+/* [추가] 상담 탑승권 오른쪽 안내(.tk-stub) — 실시간 상담 채팅 QR 코드 */
+.tk-qr{margin:22px auto 0;width:100%;max-width:230px;text-align:center}
+.tk-qr img{display:block;width:100%;height:auto;aspect-ratio:1/1;border-radius:6px;background:#fff}
+.tk-qr figcaption{margin-top:12px;font-size:.95rem;font-weight:600;color:rgba(255,255,255,.92);word-break:keep-all}
+@media(max-width:900px){.tk-qr{display:none}}   /* 휴대폰에서는 QR을 스캔할 수 없으므로(단계 안내와 함께) 숨긴다 */
 /* [수정] AI가 고른 추천 여행의 버튼(상세보기·상담 신청) — 사각 골드 버튼(AI 추천 받기와 같은 디자인, 크림/골드 2종) */
 .ai-detail-btn,.ai-detail-btn:hover,.ai-detail-btn:active,.ai-inquire-btn,.ai-inquire-btn:hover,.ai-inquire-btn:active{
   border:1px solid transparent;border-radius:12px;padding:10px 20px;
@@ -6225,7 +6258,7 @@ button.spot-region-tag:active{filter:brightness(.95);transform:translateY(1px)}
         <span class="hv-attr">— Vision · (주)더골프트렌드</span>
       </div>
       <div class="hero-actions">
-        <a href="#destinations" class="btn btn-primary">여행지 둘러보기 →</a>
+        <a href="#destinations" class="btn btn-primary gb-cream">여행지 둘러보기 →</a>
         <a href="#booking" class="btn btn-ghost">티타임 상담</a>
       </div>
     </div>
@@ -6359,7 +6392,7 @@ button.spot-region-tag:active{filter:brightness(.95);transform:translateY(1px)}
           <div id="aiDetailWrap"></div>
         </details>
       </div>
-      <button type="button" class="ai-submit-btn" onclick="runAiRecommend()">✨ AI 추천 받기</button>
+      <button type="button" class="ai-submit-btn gb-cream-sq" onclick="runAiRecommend()">✨ AI 추천 받기</button>
     </div>
     <div class="ai-results" id="aiResults"></div>
   </div>
@@ -6681,7 +6714,7 @@ button.spot-region-tag:active{filter:brightness(.95);transform:translateY(1px)}
                 <label class="lc-row lc-opt"><input type="checkbox" name="consentMarketing"><span><b class="lc-sel">[선택]</b> 여행 소식·혜택 안내 수신에 동의합니다. <button type="button" class="lc-toggle" aria-expanded="false" onclick="toggleLeadConsent(this)">내용 보기</button></span></label>
                 <div class="lc-box" id="leadMarketingBox" hidden></div>
               </div>
-              <button type="submit" class="submit-btn tk-submit">📝 상담 신청하기</button>
+              <button type="submit" class="submit-btn tk-submit gb-cream">📝 상담 신청하기</button>
               <div class="lead-error" id="leadError" role="alert" hidden></div>
               <div class="tk-serial"><div class="barcode" aria-hidden="true"></div><span>SERIAL NUMBER · 신청하시면 접수번호가 발급됩니다</span></div>
             </div>
@@ -6707,6 +6740,7 @@ button.spot-region-tag:active{filter:brightness(.95);transform:translateY(1px)}
           <div class="tk-stub-brand">GOLF PACKAGE</div>
           <div class="tk-stub-sub">골프 패키지 상담 탑승권</div>
           <ol class="tk-steps"><li><b>1</b> 원하는 조건을 눌러 고르고</li><li><b>2</b> 연락처를 남기면</li><li><b>3</b> 24시간 이내 플래너가 연락드려요</li></ol>
+          <figure class="tk-qr"><img src="assets/qr-live-chat.webp" width="230" height="230" alt="실시간 상담 채팅 바로가기 QR 코드" loading="lazy" decoding="async"><figcaption>실시간 상담 채팅 바로가기</figcaption></figure>
         </div>
         </div>
         <div class="tk-stub-lower">
@@ -7954,6 +7988,9 @@ const PE_INHERIT = {
   schedule:         {label:'일정 요약 타임라인', pe:pe=>({s:pe.schedule,t:pe.labels.teeOffTimes}), cm:p=>({s:p.schedule,t:p.labels.teeOffTimes}), key:_peSchKey},
 };
 const PE_INHERIT_KEYS = Object.keys(PE_INHERIT);
+// [수정] 이 요금 항목에 직접 입력한 최소 인원·라운드·숙박·식사·항공 정보는 공통값과 같아도 항목 카드(자세히 보기 요금표)에 그대로 노출한다.
+// 비워 둬서 공통값을 쓰는 칸만 공통 섹션과 중복되지 않게 숨긴다(포함·불포함·요금표 등 긴 내용은 예전처럼 공통과 같으면 한 번만)
+const PE_OWN_SHOW = ['minPeople','rounds','stay','meals','airfare','airPattern','departureAirport','arrAirport','flightNo'];
 // 이 요금 항목에서 실제로 적용되는 값 — 항목 값이 비어 있으면 공통값
 function peEff(p, pe, f){
   const F = PE_INHERIT[f];
@@ -11029,7 +11066,7 @@ function renderCurrencyWidget(){
       <div class="cur-title">실시간 환율${curAnySpread()?`<button type="button" class="cur-sub cur-mode-btn" onclick="toggleCurrencyMode()" title="눌러서 현찰 살 때 ↔ 기준환율 전환" aria-label="환율 기준 전환: 지금 ${curMode()==='cash'?'현찰 살 때':'기준환율'}">${curMode()==='cash'?'현찰 살 때':'기준환율'} ⇄</button>`:''}</div>
       <div class="cur-head-btns">
         <button type="button" class="cur-set-btn" onclick="toggleCurrencyDetail('pick')" title="위젯에 표시할 통화 선택" aria-label="위젯에 표시할 통화 선택">⚙</button>
-        <button type="button" class="cur-calc-btn" onclick="toggleCurrencyDetail()">💱 환율 계산기</button>
+        <button type="button" class="cur-calc-btn gb-cream" onclick="toggleCurrencyDetail()">💱 환율 계산기</button>
       </div>
     </div>
     <div class="cur-list cur-n${show.length}">${show.map(code=>{
@@ -11053,7 +11090,18 @@ function toggleCurrencyDetail(focus){
   }
 }
 let currencyCalcAmount = 10000, currencyCalcFrom = 'KRW', currencyCalcCode = 'USD';
-function setCurrencyCalcAmount(v){ currencyCalcAmount = Number(v)||0; renderCurrencyDetail(); }
+// [수정] 금액 입력 중에는 창 전체를 다시 그리지 않고 결과 칸만 갱신한다 — 전체를 다시 그리면 입력칸이 새로 만들어져 한 글자마다 포커스가 풀렸다
+function curCalcResultText(){
+  const r = currencyConvert(currencyCalcAmount, currencyCalcFrom, currencyCalcCode) || 0;
+  return r.toLocaleString('ko-KR',{maximumFractionDigits:2})+' '+CALC_CURRENCY_LABELS[currencyCalcCode].name;
+}
+function setCurrencyCalcAmount(v){
+  currencyCalcAmount = Math.max(0, Number(v)||0);
+  const el = document.getElementById('curCalcResult');
+  if (el) el.textContent = curCalcResultText(); else renderCurrencyDetail();
+}
+// [추가] ⇄ — 왼쪽(기준) 통화와 오른쪽(환산) 통화를 서로 바꾼다. 입력한 금액은 그대로 두고 방향만 뒤집어 바로 계산한다(예: 원→달러 ⇄ 달러→원)
+function swapCurrencyCalc(){ const t = currencyCalcFrom; currencyCalcFrom = currencyCalcCode; currencyCalcCode = t; renderCurrencyDetail(); }
 function setCurrencyCalcFrom(v){ currencyCalcFrom = v; renderCurrencyDetail(); }
 function setCurrencyCalcCode(v){ currencyCalcCode = v; renderCurrencyDetail(); }
 // [추가] KRW를 기준(pivot)으로 삼아 임의의 두 통화(원화 포함) 사이를 환산 — 달러→다른 외화,
@@ -11074,18 +11122,19 @@ function renderCurrencyDetail(){
   }
   const allCodes = Object.keys(CURRENCY_LABELS);
   const calcCodes = Object.keys(CALC_CURRENCY_LABELS);
-  const result = currencyConvert(currencyCalcAmount, currencyCalcFrom, currencyCalcCode) || 0;
   const updated = currencyData.time_last_update_utc ? new Date(currencyData.time_last_update_utc).toLocaleDateString('ko-KR') : '';
   const calcOptions = (selected)=>calcCodes.map(c=>`<option value="${c}" ${c===selected?'selected':''}>${CALC_CURRENCY_LABELS[c].flag} ${CALC_CURRENCY_LABELS[c].name}(${c})</option>`).join('');
+  // 다시 그리기 전에 금액 입력칸에 커서가 있었다면(설정 변경·시세 갱신으로 다시 그려지는 경우) 그대로 이어서 입력할 수 있게 되돌린다
+  const _ca = document.activeElement, _keepAmt = !!(_ca && _ca.id==='curCalcAmt'), _caPos = _keepAmt ? _ca.selectionStart : null;
   body.innerHTML = `
     ${curAnySpread() ? `<div class="cur-mode-row" role="group" aria-label="환율 기준"><span>환율 기준</span><button type="button" class="cur-chip${curMode()==='cash'?' on':''}" aria-pressed="${curMode()==='cash'}" onclick="setCurrencyMode('cash')">현찰 살 때${curBankName()?`(${escapeAttr(curBankName())})`:''}</button><button type="button" class="cur-chip${curMode()==='base'?' on':''}" aria-pressed="${curMode()==='base'}" onclick="setCurrencyMode('base')">기준환율</button></div>` : ''}
     <div class="cur-calc-row">
-      <input type="number" min="0" step="1" value="${currencyCalcAmount}" oninput="setCurrencyCalcAmount(this.value)">
-      <select onchange="setCurrencyCalcFrom(this.value)">${calcOptions(currencyCalcFrom)}</select>
-      <span class="cur-calc-arrow">→</span>
-      <select onchange="setCurrencyCalcCode(this.value)">${calcOptions(currencyCalcCode)}</select>
+      <input type="number" id="curCalcAmt" inputmode="decimal" min="0" step="any" value="${currencyCalcAmount||''}" aria-label="환산할 금액" oninput="setCurrencyCalcAmount(this.value)">
+      <select onchange="setCurrencyCalcFrom(this.value)" aria-label="바꿀 통화">${calcOptions(currencyCalcFrom)}</select>
+      <button type="button" class="cur-calc-swap" onclick="swapCurrencyCalc()" aria-label="두 통화 서로 바꾸기" title="두 통화를 서로 바꿔서 바로 계산">⇄</button>
+      <select onchange="setCurrencyCalcCode(this.value)" aria-label="환산할 통화">${calcOptions(currencyCalcCode)}</select>
     </div>
-    <div class="cur-calc-result">${result.toLocaleString('ko-KR',{maximumFractionDigits:2})} ${CALC_CURRENCY_LABELS[currencyCalcCode].name}</div>
+    <div class="cur-calc-result" id="curCalcResult" aria-live="polite">${curCalcResultText()}</div>
     <div class="cur-pick" id="curPickBox">
       <div class="cur-pick-head"><b>📌 위젯에 표시할 통화</b><span class="cur-pick-cnt">${currencyPick.length}/${CURRENCY_PICK_MAX}개 선택</span><button type="button" class="cur-pick-reset" onclick="resetCurrencyPick()">기본값(달러·엔화·위안·링깃)</button></div>
       <div class="cur-pick-chips">${allCodes.map(code=>{ const l=CURRENCY_LABELS[code]; return `<button type="button" class="cur-chip${currencyPick.includes(code)?' on':''}" aria-pressed="${currencyPick.includes(code)}" onclick="toggleCurrencyPick('${code}')">${l.flag} ${l.name}</button>`; }).join('')}</div>
@@ -11101,6 +11150,7 @@ function renderCurrencyDetail(){
         : `※ 은행 간 기준환율(${updated} 갱신)입니다. 위 \'환율 기준\'에서 현찰 살 때로 바꿔 볼 수 있으며, 실제 환전 시 금융기관이 고시하는 환율과는 다를 수 있습니다.`)
       : `※ 은행 간 기준환율(${updated} 갱신)이며, 실제 환전 시 금융기관이 고시하는 매매기준율(스프레드 포함)과는 다를 수 있습니다.`}</div>
   `;
+  if (_keepAmt){ const el=document.getElementById('curCalcAmt'); if (el){ el.focus(); try{ if (_caPos!=null) el.setSelectionRange(_caPos,_caPos); }catch(e){} } }
 }
 function initWeatherCurrencyWidgets(){
   // [수정] 위젯이 이제 모바일에서도 노출되므로 화면 너비와 무관하게 항상 가져온다
@@ -12634,7 +12684,7 @@ function rtfToolbarHTML(opts){
     </div>`;
 }
 // [수정] 글자 크기는 pt 단위로 표기·적용
-const RTF_PT_SIZES = [8,9,10,10.5,11,12,13,14,16,18,20,24,28];
+const RTF_PT_SIZES = [8,9,10,10.5,11,11.5,12,13,14,16,18,20,24,28];
 // [수정] 글자 색상 — 네이티브 색상 선택기(input[type=color])는 값이 바뀔 때만 change가 발생해, 방금 쓴 색과
 // 같은 색을 다른 텍스트에 연속으로 적용하면 아무 일도 일어나지 않았다. 팔레트 버튼(클릭할 때마다 적용) +
 // 최근 색 다시 적용(T) 버튼으로 바꿔, 선택한 텍스트에 원하는 색이 항상 적용되게 한다
@@ -15453,6 +15503,24 @@ function renderSpotlightSlot(slot, layer, entry){
   const displayPrice=getDisplayPrice(p);
   document.getElementById('spotPrice'+sfx).innerHTML = priceInquiryText(p) ? priceInquiryHTML(p) : `${priceWasHTML(p.fromOriginal, displayPrice, '', p.fromCurrency)}${fmtPrice(displayPrice)}<small><span class="price-unit">${curUnit(p.fromCurrency)}</span>${p.fromLabel!==false?' ~부터':''}</small>`;
   document.getElementById('spotLink'+sfx).onclick=(e)=>{e.preventDefault();openProductDetail(entry.catId, idx)};
+  ['spotKicker','spotTitle','spotMeta','spotMove','spotPros'].forEach(k=>spotWrapEmoji(document.getElementById(k+sfx)));
+}
+// [추가] 이번 주 추천 카드의 이모지를 .emo로 감싼다 — 글자 속 색 이모지는 CSS만으로 따로 고를 수 없어, 흰색 외곽선(.spotlight .emo)을 입히기 위함
+const SPOT_EMOJI_RE = /\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic}|[\u{1F3FB}-\u{1F3FF}])*/gu;
+function spotWrapEmoji(el){
+  if (!el || !el.firstChild) return;
+  const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), nodes = [];
+  let n; while ((n = w.nextNode())) if (/\p{Extended_Pictographic}/u.test(n.nodeValue)) nodes.push(n);
+  nodes.forEach(t=>{
+    const txt = t.nodeValue, frag = document.createDocumentFragment(); let last = 0;
+    txt.replace(SPOT_EMOJI_RE, (m, off)=>{
+      if (off > last) frag.appendChild(document.createTextNode(txt.slice(last, off)));
+      const sp = document.createElement('span'); sp.className = 'emo'; sp.textContent = m; frag.appendChild(sp);
+      last = off + m.length; return m;
+    });
+    if (last < txt.length) frag.appendChild(document.createTextNode(txt.slice(last)));
+    t.parentNode.replaceChild(frag, t);
+  });
 }
 function renderSpotlight(){
   const overseasList = getSpotlightList('overseas');
@@ -17702,7 +17770,7 @@ function renderProductDetail(p,cat,idx){
           // 다만 "📤 공유"로 이 카드만 이미지로 내보낼 때는 공통값까지 모두 담겨야 하므로, 숨긴 값이
           // 있는 블록은 화면용(pe-only-screen)과 캡처용(pe-only-capture · 전체 값) 두 벌을 렌더링한다
           const eff = f => peEff(p, pe, f);
-          const show = f => peShowField(plan, p, pe, f);
+          const show = f => (PE_OWN_SHOW.includes(f) && !!PE_INHERIT[f].key(PE_INHERIT[f].pe(pe))) || peShowField(plan, p, pe, f);
           const pick = (f, full) => (full || show(f)) ? eff(f) : null;
           const arrTxt = a => (Array.isArray(a)?a:[]).filter(Boolean).join(', ');
           const peMW = pe.metaWide||{};

@@ -1095,6 +1095,12 @@ section.block{padding:100px 24px;position:relative}
 .pd-price-entry .emph.special{background:rgba(255,107,74,.12);color:#D9502E;border:1px solid rgba(255,107,74,.35)}
 .pd-price-entry .pe-headline{display:block;box-sizing:border-box;width:100%;margin-top:3px;padding:5px 12px;border-radius:8px;background:rgba(221,179,103,.2);border:1px solid rgba(221,179,103,.45);color:var(--pine-deep);font-weight:600;font-size:calc(.98rem + 1pt);line-height:1.35;overflow-wrap:anywhere;box-shadow:0 2px 6px rgba(10,23,48,.1),0 1px 2px rgba(10,23,48,.06),inset 0 -1px 0 rgba(10,23,48,.035)} /* 대표 문구 — 연한 색상 박스(박스 가로폭 전체)에 그림자 음영으로 가독성↑, 글자 +1pt, 살짝 아래로 */
 .pd-price-entry .pe-headline.no-shade{box-shadow:none}
+/* [추가] 대표 문구 박스 안 왼쪽 위 — 표시할 월(금색 알약) + 박수(테두리 알약) */
+.pd-price-entry .pe-hl-badges{display:flex;flex-wrap:wrap;justify-content:flex-start;gap:4px 6px;margin:0 0 3px}
+.pd-price-entry .pe-hl-badges span{font-size:.72rem;font-weight:700;line-height:1.5;padding:1px 9px;border-radius:999px;text-shadow:none}
+.pd-price-entry .pe-hl-badges .hb-mon{color:#fff;background:var(--gold-deep)}
+.pd-price-entry .pe-hl-badges .hb-nt{color:var(--gold-deep);background:rgba(255,255,255,.7);border:1px solid rgba(180,122,18,.45)}
+.pd-price-entry .pe-headline.pe-hl-only-badges{padding-top:5px;padding-bottom:4px}
 /* [수정] 요금표 가격 줄 — 정가(취소선)·할인율은 판매가(실결제) 왼쪽에 한 줄로 두고 줄 전체를 오른쪽 끝에 정렬한다. 판매가 글자 크기는 유지하고 정가·할인율만
    화면(카드) 폭에 맞춰 줄여 한 줄에 들어오게 한다(--orig-fs를 fitPriceRows()가 실제 폭을 재서 정함) */
 .pd-price-entry .prices{display:flex;flex-wrap:nowrap;justify-content:flex-end;align-items:baseline;gap:8px;margin-top:2px}
@@ -2780,6 +2786,12 @@ table.rtf-table.rtf-tind3{margin-left:calc(var(--sub-ind1) * 3)!important;width:
 .dp-row-multi .dp-days-lab{font-size:.72rem;font-weight:700;color:var(--nm-text-soft)}
 .dp-row-multi .dp-days-lab em{font-style:normal;font-weight:500}
 .dp-row-multi .adv-chip{padding:5px 10px;font-size:.76rem}
+/* [수정] 출발 요일별 요금 줄 구분 — 줄마다 테두리·왼쪽 강조선·"요금 N" 머리글을 주고 줄 사이를 넓혀, 이어져 보이던 입력 줄이 한눈에 구분되게 한다 */
+.pe-sec .dp-list{counter-reset:dprow;gap:16px}
+.pe-sec .dp-item:has(.dp-row-multi){counter-increment:dprow}
+.pe-sec .dp-row-multi{position:relative;padding:12px 14px 12px;border:1px solid rgba(180,122,18,.38);border-left:5px solid var(--gold-deep,#b47a12);border-radius:12px;background:rgba(255,255,255,.55);box-shadow:0 2px 8px rgba(10,23,48,.1);row-gap:12px}
+.pe-sec .dp-row-multi::before{content:"요금 " counter(dprow);grid-column:1/-1;font-size:.76rem;font-weight:800;color:var(--gold-deep,#b47a12);letter-spacing:.04em;border-bottom:1px dashed rgba(180,122,18,.4);padding-bottom:6px}
+.pe-month-pick{margin-top:2px}
 .pd-day-price-cell .d.multi{white-space:normal;line-height:1.5}
 .pd-day-price-cell .d .dd-part{white-space:nowrap}
 .pd-day-price-cell .d .dd-sep{color:rgba(10,23,48,.35);font-weight:400;white-space:pre-wrap}
@@ -3837,6 +3849,10 @@ body.widgets-compact .widget-box{--widget-default-fc:#000}
 .cur-calc-row select{padding:8px 10px;border:1px solid rgba(10,23,48,.15);border-radius:8px;font-size:.8rem;flex:1;min-width:120px}
 .cur-calc-lbl{font-size:.8rem;color:rgba(10,23,48,.6)}
 .cur-calc-arrow{font-size:.9rem;color:rgba(10,23,48,.4);flex-shrink:0}
+/* [추가] ⇄ 두 통화 서로 바꾸기 버튼 */
+.cur-calc-swap{flex:0 0 auto;width:34px;height:34px;padding:0;border-radius:50%;border:1.5px solid rgba(180,122,18,.55);background:linear-gradient(180deg,#fffef9,#fdeccb);color:#7d4f0f;font-size:1.05rem;line-height:1;cursor:pointer;box-shadow:0 2px 5px rgba(122,80,8,.25);transition:transform .2s,filter .2s}
+.cur-calc-swap:hover{filter:brightness(1.05);transform:rotate(180deg)}
+.cur-calc-swap:active{filter:brightness(.95)}
 .cur-calc-result{font-size:1.6rem;font-weight:700;color:var(--pine-deep);text-align:center;margin-bottom:14px;padding:10px;background:rgba(10,23,48,.04);border-radius:10px}
 .cur-full-list{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
 .cur-disclaimer{font-size:.66rem;color:rgba(10,23,48,.45);line-height:1.4}
@@ -5647,6 +5663,35 @@ button.spot-region-tag{cursor:pointer;font-family:inherit;border:1.5px solid tra
   color:#7d4f0f;text-shadow:none;box-shadow:inset 0 0 0 1px rgba(222,170,60,.55),var(--gb-shadow);transition:filter .2s,transform .2s}
 button.spot-region-tag:hover{filter:brightness(1.05) saturate(1.05);transform:translateY(-1px)}
 button.spot-region-tag:active{filter:brightness(.95);transform:translateY(1px)}
+/* [수정] 이번 주 추천 카드(.spotlight)
+   - 지역명+제목보조(.spot-kicker)와 제목(h3) 글자를 1pt씩 키우고, 둘 사이 간격을 반 줄만큼 더 벌린다
+   - 색이 적용된 글자와 이모지(.emo)에는 흰색 외곽선을 둘러 사진 위에서도 또렷하게 보이게 한다
+   - 해외/국내 버튼과 '자세히 →' 버튼은 1.5배 크기
+   - EDITOR'S PICK 마크와 요금·'자세히 →' 줄은 카드 맨 아래로 붙여, 두 카드의 위치가 같은 높이에 맞도록 한다 */
+.spotlight .spot-kicker{font-size:calc(.95rem + 1pt);margin-bottom:calc(2px + .68em)}
+.spotlight h3{font-size:calc(1.44rem + 3pt);word-break:keep-all}   /* 한글 단어 중간에서 줄이 바뀌지 않게(예: '5일'이 '5 / 일'로 갈라지지 않게) */
+.spotlight .emo,.spotlight [style*="color"],.spotlight .airfare-normal,.spotlight .airfare-excluded{
+  text-shadow:-1px -1px 0 #fff,0 -1px 0 #fff,1px -1px 0 #fff,-1px 0 0 #fff,1px 0 0 #fff,-1px 1px 0 #fff,0 1px 0 #fff,1px 1px 0 #fff,0 0 3px rgba(255,255,255,.9)}
+.spotlight button.spot-region-tag{font-size:1.32rem;padding:7.5px 24px;border-width:2px}
+.spotlight .spot-cta a{padding:6px 21px;font-size:1.2rem;border-width:2px}
+.spotlight .spot-tag-row{margin-top:auto}
+/* [변경] 환율 계산기·여행지 둘러보기·상담 신청하기·AI 추천 받기 버튼 — 모양·크기는 그대로, 티타임 상담 버튼(.btn-ghost)처럼 아이보리 면 + 금속 골드 테두리 */
+:root .gb-cream,:root .gb-cream:hover,:root .gb-cream:active,:root .gb-cream:focus-visible{
+  background:var(--gb-gloss) padding-box,var(--gb-cream-face) padding-box,var(--gb-rim) border-box;
+  color:#7d4f0f;text-shadow:none;
+  box-shadow:inset 0 0 0 1px rgba(222,170,60,.55),var(--gb-shadow)}
+:root .ai-submit-btn.gb-cream-sq,:root .ai-submit-btn.gb-cream-sq:hover,:root .ai-submit-btn.gb-cream-sq:active,:root .ai-submit-btn.gb-cream-sq:focus-visible{
+  background:
+    radial-gradient(ellipse 70% 100% at 12% 0%,rgba(255,255,255,.7) 0%,rgba(255,255,255,0) 65%) padding-box,
+    linear-gradient(180deg,#fffef9 0%,#fff6dd 68%,#fdeccb 100%) padding-box,
+    linear-gradient(180deg,#ffeea8 0%,#e9bb48 16%,#b97e10 46%,#8e5a06 60%,#dca83a 82%,#ffe99a 100%) border-box;
+  color:#7d4f0f;text-shadow:none;
+  box-shadow:inset 0 0 0 .5px #c9962b,inset 0 0 0 1.25px #8a5a0a,inset 0 0 0 1.75px rgba(255,226,130,.92),0 5px 12px rgba(122,80,8,.32)}
+/* [추가] 상담 탑승권 오른쪽 안내(.tk-stub) — 실시간 상담 채팅 QR 코드 */
+.tk-qr{margin:22px auto 0;width:100%;max-width:230px;text-align:center}
+.tk-qr img{display:block;width:100%;height:auto;aspect-ratio:1/1;border-radius:6px;background:#fff}
+.tk-qr figcaption{margin-top:12px;font-size:.95rem;font-weight:600;color:rgba(255,255,255,.92);word-break:keep-all}
+@media(max-width:900px){.tk-qr{display:none}}   /* 휴대폰에서는 QR을 스캔할 수 없으므로(단계 안내와 함께) 숨긴다 */
 /* [수정] AI가 고른 추천 여행의 버튼(상세보기·상담 신청) — 사각 골드 버튼(AI 추천 받기와 같은 디자인, 크림/골드 2종) */
 .ai-detail-btn,.ai-detail-btn:hover,.ai-detail-btn:active,.ai-inquire-btn,.ai-inquire-btn:hover,.ai-inquire-btn:active{
   border:1px solid transparent;border-radius:12px;padding:10px 20px;
@@ -6225,7 +6270,7 @@ button.spot-region-tag:active{filter:brightness(.95);transform:translateY(1px)}
         <span class="hv-attr">— Vision · (주)더골프트렌드</span>
       </div>
       <div class="hero-actions">
-        <a href="#destinations" class="btn btn-primary">여행지 둘러보기 →</a>
+        <a href="#destinations" class="btn btn-primary gb-cream">여행지 둘러보기 →</a>
         <a href="#booking" class="btn btn-ghost">티타임 상담</a>
       </div>
     </div>
@@ -6359,7 +6404,7 @@ button.spot-region-tag:active{filter:brightness(.95);transform:translateY(1px)}
           <div id="aiDetailWrap"></div>
         </details>
       </div>
-      <button type="button" class="ai-submit-btn" onclick="runAiRecommend()">✨ AI 추천 받기</button>
+      <button type="button" class="ai-submit-btn gb-cream-sq" onclick="runAiRecommend()">✨ AI 추천 받기</button>
     </div>
     <div class="ai-results" id="aiResults"></div>
   </div>
@@ -6681,7 +6726,7 @@ button.spot-region-tag:active{filter:brightness(.95);transform:translateY(1px)}
                 <label class="lc-row lc-opt"><input type="checkbox" name="consentMarketing"><span><b class="lc-sel">[선택]</b> 여행 소식·혜택 안내 수신에 동의합니다. <button type="button" class="lc-toggle" aria-expanded="false" onclick="toggleLeadConsent(this)">내용 보기</button></span></label>
                 <div class="lc-box" id="leadMarketingBox" hidden></div>
               </div>
-              <button type="submit" class="submit-btn tk-submit">📝 상담 신청하기</button>
+              <button type="submit" class="submit-btn tk-submit gb-cream">📝 상담 신청하기</button>
               <div class="lead-error" id="leadError" role="alert" hidden></div>
               <div class="tk-serial"><div class="barcode" aria-hidden="true"></div><span>SERIAL NUMBER · 신청하시면 접수번호가 발급됩니다</span></div>
             </div>
@@ -6707,6 +6752,7 @@ button.spot-region-tag:active{filter:brightness(.95);transform:translateY(1px)}
           <div class="tk-stub-brand">GOLF PACKAGE</div>
           <div class="tk-stub-sub">골프 패키지 상담 탑승권</div>
           <ol class="tk-steps"><li><b>1</b> 원하는 조건을 눌러 고르고</li><li><b>2</b> 연락처를 남기면</li><li><b>3</b> 24시간 이내 플래너가 연락드려요</li></ol>
+          <figure class="tk-qr"><img src="assets/qr-live-chat.webp" width="230" height="230" alt="실시간 상담 채팅 바로가기 QR 코드" loading="lazy" decoding="async"><figcaption>실시간 상담 채팅 바로가기</figcaption></figure>
         </div>
         </div>
         <div class="tk-stub-lower">
@@ -7860,14 +7906,51 @@ function dpMonthList(v){ return String(v||'').split(/[,，]/).map(x=>Number(x)).
 function dpMonthsHTML(v){ const l = dpMonthList(v); return l.length ? `<div class="dp-mon">${l.map(m=>`<span>${m}월</span>`).join('')}</div>` : ''; }
 function dpMonthChipsHTML(cur, kind, peIdx, i){
   const on = dpMonthList(cur);
-  return `<div class="dp-days"><span class="dp-days-lab">표시할 월 <em>(선택 · 여러 개 선택 가능 · 출발 요일 바로 위에 노출${on.length?` · ${on.length}개`:''})</em></span><div class="adv-chip-group">${[1,2,3,4,5,6,7,8,9,10,11,12].map(m=>`<button type="button" class="adv-chip ${on.includes(m)?'active':''}" onclick="toggleMonth('${kind}',${peIdx},${i},${m})">${m}월</button>`).join('')}</div></div>`;
+  return `<div class="dp-days"><span class="dp-days-lab">표시할 월 <em>(선택 · 여러 개 선택 가능 · 출발 요일 바로 위에 노출${on.length?` · ${on.length}개`:''})</em></span><div class="adv-chip-group">${[1,2,3,4,5,6,7,8,9,10,11,12].map(m=>`<button type="button" class="adv-chip ${on.includes(m)?'active':''}" data-v="${m}" onclick="toggleMonth('${kind}',${peIdx},${i},${m},this)">${m}월</button>`).join('')}</div></div>`;
 }
-function toggleMonth(kind, peIdx, i, m){
+// [추가] 요금 항목의 "표시할 월" — 요일별 요금 줄마다가 아니라 항목 하나로 통일. pe.showMonths("1,2")가 있으면 그 값(빈 문자열이면 표시 안 함),
+// 아직 정한 적이 없으면 예전에 요일별 요금 줄마다 고른 월을 합쳐서 쓴다(줄 단위 원래 값은 지우지 않고 그대로 보존)
+function peMonthsOf(pe){
+  if (pe && pe.showMonths!==undefined && pe.showMonths!==null) return dpMonthList(pe.showMonths);
+  const all = [];
+  ((pe && pe.dayPrices) || []).forEach(d=>{ if (d && !dpIsMarker(d)) dpMonthList(d.months).forEach(m=>{ if (!all.includes(m)) all.push(m); }); });
+  return all.sort((a,b)=>a-b);
+}
+function peMonthChipsHTML(pe, i){
+  const on = peMonthsOf(pe);
+  return `<div class="dp-days pe-month-pick"><div class="adv-chip-group">${[1,2,3,4,5,6,7,8,9,10,11,12].map(m=>`<button type="button" class="adv-chip ${on.includes(m)?'active':''}" data-v="${m}" onclick="toggleEntryMonth(${i},${m},this)">${m}월</button>`).join('')}</div></div>`;
+}
+// [수정] 칩을 눌렀을 때 편집 화면 전체를 다시 그리지 않고 눌린 칩만 바로 바꾼다 — 전체를 다시 그리면 반응이 느렸다.
+// 저장(전체 상품 직렬화)은 화면이 먼저 갱신된 뒤에 한 번만 한다
+let _advSaveT = 0;
+function advDeferSave(){
+  if (_advSaveT) return;
+  _advSaveT = requestAnimationFrame(()=>setTimeout(()=>{ _advSaveT = 0; saveAdvChange(); }, 0));
+}
+function advChipSync(btn, activeVals){
+  const grp = btn && btn.closest && btn.closest('.adv-chip-group'); if (!grp) return false;
+  const on = activeVals.map(String);
+  grp.querySelectorAll('.adv-chip').forEach(b=>b.classList.toggle('active', on.includes(b.dataset.v)));
+  const em = grp.parentElement && grp.parentElement.querySelector('.dp-days-lab em');
+  if (em) em.textContent = em.textContent.replace(/( · \d+개)?\)\s*$/, (on.length ? ` · ${on.length}개` : '') + ')');
+  return true;
+}
+function toggleEntryMonth(peIdx, m, btn){
+  const p = getAdvProduct(); if (!p) return;
+  const pe = p.priceEntries[peIdx]; if (!pe) return;
+  let cur = peMonthsOf(pe);
+  cur = cur.includes(m) ? cur.filter(x=>x!==m) : cur.concat(m).sort((a,b)=>a-b);
+  pe.showMonths = cur.join(',');
+  if (!advChipSync(btn, cur)) renderAdvBody();
+  advDeferSave();
+}
+function toggleMonth(kind, peIdx, i, m, btn){
   const d=periodTarget(kind, peIdx, i); if (!d) return;
   let cur = dpMonthList(d.months);
   cur = cur.includes(m) ? cur.filter(x=>x!==m) : cur.concat(m).sort((a,b)=>a-b);
   if (cur.length) d.months = cur.join(','); else delete d.months;
-  saveAdvChange(); renderAdvBody();
+  if (!advChipSync(btn, cur)) renderAdvBody();
+  advDeferSave();
 }
 // 단일 지정(하루)의 날짜 — 시작일. 아니면 null
 function dpSingleYMD(d){ return (d.ptype==='single' && d.start) ? dateYMD(d.start) : null; }
@@ -7877,20 +7960,20 @@ function dpEffDay(d){
   const x = dpSingleYMD(d); return x ? WEEKDAY_KO[new Date(x.y,x.m-1,x.d).getDay()] : '';
 }
 // 단일 지정이면 "1월 7일" 배지, 아니면 지정한 월 배지
-function dpDateTopHTML(d){
+function dpDateTopHTML(d, noMonths){
   const x = dpSingleYMD(d);
-  return x ? `<div class="dp-mon dp-sd"><span>${x.m}월</span><b>${x.d}일</b></div>` : dpMonthsHTML(d.months);
+  return x ? `<div class="dp-mon dp-sd"><span>${x.m}월</span><b>${x.d}일</b></div>` : (noMonths ? '' : dpMonthsHTML(d.months));
 }
 function dpCellLabelHTML(d){
   if (dpEffDay(d)) return dpDayDisplayHTML(dpEffDay(d));
   const per = dpPeriodText(d);
   return per ? `${escapeAttr(per)} 출발` : '요금';
 }
-function dayPriceSectionsHTML(list, cls, dd){ return dayPriceCellsHTML(list, cls, dd) + specificGroupsHTML(dd, cls); }
-function dayPriceCellsHTML(list, cls, dd){
+function dayPriceSectionsHTML(list, cls, dd, noMonths){ return dayPriceCellsHTML(list, cls, dd, noMonths) + specificGroupsHTML(dd, cls); }
+function dayPriceCellsHTML(list, cls, dd, noMonths){
   return dpRenderSections(list, d=>{
     const ed = dpEffDay(d), dcls = ed==='토' ? 'sat' : (ed==='일' ? 'sun' : (ed==='금' ? 'fri' : '')); // 구간(일~화 등)·여러 요일은 요일 글자만 각자 색
-    return `<div class="pd-day-price-cell ${dcls}"><div class="d${dpDayList(d.day).length>1?' multi':''}">${dpDateTopHTML(d)}${dpCellLabelHTML(d)}</div><div class="v">${fmtPrice(d.price)}<span class="unit">${curUnit(d.currency)}</span></div>${priceDiscountPct(d.original, d.price) ? `<div class="was"><s>${fmtMoney(d.original, d.currency)}</s><em>${priceDiscountPct(d.original, d.price)}% ↓</em></div>` : ''}${specificDatesHTML(d.day, dd, d)}</div>`;
+    return `<div class="pd-day-price-cell ${dcls}"><div class="d${dpDayList(d.day).length>1?' multi':''}">${dpDateTopHTML(d, noMonths)}${dpCellLabelHTML(d)}</div><div class="v">${fmtPrice(d.price)}<span class="unit">${curUnit(d.currency)}</span></div>${priceDiscountPct(d.original, d.price) ? `<div class="was"><s>${fmtMoney(d.original, d.currency)}</s><em>${priceDiscountPct(d.original, d.price)}% ↓</em></div>` : ''}${specificDatesHTML(d.day, dd, d)}</div>`;
   }, d=>d.price, cells=>`<div class="pd-day-price-table dp-n${cells.length>=3?'m':cells.length}${cls?' '+cls:''}">${cells.join('')}</div>`, false, cls, d=>d.ptype==='single' && !!d.start);
 }
 // 공휴일 요금 한 칸의 금액 부분(외화 추가요금은 원화 환산 값, 할인 표시 포함)
@@ -7954,6 +8037,9 @@ const PE_INHERIT = {
   schedule:         {label:'일정 요약 타임라인', pe:pe=>({s:pe.schedule,t:pe.labels.teeOffTimes}), cm:p=>({s:p.schedule,t:p.labels.teeOffTimes}), key:_peSchKey},
 };
 const PE_INHERIT_KEYS = Object.keys(PE_INHERIT);
+// [수정] 이 요금 항목에 직접 입력한 최소 인원·라운드·숙박·식사·항공 정보는 공통값과 같아도 항목 카드(자세히 보기 요금표)에 그대로 노출한다.
+// 비워 둬서 공통값을 쓰는 칸만 공통 섹션과 중복되지 않게 숨긴다(포함·불포함·요금표 등 긴 내용은 예전처럼 공통과 같으면 한 번만)
+const PE_OWN_SHOW = ['minPeople','rounds','stay','meals','airfare','airPattern','departureAirport','arrAirport','flightNo','stayNights'];
 // 이 요금 항목에서 실제로 적용되는 값 — 항목 값이 비어 있으면 공통값
 function peEff(p, pe, f){
   const F = PE_INHERIT[f];
@@ -11029,7 +11115,7 @@ function renderCurrencyWidget(){
       <div class="cur-title">실시간 환율${curAnySpread()?`<button type="button" class="cur-sub cur-mode-btn" onclick="toggleCurrencyMode()" title="눌러서 현찰 살 때 ↔ 기준환율 전환" aria-label="환율 기준 전환: 지금 ${curMode()==='cash'?'현찰 살 때':'기준환율'}">${curMode()==='cash'?'현찰 살 때':'기준환율'} ⇄</button>`:''}</div>
       <div class="cur-head-btns">
         <button type="button" class="cur-set-btn" onclick="toggleCurrencyDetail('pick')" title="위젯에 표시할 통화 선택" aria-label="위젯에 표시할 통화 선택">⚙</button>
-        <button type="button" class="cur-calc-btn" onclick="toggleCurrencyDetail()">💱 환율 계산기</button>
+        <button type="button" class="cur-calc-btn gb-cream" onclick="toggleCurrencyDetail()">💱 환율 계산기</button>
       </div>
     </div>
     <div class="cur-list cur-n${show.length}">${show.map(code=>{
@@ -11053,7 +11139,18 @@ function toggleCurrencyDetail(focus){
   }
 }
 let currencyCalcAmount = 10000, currencyCalcFrom = 'KRW', currencyCalcCode = 'USD';
-function setCurrencyCalcAmount(v){ currencyCalcAmount = Number(v)||0; renderCurrencyDetail(); }
+// [수정] 금액 입력 중에는 창 전체를 다시 그리지 않고 결과 칸만 갱신한다 — 전체를 다시 그리면 입력칸이 새로 만들어져 한 글자마다 포커스가 풀렸다
+function curCalcResultText(){
+  const r = currencyConvert(currencyCalcAmount, currencyCalcFrom, currencyCalcCode) || 0;
+  return r.toLocaleString('ko-KR',{maximumFractionDigits:2})+' '+CALC_CURRENCY_LABELS[currencyCalcCode].name;
+}
+function setCurrencyCalcAmount(v){
+  currencyCalcAmount = Math.max(0, Number(v)||0);
+  const el = document.getElementById('curCalcResult');
+  if (el) el.textContent = curCalcResultText(); else renderCurrencyDetail();
+}
+// [추가] ⇄ — 왼쪽(기준) 통화와 오른쪽(환산) 통화를 서로 바꾼다. 입력한 금액은 그대로 두고 방향만 뒤집어 바로 계산한다(예: 원→달러 ⇄ 달러→원)
+function swapCurrencyCalc(){ const t = currencyCalcFrom; currencyCalcFrom = currencyCalcCode; currencyCalcCode = t; renderCurrencyDetail(); }
 function setCurrencyCalcFrom(v){ currencyCalcFrom = v; renderCurrencyDetail(); }
 function setCurrencyCalcCode(v){ currencyCalcCode = v; renderCurrencyDetail(); }
 // [추가] KRW를 기준(pivot)으로 삼아 임의의 두 통화(원화 포함) 사이를 환산 — 달러→다른 외화,
@@ -11074,18 +11171,19 @@ function renderCurrencyDetail(){
   }
   const allCodes = Object.keys(CURRENCY_LABELS);
   const calcCodes = Object.keys(CALC_CURRENCY_LABELS);
-  const result = currencyConvert(currencyCalcAmount, currencyCalcFrom, currencyCalcCode) || 0;
   const updated = currencyData.time_last_update_utc ? new Date(currencyData.time_last_update_utc).toLocaleDateString('ko-KR') : '';
   const calcOptions = (selected)=>calcCodes.map(c=>`<option value="${c}" ${c===selected?'selected':''}>${CALC_CURRENCY_LABELS[c].flag} ${CALC_CURRENCY_LABELS[c].name}(${c})</option>`).join('');
+  // 다시 그리기 전에 금액 입력칸에 커서가 있었다면(설정 변경·시세 갱신으로 다시 그려지는 경우) 그대로 이어서 입력할 수 있게 되돌린다
+  const _ca = document.activeElement, _keepAmt = !!(_ca && _ca.id==='curCalcAmt'), _caPos = _keepAmt ? _ca.selectionStart : null;
   body.innerHTML = `
     ${curAnySpread() ? `<div class="cur-mode-row" role="group" aria-label="환율 기준"><span>환율 기준</span><button type="button" class="cur-chip${curMode()==='cash'?' on':''}" aria-pressed="${curMode()==='cash'}" onclick="setCurrencyMode('cash')">현찰 살 때${curBankName()?`(${escapeAttr(curBankName())})`:''}</button><button type="button" class="cur-chip${curMode()==='base'?' on':''}" aria-pressed="${curMode()==='base'}" onclick="setCurrencyMode('base')">기준환율</button></div>` : ''}
     <div class="cur-calc-row">
-      <input type="number" min="0" step="1" value="${currencyCalcAmount}" oninput="setCurrencyCalcAmount(this.value)">
-      <select onchange="setCurrencyCalcFrom(this.value)">${calcOptions(currencyCalcFrom)}</select>
-      <span class="cur-calc-arrow">→</span>
-      <select onchange="setCurrencyCalcCode(this.value)">${calcOptions(currencyCalcCode)}</select>
+      <input type="number" id="curCalcAmt" inputmode="decimal" min="0" step="any" value="${currencyCalcAmount||''}" aria-label="환산할 금액" oninput="setCurrencyCalcAmount(this.value)">
+      <select onchange="setCurrencyCalcFrom(this.value)" aria-label="바꿀 통화">${calcOptions(currencyCalcFrom)}</select>
+      <button type="button" class="cur-calc-swap" onclick="swapCurrencyCalc()" aria-label="두 통화 서로 바꾸기" title="두 통화를 서로 바꿔서 바로 계산">⇄</button>
+      <select onchange="setCurrencyCalcCode(this.value)" aria-label="환산할 통화">${calcOptions(currencyCalcCode)}</select>
     </div>
-    <div class="cur-calc-result">${result.toLocaleString('ko-KR',{maximumFractionDigits:2})} ${CALC_CURRENCY_LABELS[currencyCalcCode].name}</div>
+    <div class="cur-calc-result" id="curCalcResult" aria-live="polite">${curCalcResultText()}</div>
     <div class="cur-pick" id="curPickBox">
       <div class="cur-pick-head"><b>📌 위젯에 표시할 통화</b><span class="cur-pick-cnt">${currencyPick.length}/${CURRENCY_PICK_MAX}개 선택</span><button type="button" class="cur-pick-reset" onclick="resetCurrencyPick()">기본값(달러·엔화·위안·링깃)</button></div>
       <div class="cur-pick-chips">${allCodes.map(code=>{ const l=CURRENCY_LABELS[code]; return `<button type="button" class="cur-chip${currencyPick.includes(code)?' on':''}" aria-pressed="${currencyPick.includes(code)}" onclick="toggleCurrencyPick('${code}')">${l.flag} ${l.name}</button>`; }).join('')}</div>
@@ -11101,6 +11199,7 @@ function renderCurrencyDetail(){
         : `※ 은행 간 기준환율(${updated} 갱신)입니다. 위 \'환율 기준\'에서 현찰 살 때로 바꿔 볼 수 있으며, 실제 환전 시 금융기관이 고시하는 환율과는 다를 수 있습니다.`)
       : `※ 은행 간 기준환율(${updated} 갱신)이며, 실제 환전 시 금융기관이 고시하는 매매기준율(스프레드 포함)과는 다를 수 있습니다.`}</div>
   `;
+  if (_keepAmt){ const el=document.getElementById('curCalcAmt'); if (el){ el.focus(); try{ if (_caPos!=null) el.setSelectionRange(_caPos,_caPos); }catch(e){} } }
 }
 function initWeatherCurrencyWidgets(){
   // [수정] 위젯이 이제 모바일에서도 노출되므로 화면 너비와 무관하게 항상 가져온다
@@ -12634,7 +12733,7 @@ function rtfToolbarHTML(opts){
     </div>`;
 }
 // [수정] 글자 크기는 pt 단위로 표기·적용
-const RTF_PT_SIZES = [8,9,10,10.5,11,12,13,14,16,18,20,24,28];
+const RTF_PT_SIZES = [8,9,10,10.5,11,11.5,12,13,14,16,18,20,24,28];
 // [수정] 글자 색상 — 네이티브 색상 선택기(input[type=color])는 값이 바뀔 때만 change가 발생해, 방금 쓴 색과
 // 같은 색을 다른 텍스트에 연속으로 적용하면 아무 일도 일어나지 않았다. 팔레트 버튼(클릭할 때마다 적용) +
 // 최근 색 다시 적용(T) 버튼으로 바꿔, 선택한 텍스트에 원하는 색이 항상 적용되게 한다
@@ -14565,11 +14664,19 @@ function cardTagStyles(p){
 }
 // 태그 박스 색상 — 어두운 색이면 글자를 흰색으로 자동 전환(글자 색을 직접 지정한 부분은 그대로)
 // [추가] 요금 항목 대표 문구(pe.headline) — 서식 편집(HTML)과 박스 색상(pe.headlineBg). 예전 일반 텍스트 값도 그대로 지원
-function peHeadlineHTML(pe){
-  const raw = pe && pe.headline; if (!raw || !richToPlain(raw)) return '';
-  const inner = String(raw).indexOf('<')<0 ? escapeAttr(String(raw).trim()) : sanitizeRichHTML(String(raw));
+function peHeadlineHTML(pe, badgesHTML){
+  const raw = pe && pe.headline, has = !!(raw && richToPlain(raw));
+  if (!has && !badgesHTML) return '';
+  const inner = !has ? '' : (String(raw).indexOf('<')<0 ? escapeAttr(String(raw).trim()) : sanitizeRichHTML(String(raw)));
   const st = cardTagBoxStyle(pe.headlineBg);
-  return `<div class="pe-headline${pe.headlineShadow===false?' no-shade':''}"${st?` style="${st}"`:''}>${inner}</div>`;
+  // [추가] 표시할 월 · 박수 배지 — 대표 문구 박스 안 왼쪽 위(월 → 박수 순서)
+  return `<div class="pe-headline${pe.headlineShadow===false?' no-shade':''}${has?'':' pe-hl-only-badges'}"${st?` style="${st}"`:''}>${badgesHTML?`<div class="pe-hl-badges">${badgesHTML}</div>`:''}${inner}</div>`;
+}
+// 요금 항목 카드 위쪽 배지 — 표시할 월(항목 하나로 통일) + 박수
+function peTopBadgesHTML(pe, stayVal){
+  const mons = peMonthsOf(pe).map(m=>`<span class="hb-mon">${m}월</span>`).join('');
+  const nights = normStay(stayVal).map(x=>`<span class="hb-nt">🌙 ${escapeAttr(x.n)}</span>`).join('');
+  return mons + nights;
 }
 function cardTagBoxStyle(bg){
   if (!bg || !/^#[0-9a-f]{6}$/i.test(bg)) return '';
@@ -15453,6 +15560,24 @@ function renderSpotlightSlot(slot, layer, entry){
   const displayPrice=getDisplayPrice(p);
   document.getElementById('spotPrice'+sfx).innerHTML = priceInquiryText(p) ? priceInquiryHTML(p) : `${priceWasHTML(p.fromOriginal, displayPrice, '', p.fromCurrency)}${fmtPrice(displayPrice)}<small><span class="price-unit">${curUnit(p.fromCurrency)}</span>${p.fromLabel!==false?' ~부터':''}</small>`;
   document.getElementById('spotLink'+sfx).onclick=(e)=>{e.preventDefault();openProductDetail(entry.catId, idx)};
+  ['spotKicker','spotTitle','spotMeta','spotMove','spotPros'].forEach(k=>spotWrapEmoji(document.getElementById(k+sfx)));
+}
+// [추가] 이번 주 추천 카드의 이모지를 .emo로 감싼다 — 글자 속 색 이모지는 CSS만으로 따로 고를 수 없어, 흰색 외곽선(.spotlight .emo)을 입히기 위함
+const SPOT_EMOJI_RE = /\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic}|[\u{1F3FB}-\u{1F3FF}])*/gu;
+function spotWrapEmoji(el){
+  if (!el || !el.firstChild) return;
+  const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), nodes = [];
+  let n; while ((n = w.nextNode())) if (/\p{Extended_Pictographic}/u.test(n.nodeValue)) nodes.push(n);
+  nodes.forEach(t=>{
+    const txt = t.nodeValue, frag = document.createDocumentFragment(); let last = 0;
+    txt.replace(SPOT_EMOJI_RE, (m, off)=>{
+      if (off > last) frag.appendChild(document.createTextNode(txt.slice(last, off)));
+      const sp = document.createElement('span'); sp.className = 'emo'; sp.textContent = m; frag.appendChild(sp);
+      last = off + m.length; return m;
+    });
+    if (last < txt.length) frag.appendChild(document.createTextNode(txt.slice(last)));
+    t.parentNode.replaceChild(frag, t);
+  });
 }
 function renderSpotlight(){
   const overseasList = getSpotlightList('overseas');
@@ -17702,7 +17827,7 @@ function renderProductDetail(p,cat,idx){
           // 다만 "📤 공유"로 이 카드만 이미지로 내보낼 때는 공통값까지 모두 담겨야 하므로, 숨긴 값이
           // 있는 블록은 화면용(pe-only-screen)과 캡처용(pe-only-capture · 전체 값) 두 벌을 렌더링한다
           const eff = f => peEff(p, pe, f);
-          const show = f => peShowField(plan, p, pe, f);
+          const show = f => (PE_OWN_SHOW.includes(f) && !!PE_INHERIT[f].key(PE_INHERIT[f].pe(pe))) || peShowField(plan, p, pe, f);
           const pick = (f, full) => (full || show(f)) ? eff(f) : null;
           const arrTxt = a => (Array.isArray(a)?a:[]).filter(Boolean).join(', ');
           const peMW = pe.metaWide||{};
@@ -17711,11 +17836,9 @@ function renderProductDetail(p,cat,idx){
             // [수정] "항공 포함 여부"·"체류일" 선택 내용을 "2인 이상" 레이블 오른쪽에 배지로 함께 노출
             const minPeople = _peStrKey(pick('minPeople', full));
             const airfare = _peNoneKey(pick('airfare', full));
-            const stayDur = stayText(pick('stayNights', full));
-            const badges = (minPeople||airfare||stayDur) ? `<div class="pd-pe-badges ${cls}">
+            const badges = (minPeople||airfare) ? `<div class="pd-pe-badges ${cls}">
                 ${minPeople?`<span class="min-people">👥 ${escapeAttr(fmtMinPeople(minPeople))}</span>`:''}
                 ${airfare?`<span class="pe-flag-badge ${airfare==='excluded'?'airfare-excluded':'airfare-normal'}">✈️ ${escapeAttr(AIRFARE_TXT[airfare]||airfare)}</span>`:''}
-                ${stayDur?`<span class="pe-flag-badge">🌙 ${escapeAttr(stayDur)}</span>`:''}
               </div>` : '';
             // [수정] 요금 항목별 라운드·숙박·식사 — 금액/최소 인원 바로 아래 구분선을 두고 노출.
             // "한 줄로" 토글(pe.metaWide)을 켠 항목은 혼자 한 줄 전체를 차지하고, 같은 줄에 있는
@@ -17737,7 +17860,7 @@ function renderProductDetail(p,cat,idx){
             }).join('');
             const meta = metaItems ? `<div class="pd-pe-meta${metaNoLines?' pd-pe-meta-nolines':''} ${cls}">${metaItems}</div>` : '';
             // [수정] 판매가와 별도인 출발 요일별 요금 — 토요일은 파란색, 일요일은 빨간색으로 강조
-            const dayTable = dayPriceSectionsHTML(pick('dayPrices', full)||[], cls, pick('dayDates', full));
+            const dayTable = dayPriceSectionsHTML(pick('dayPrices', full)||[], cls, pick('dayDates', full), !!_peDayKey(pe.dayPrices));   // 항목 소유 줄이면 줄마다 월 배지를 붙이지 않는다(항목 위쪽에 한 번만)
             // [수정] 공휴일 지정 요금(단일 날짜 · 기간 지정) — 요일별 요금표 바로 아래에 한 줄로
             const holRow = holidaySectionsHTML(pick('holidayPrices', full)||[], cls, !!dayTable);
             // [수정] "출발 요일"은 포함사항 미리보기 박스 바로 위에 작은 레이블로 노출
@@ -17787,7 +17910,7 @@ function renderProductDetail(p,cat,idx){
           const dividerHTML = (pe.dividerBefore && idx>0) ? `<div class="pd-pe-divider" role="separator"></div>` : '';
           return dividerHTML + `<div class="pd-price-entry layout-${pe.layout||'card'}" ${clickAttr}>
             ${emphArr.length?`<span class="emph-group">${emphArr.map(t=>`<span class="emph ${emphCls(t)}">${escapeAttr(t)}</span>`).join('')}</span>`:''}
-            ${peHeadlineHTML(pe)}
+            ${peHeadlineHTML(pe, peTopBadgesHTML(pe, show('stayNights') ? eff('stayNights') : null))}
             ${blk('badges')}
             <div class="prices">
               ${sale?`<span class="price-sale">${fmtPrice(sale)}<span class="unit">${saleSym}${saleFrom}</span></span>`:(priceInquiryText(p)?`<span class="price-sale price-inquiry">${priceInquiryHTML(p)}</span>`:'')}
@@ -23123,7 +23246,7 @@ function priceEntryHTML(pe, i, popupCount, p){
   const handleAttrs = `draggable="true" ondragstart="peDragStart(event,${i})" ondragend="peDragEnd(event)" onclick="event.preventDefault();event.stopPropagation()"`;
   // [추가] 세부 섹션별 상속 상태 — 직접 입력한 값이 있는 섹션만 기본으로 펼침
   const sMeta = peSecState(p, pe, ['minPeople','rounds','stay','meals']);
-  const sAir  = peSecState(p, pe, ['airfare','airPattern','departureAirport','arrAirport','flightNo','stayNights','departureDay']);
+  const sAir  = peSecState(p, pe, ['airfare','airPattern','departureAirport','arrAirport','flightNo','departureDay']);
   const sDp   = peSecState(p, pe, ['dayPrices','dayDates','holidayPrices']);
   const sInc  = peSecState(p, pe, ['included','notIncluded','precautions']);
   const sSch  = peSecState(p, pe, ['schedule']);
@@ -23167,8 +23290,14 @@ function priceEntryHTML(pe, i, popupCount, p){
           </div>
         </div>
       </div>
+      <div class="full"><label>🌙 박수 <span style="color:var(--nm-text-soft);font-weight:400;font-size:.7rem">(복수 선택 · 직접 추가 가능 · 상세 요금표 대표 문구 박스 왼쪽 위에 월 표시 오른쪽으로 노출)</span></label>
+        ${stayNightsFieldHTML(i, pe.labels)}${peInhHintHTML(p,pe,i,'stayNights')}
+      </div>
       <div class="full"><label>강조 태그 (복수 선택 가능)</label>
         ${chipMultiHTML(emphOpts.map(o=>[o,o]), emphasisArr, val=>`toggleEmphasisMulti(${i},'${val}')`)}
+      </div>
+      <div class="full"><label>📆 표시할 월 <span style="color:var(--nm-text-soft);font-weight:400;font-size:.7rem">(항목 하나에 한 번만 선택 · 여러 개 선택 가능 · 상세 요금표 대표 문구 박스 왼쪽 위에 노출)</span></label>
+        ${peMonthChipsHTML(pe, i)}
       </div>
       <div class="full"><label>판매가 (실결제)</label>
         <div class="price-row">
@@ -23275,28 +23404,7 @@ function priceEntryHTML(pe, i, popupCount, p){
       ${scheduleHTML(pe, i)}
     </details>
 
-    <!-- [수정] 연결 링크·레이아웃은 자주 바꾸지 않는 설정이라 맨 아래 접이식으로 이동 -->
-    <details class="pe-labels pe-sec" ${advDetailsAttrs(`pe${i}-link`, false)}>
-      <summary>🔗 연결 링크 · 레이아웃 ${linkOn?advBadge('✓ 링크 입력됨','ok'):advBadge('링크 없음','empty')} ${advBadge(layoutLbl,'same')}</summary>
-      <div class="grid-2 pe-labels-body">
-        <div class="full">
-          <label>연결 링크 · URL</label>
-          <div class="link-visible-row">
-            <label class="from-toggle" title="상세페이지 요금표에 이 링크로 이동하는 '바로가기 →' 버튼을 노출할지 선택">
-              <input type="checkbox" ${pe.linkVisible!==false?'checked':''} onchange="updatePriceEntry(${i},'linkVisible',this.checked,'bool')">
-              <span>버튼 노출</span>
-            </label>
-            <input type="url" value="${escapeAttr(pe.link||'')}" placeholder="https://..." oninput="updatePriceEntry(${i},'link',this.value)">
-          </div>
-        </div>
-        <div><label>레이아웃</label>
-          <select onchange="updatePriceEntry(${i},'layout',this.value)">
-            ${layoutOpts.map(o=>`<option value="${o[0]}" ${pe.layout===o[0]?'selected':''}>${o[1]}</option>`).join('')}
-          </select>
-        </div>
-      </div>
-    </details>
-    ${peAiInfoHTML(p, pe, i)}
+    <!-- [변경] 요금 항목 안의 '연결 링크 · 레이아웃'·'AI 추천 정보' 입력칸은 없앴다. 이미 저장된 값(pe.link·pe.layout·pe.aiInfo)은 지우지 않고 그대로 보존·적용된다 -->
     </div>
   </details>`;
 }
@@ -23381,7 +23489,7 @@ function labelsHTML(pe, peIdx, showDepartureDay, p){
     ${peIdx===-1?'':`<div class="full"><label>출발 공항 (복수 선택 가능)</label>${chipMultiHTML(AIRPORT_OPTS,L.departureAirport,val=>`toggleLabelMulti(${peIdx},'departureAirport','${val}')`)}${hint('departureAirport')}</div>`}
     <div><label>도착 공항</label><input type="text" value="${escapeAttr(L.arrAirport||'')}" placeholder="${escapeAttr(ph('arrAirport','예: 시즈오카'))}" oninput="updatePriceEntryLabel(${peIdx},'arrAirport',this.value)">${hint('arrAirport')}</div>
     <div><label>항공편</label><input type="text" value="${escapeAttr(L.flightNo||'')}" placeholder="${escapeAttr(ph('flightNo','예: NH862 / JAL 편명 자유 입력'))}" oninput="updatePriceEntryLabel(${peIdx},'flightNo',this.value)">${hint('flightNo')}</div>
-    ${peIdx===-1?'':`<div class="full"><label>박수 (복수 선택 · 직접 추가 가능)</label>${stayNightsFieldHTML(peIdx, L)}${hint('stayNights')}</div>`}
+
   </div>
   ${showDepartureDay?`<div class="pe-labels-departure-day">${departureDayFieldHTML(L, peIdx)}${hint('departureDay')}</div>`:''}`;
 }
@@ -24064,7 +24172,7 @@ function toggleDayDatesMerge(peIdx, w){
 function dpDayChipsHTML(d, peIdx, di){
   const on = dpDayList(d.day);
   const upd = f => peIdx<0 ? `updateCommonDayPrice(${di},'${f}',this.value)` : `updateDayPrice(${peIdx},${di},'${f}',this.value)`;
-  return dpMonthChipsHTML(d.months, 'day', peIdx, di) + `<div class="dp-days"><span class="dp-days-lab">출발 요일 <em>(여러 개 선택 가능${on.length?` · ${on.length}개`:''})</em></span><div class="adv-chip-group">${DAY_OPTS.map(o=>`<button type="button" class="adv-chip ${on.includes(o[0])?'active':''}" onclick="toggleDayPriceDay(${peIdx},${di},'${o[0]}')">${o[1]}</button>`).join('')}</div></div>
+  return (peIdx<0 ? dpMonthChipsHTML(d.months, 'day', peIdx, di) : '') + `<div class="dp-days"><span class="dp-days-lab">출발 요일 <em>(여러 개 선택 가능${on.length?` · ${on.length}개`:''})</em></span><div class="adv-chip-group">${DAY_OPTS.map(o=>`<button type="button" class="adv-chip ${on.includes(o[0])?'active':''}" data-v="${o[0]}" onclick="toggleDayPriceDay(${peIdx},${di},'${o[0]}',this)">${o[1]}</button>`).join('')}</div></div>
     ${dpPeriodEditorHTML(d, 'day', peIdx, di, '선택 · 비우면 전체 기간 · 특정일 지정의 날짜가 이 기간에 속하면 이 요금 아래에 노출')}`;
 }
 // [추가] 적용 기간 입력 — "기간 지정"(시작일~종료일) 또는 "단일 지정"(하루). 단일은 시작일=종료일로 저장해 기존 기간 판정을 그대로 쓴다
@@ -24118,7 +24226,7 @@ function toggleFromDay(val){
   p.fromDay = cur.sort((a,b)=>order.indexOf(a)-order.indexOf(b)).join(',');
   saveAdvChange(); renderAdvBody();
 }
-function toggleDayPriceDay(peIdx, di, val){
+function toggleDayPriceDay(peIdx, di, val, btn){
   const p=getAdvProduct(); if (!p) return;
   const list = peIdx<0 ? p.commonDayPrices : p.priceEntries[peIdx].dayPrices, d = list[di]; if (!d) return;
   let cur = dpDayList(d.day);
@@ -24126,7 +24234,8 @@ function toggleDayPriceDay(peIdx, di, val){
   else cur = (val==='매일출발') ? [val] : cur.filter(x=>x!=='매일출발').concat(val);
   const order = DAY_OPTS.map(o=>o[0]);
   d.day = cur.sort((a,b)=>order.indexOf(a)-order.indexOf(b)).join(',');
-  saveAdvChange(); renderAdvBody();
+  if (!advChipSync(btn, dpDayList(d.day))) renderAdvBody();
+  advDeferSave();
 }
 function addDayPrice(peIdx){
   const p=getAdvProduct(); if (!p) return;

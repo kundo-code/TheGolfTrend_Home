@@ -249,10 +249,14 @@ if(P){var f='tgt_pw_'+P.product_uid;if(!sessionStorage.getItem(f)){sessionStorag
 </script>`;
 }
 
-function layout({ title, description, canonicalPath, ogImage, jsonLd, body, crumbs, data, stateDate, track }) {
+// 페이지별 최종 수정일 자리표시자 — 생성 후 applyModDates()가 "내용이 실제로 바뀐 페이지만" 오늘 날짜로, 그대로인 페이지는 이전 날짜 그대로 채운다
+const MOD = '@@MOD@@';
+function layout({ title, description, canonicalPath, ogImage, jsonLd, body, crumbs, data, stateDate, track, mainEntityId }) {
   const canonical = ORIGIN + canonicalPath;
   const crumbHtml = crumbs.map((c, i) => i === crumbs.length - 1 ? `<span aria-current="page">${esc(c.name)}</span>` : `<a href="${esc(c.path)}">${esc(c.name)}</a>`).join(' › ');
-  const ld = [].concat(jsonLd || [], { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: crumbs.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.name, item: abs(c.path) })) });
+  const webPage = { '@context': 'https://schema.org', '@type': 'WebPage', '@id': canonical + '#webpage', url: canonical, name: title, description, inLanguage: 'ko-KR', dateModified: MOD,
+    isPartOf: { '@id': ORIGIN + '/#website' }, publisher: { '@id': ORIGIN + '/#organization' }, ...(mainEntityId ? { mainEntity: { '@id': mainEntityId } } : {}) };
+  const ld = [].concat(jsonLd || [], webPage, { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: crumbs.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.name, item: abs(c.path) })) });
   return `<!DOCTYPE html>
 <html lang="ko">
 <head>
@@ -287,7 +291,7 @@ ${body}
 </main>
 <footer class="site"><div class="in">
 ${data.company.map(l => `<p>${esc(l)}</p>`).join('\n')}
-<p>등록 정보 기준일 ${esc(stateDate)} · 요금·일정은 변동될 수 있으니 상담 시 최종 확인해 주세요.</p>
+<p>이 페이지 최종 수정일 <time datetime="${MOD}">${MOD}</time> · 등록 정보 기준일 ${esc(stateDate)} · 요금·일정은 변동될 수 있으니 상담 시 최종 확인해 주세요.</p>
 </div></footer>
 ${trackScript(track)}
 </body>
@@ -323,9 +327,11 @@ const priceText = p => { if (p.priceInquiry) return p.priceInquiry; const lo = l
 function descOf(p) {
   const lo = lowestPrice(p);
   const bits = [p.nightsCount, p.rounds, p.lodge, p.airfare, p.monthsTag ? `추천 시기 ${p.monthsTag}` : '', lo > 0 ? `${money(lo, lowestCur(p))}${p.fromLabel ? '~' : ''}` : ''].filter(Boolean);
-  // 관리자가 '요약 설명(Meta Description)'을 입력했으면 그 문장을 맨 앞에 둔다(150자 안에서 잘리지 않게)
-  if (p.metaDesc) return clip(`${p.metaDesc} | ${p.title} — ${bits.join(' · ')}. ${p.catKo} 골프 패키지 THE GOLF TREND.`, 150);
-  return clip(`${p.title} — ${bits.join(' · ')}. ${p.catKo} 골프 패키지 상담·예약 THE GOLF TREND.`, 150);
+  // [수정] 검색·AI 답변이 바로 인용할 수 있게 "지역 · 상품명 — 일정·라운드·숙소·항공·시기·요금" 사실을 맨 앞에 두고,
+  // 관리자가 입력한 '요약 설명(Meta Description)' 문장은 뒤에 붙인다(맨 앞의 · 같은 구분 기호는 떼고, 150자에서 자른다)
+  const head = `${p.catKo} 골프여행 ${p.title}${bits.length ? ' — ' + bits.join(' · ') : ''}.`;
+  const sum = p.metaDesc ? tidy(p.metaDesc).replace(/^[·•\-\s]+/, '').replace(/\s+[·•]\s+/g, ', ') : '';
+  return clip(sum ? `${head} ${sum}` : `${head} 상담·예약 THE GOLF TREND.`, 150);
 }
 
 // 자주 묻는 질문 — 등록된 값으로 답할 수 있는 질문만 만든다(값이 없으면 그 질문은 만들지 않는다). 화면에 보이는 문장 그대로 FAQPage 구조화 데이터에 넣는다.
@@ -443,7 +449,7 @@ ${cta(p, data)}`;
   const offers = low > 0 ? {
     '@type': 'AggregateOffer', priceCurrency: lowestCur(p), lowPrice: low, offerCount: Math.max(1, priced.length),
     ...(priced.length ? { offers: priced.map(e => ({ '@type': 'Offer', name: e.headline || '요금 항목', price: e.price, priceCurrency: e.currency, url })) } : {}),
-    seller: { '@type': 'Organization', name: '(주)더골프트렌드', url: ORIGIN + '/' }
+    seller: { '@type': 'Organization', '@id': ORIGIN + '/#organization', name: '(주)더골프트렌드', url: ORIGIN + '/' }
   } : undefined;
   const props = [['일정', p.nightsCount], ['골프 라운드', p.rounds], ['숙박', p.stay], ['숙소 위치', p.lodge], ['식사', p.meals], ['항공', p.airfare], ['추천 판매 시기', p.monthsTag], ['최소 출발 인원', p.minPeople ? `${p.minPeople}명 이상` : ''], ['추천 대상', p.aiFacts.audience.join(', ')], ['추천 연령대', p.aiFacts.ageGroups.join(', ')], ['카트·캐디 방식', p.aiFacts.cartCaddie]]
     .filter(([, v]) => v).map(([name, value]) => ({ '@type': 'PropertyValue', name, value }));
@@ -452,7 +458,7 @@ ${cta(p, data)}`;
     ...(props.length ? { additionalProperty: props } : {}), ...(offers ? { offers } : {}) };
 
   const crumbs = [{ name: '홈', path: '/' }, { name: regionName(p.region), path: `/golf/${p.region}/` }, { name: p.catKo, path: `/golf/${p.catId}/` }, { name: titleFull(p), path: pagePath }];
-  return { path: pagePath, html: layout({ title: `${titleSeo(p)} | ${p.catKo} 골프여행 패키지 - THE GOLF TREND`, description: descOf(p), canonicalPath: pagePath, ogImage: image, track: { uid: p.uid, title: p.title, cat: p.catId, region: p.region }, jsonLd: faq.length ? [product, { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) }] : product, body, crumbs, data, stateDate }) };
+  return { path: pagePath, html: layout({ title: `${titleSeo(p)} | ${p.catKo} 골프여행 패키지 - THE GOLF TREND`, description: descOf(p), canonicalPath: pagePath, ogImage: image, track: { uid: p.uid, title: p.title, cat: p.catId, region: p.region }, jsonLd: faq.length ? [product, { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) }] : product, body, crumbs, data, stateDate, mainEntityId: url + '#product' }) };
 }
 
 function listItems(ps) {
@@ -494,10 +500,27 @@ function build(data, stateDate) {
   return pages;
 }
 
+// 페이지별 최종 수정일 — 새로 만든 페이지 내용이 기존 페이지와(날짜 자리만 빼고) 똑같으면 이전 날짜를 그대로 두고,
+// 달라졌거나 처음 만든 페이지는 오늘(KST) 날짜로 한다. 그래서 상품을 고치지 않은 페이지의 날짜는 바뀌지 않는다
+const DATE_RE = /"dateModified":"(\d{4}-\d{2}-\d{2})"/;
+const normMod = h => h.replace(/"dateModified":"\d{4}-\d{2}-\d{2}"/g, `"dateModified":"${MOD}"`).replace(/<time datetime="\d{4}-\d{2}-\d{2}">\d{4}-\d{2}-\d{2}<\/time>/g, `<time datetime="${MOD}">${MOD}</time>`);
+function applyModDates(pages, today) {
+  pages.forEach(pg => {
+    const f = path.join(ROOT, pg.path, 'index.html');
+    let date = today;
+    if (fs.existsSync(f)) {
+      const old = fs.readFileSync(f, 'utf8'), m = DATE_RE.exec(old);
+      if (m && normMod(old) === pg.html) date = m[1];
+    }
+    pg.modDate = date;
+    pg.html = pg.html.split(MOD).join(date);
+  });
+}
 function sitemap(pages, stateDate) {
   const rank = p => p.path === '/golf/' ? 0 : (/^\/golf\/(overseas|domestic)\/$/.test(p.path) ? 1 : (p.path.split('/').length === 4 ? 2 : 3));
   const sorted = pages.slice().sort((a, b) => rank(a) - rank(b) || a.path.localeCompare(b.path));
-  const urls = [{ loc: ORIGIN + '/', lastmod: stateDate }].concat(sorted.map(p => ({ loc: ORIGIN + p.path, lastmod: stateDate })));
+  const latest = pages.reduce((m, p) => (p.modDate > m ? p.modDate : m), stateDate);   // 홈은 목록·상품 중 가장 최근 수정일
+  const urls = [{ loc: ORIGIN + '/', lastmod: latest }].concat(sorted.map(p => ({ loc: ORIGIN + p.path, lastmod: p.modDate || stateDate })));
   return `<?xml version="1.0" encoding="UTF-8"?>
 <!-- 자동 생성: scripts/build-seo-pages.js — 직접 고치지 마세요(다음 실행 때 덮어씁니다) -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
@@ -547,6 +570,7 @@ function llmsTxt(data, stateDate) {
   const data = await extract(state);
   if (!data.products.length) throw new Error('노출할 상품이 0개입니다 — 데이터를 확인하세요(기존 페이지는 건드리지 않고 중단)');
   const pages = build(data, stateDate);
+  applyModDates(pages, kstDate(new Date().toISOString()));   // 기존 페이지를 지우기(rmSync) 전에 비교해야 한다
   // 안전장치: 데이터를 일부만 받아 와서 기존 상품 페이지가 대량으로 사라지는 일을 막는다(정말 줄이려면 SEO_ALLOW_SHRINK=1)
   const prev = fs.existsSync(OUT) ? fs.readdirSync(OUT, { withFileTypes: true }).filter(d => d.isDirectory()).reduce((n, d) => n + fs.readdirSync(path.join(OUT, d.name), { withFileTypes: true }).filter(x => x.isDirectory()).length, 0) : 0;
   if (prev >= 4 && data.products.length < prev / 2 && !process.env.SEO_ALLOW_SHRINK) throw new Error(`상품이 ${prev}개에서 ${data.products.length}개로 절반 넘게 줄어 중단합니다(의도한 것이면 SEO_ALLOW_SHRINK=1로 다시 실행)`);

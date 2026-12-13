@@ -857,6 +857,15 @@ section.block{padding:100px 24px;position:relative}
 .inq-row{padding:10px}
 .rtf-editable.inq-edit{min-height:0!important;padding:8px 12px;border-radius:8px;background:#fff;font-size:1rem;font-weight:700;line-height:1.35;white-space:normal}
 .rtf-editable.inq-edit:focus{box-shadow:0 0 0 2px var(--nm-blue)}
+/* [추가] '별도문의' 요금 옆 안내(ⓘ) */
+.pi-note{display:block;font-size:.72rem;line-height:1.4;font-weight:600;color:var(--gold-deep);word-break:keep-all;font-family:'Pretendard','Noto Sans KR',sans-serif;letter-spacing:0;text-shadow:none}
+.product-foot .pi-note{flex:1 1 120px;min-width:0;align-self:center}
+.spot-cta .price .pi-note{color:rgba(247,245,240,.88);font-weight:500;margin-top:2px;font-size:.78rem}
+.popup-price-inquiry .pi-note{color:rgba(247,245,240,.82);font-weight:500;margin-top:4px;font-size:.78rem}
+.pi-note-detail{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:8px 0 2px;padding:9px 12px;border-radius:10px;background:rgba(221,179,103,.14);border:1px dashed rgba(180,122,18,.45);font-size:.8rem;font-weight:500;color:rgba(10,23,48,.78);text-align:left}
+.pi-note-detail > span{flex:1 1 220px;min-width:0}
+.pi-note-btn{flex:none;border:1.5px solid rgba(180,122,18,.6);border-radius:999px;background:linear-gradient(180deg,#fffef9,#fdeccb);color:#7d4f0f;font-size:.78rem;font-weight:700;padding:5px 13px;cursor:pointer;font-family:inherit}
+.pi-note-btn:hover{filter:brightness(1.05)}
 .product-foot .details{color:var(--gold-deep);font-size:.85rem;font-weight:600;text-shadow:0 1px 0 rgba(255,255,255,.6),0 2px 3px rgba(10,23,48,.2)}
 .empty-state{text-align:center;padding:60px 20px;color:rgba(10,23,48,.5)}
 .empty-state .big{font-size:2.5rem;margin-bottom:12px}
@@ -14692,6 +14701,12 @@ function priceInquiryHTML(p){
   if (!richToPlain(raw)) return '별도 문의';
   return raw.indexOf('<')<0 ? escapeAttr(raw.trim()) : sanitizeRichHTML(raw);
 }
+// [추가] '별도문의' 요금 옆 안내 — 요금이 확정돼 있지 않은 이유(골프장·현지 파트너사 실시간 확인 필요)를 짧게 알려 고객이 납득하도록 한다.
+// kind: 'card'(상품 카드·EDITOR'S PICK 카드·팝업 — 한 줄 짧게) / 'detail'(자세히 보기 — 설명 + 실시간 상담 버튼)
+function piNoteHTML(kind){
+  if (kind==='detail') return `<div class="pi-note pi-note-detail" role="note"><span>ⓘ 골프장·현지 파트너사의 일정과 잔여 상황을 실시간으로 확인해야 정확한 금액을 안내할 수 있어 '별도문의'로 표시합니다. 실시간 상담에서 희망 출발일·인원을 알려 주세요.</span><button type="button" class="pi-note-btn" onclick="event.stopPropagation();tgtChatOpen()">💬 실시간 상담</button></div>`;
+  return `<span class="pi-note" role="note">ⓘ 골프장·현지 파트너사 실시간 확인 후 안내</span>`;
+}
 // [Phase] 상품 카드/스팟라이트(EDITOR'S PICK 히어로) 공통: "카드에 노출"을 켠 레이블 이미지를
 // 등록된 모서리(corner)별로 그룹핑해 각각의 스택으로 렌더링한다. 같은 모서리에 여러 개가 켜져
 // 있으면 서로 가리지 않도록 쌓아서 노출. hasOutside는 하나라도 "이미지 밖으로 배치"가 켜져
@@ -14940,7 +14955,7 @@ function productCardHTML(p, catId, idx){
     ${metaDescHTML}
     ${hasCp?`<button type="button" class="product-expand" aria-expanded="false" onclick="toggleProductCard(event,this)"><span class="pe-open">펼쳐보기 ▾</span><span class="pe-close">접기 ▴</span></button>`:''}
     <div class="product-foot">
-      ${priceInquiryText(p) ? `<span class="price price-inquiry">${priceInquiryHTML(p)}</span>` : `<span class="price">${priceWasHTML(p.fromOriginal, displayPrice, '', p.fromCurrency)}${fmtPrice(displayPrice)}<span class="unit">${curUnit(p.fromCurrency)}</span>${p.fromLabel!==false?'<span class="from"> ~부터</span>':''}</span>`}
+      ${priceInquiryText(p) ? `<span class="price price-inquiry">${priceInquiryHTML(p)}</span>${piNoteHTML('card')}` : `<span class="price">${priceWasHTML(p.fromOriginal, displayPrice, '', p.fromCurrency)}${fmtPrice(displayPrice)}<span class="unit">${curUnit(p.fromCurrency)}</span>${p.fromLabel!==false?'<span class="from"> ~부터</span>':''}</span>`}
       <span class="details">자세히 →</span>
     </div>
   </article>`;
@@ -15643,7 +15658,7 @@ function renderSpotlightSlot(slot, layer, entry){
   document.getElementById('spotMove'+sfx).innerHTML=cardMoveList(p, entry.catId).map(m=>`<span>${m.html}</span>`).join('');
   document.getElementById('spotPros'+sfx).innerHTML=cardSummaryListHTML(p, true);
   const displayPrice=getDisplayPrice(p);
-  document.getElementById('spotPrice'+sfx).innerHTML = priceInquiryText(p) ? priceInquiryHTML(p) : `${priceWasHTML(p.fromOriginal, displayPrice, '', p.fromCurrency)}${fmtPrice(displayPrice)}<small><span class="price-unit">${curUnit(p.fromCurrency)}</span>${p.fromLabel!==false?' ~부터':''}</small>`;
+  document.getElementById('spotPrice'+sfx).innerHTML = priceInquiryText(p) ? priceInquiryHTML(p)+piNoteHTML('card') : `${priceWasHTML(p.fromOriginal, displayPrice, '', p.fromCurrency)}${fmtPrice(displayPrice)}<small><span class="price-unit">${curUnit(p.fromCurrency)}</span>${p.fromLabel!==false?' ~부터':''}</small>`;
   document.getElementById('spotLink'+sfx).onclick=(e)=>{e.preventDefault();openProductDetail(entry.catId, idx)};
   ['spotKicker','spotTitle','spotMeta','spotMove','spotPros'].forEach(k=>{ const el=document.getElementById(k+sfx); spotWrapEmoji(el); spotMarkColored(el); });
 }
@@ -17809,6 +17824,7 @@ function renderProductDetail(p,cat,idx){
     const fbTopHTML = `<div class="prices">
             ${fbInquiry ? `<span class="price-sale price-inquiry">${priceInquiryHTML(p)}</span>` : (fbFrom>0 ? `<span class="price-sale">${fmtPrice(fbFrom)}<span class="unit">${curUnit(p.fromCurrency)}${p.fromLabel!==false?' ~부터':''}</span></span>${priceDiscountPct(p.fromOriginal, fbFrom) ? `<span class="price-original">${fmtMoney(p.fromOriginal, p.fromCurrency)}${p.fromLabel!==false?' ~부터':''}</span><span class="discount">${priceDiscountPct(p.fromOriginal, fbFrom)}% ↓</span>` : ''}` : '')}
           </div>
+          ${fbInquiry ? piNoteHTML('detail') : ''}
           ${(!fbInquiry && fbFrom>0 && (fbDays.length || fbPeriod)) ? `<div class="pd-pe-departure-day-label dd-two">
             ${fbDays.length?`<div class="dd-row"><span class="dd-label">📅 출발 요일</span><span class="dd-divider"></span><span class="dd-value">${depDayHTML(fbDays)}</span></div>`:''}
             ${fbPeriod?`<div class="dd-row"><span class="dd-label">🗓 적용 기간</span><span class="dd-divider"></span><span class="dd-value">${escapeAttr(fbPeriod)}</span></div>`:''}
@@ -18012,6 +18028,7 @@ function renderProductDetail(p,cat,idx){
               ${orig&&orig>sale?`<span class="price-original">${fmtPrice(orig)}${origSym}${origFrom}</span>`:''}
               ${discount?`<span class="discount">${discount}% ↓</span>`:''}
             </div>
+            ${(!sale && priceInquiryText(p)) ? piNoteHTML('detail') : ''}
             ${blk('meta')}
             ${blk('dayTable')}
             ${blk('holRow')}
@@ -26399,7 +26416,7 @@ function epSlideCardHTML(item, active, di){
   const saleSym = pe ? (CURRENCY_SYMBOL[pe.saleCurrency||'KRW']||'원') : '원';
   const saleFrom = pe && pe.saleFromLabel!==false ? ' ~부터' : '';
   const fromPrice = Number(getDisplayPrice(p))||0;
-  const priceHTML = priceInquiryText(p) ? `<div class="popup-price popup-price-inquiry">${priceInquiryHTML(p)}</div>`
+  const priceHTML = priceInquiryText(p) ? `<div class="popup-price popup-price-inquiry">${priceInquiryHTML(p)}${piNoteHTML('card')}</div>`
     : (sale ? `<div class="popup-price">${(pe.saleCurrency||'KRW')===(pe.originalCurrency||'KRW') ? priceWasHTML(pe.originalPrice, sale, 'div') : ''}<b>${fmtPrice(sale)}</b><span>${saleSym}${saleFrom}</span></div>`
     : (fromPrice>0 ? `<div class="popup-price">${priceWasHTML(p.fromOriginal, fromPrice, 'div', p.fromCurrency)}<b>${fmtPrice(fromPrice)}</b><span>${curUnit(p.fromCurrency)}${p.fromLabel!==false?' ~부터':''}</span></div>` : ''));
   // [수정] 대표 문구 — 요금 항목에 없으면 기본 정보(박수·라운드·숙박·식사·항공)를 노출

@@ -503,14 +503,15 @@ function build(data, stateDate) {
 // 페이지별 최종 수정일 — 새로 만든 페이지 내용이 기존 페이지와(날짜 자리만 빼고) 똑같으면 이전 날짜를 그대로 두고,
 // 달라졌거나 처음 만든 페이지는 오늘(KST) 날짜로 한다. 그래서 상품을 고치지 않은 페이지의 날짜는 바뀌지 않는다
 const DATE_RE = /"dateModified":"(\d{4}-\d{2}-\d{2})"/;
-const normMod = h => h.replace(/"dateModified":"\d{4}-\d{2}-\d{2}"/g, `"dateModified":"${MOD}"`).replace(/<time datetime="\d{4}-\d{2}-\d{2}">\d{4}-\d{2}-\d{2}<\/time>/g, `<time datetime="${MOD}">${MOD}</time>`);
+// 사이트 공통 '등록 정보 기준일'(상품을 하나만 고쳐도 모든 페이지에서 바뀜)도 비교에서 뺀다 — 그래야 실제로 내용이 바뀐 페이지만 수정일이 갱신된다
+const normMod = h => h.replace(/"dateModified":"\d{4}-\d{2}-\d{2}"/g, `"dateModified":"${MOD}"`).replace(/<time datetime="\d{4}-\d{2}-\d{2}">\d{4}-\d{2}-\d{2}<\/time>/g, `<time datetime="${MOD}">${MOD}</time>`).replace(/등록 정보 기준일 \d{4}-\d{2}-\d{2}/g, '등록 정보 기준일 ' + MOD);
 function applyModDates(pages, today) {
   pages.forEach(pg => {
     const f = path.join(ROOT, pg.path, 'index.html');
     let date = today;
     if (fs.existsSync(f)) {
       const old = fs.readFileSync(f, 'utf8'), m = DATE_RE.exec(old);
-      if (m && normMod(old) === pg.html) date = m[1];
+      if (m && normMod(old) === normMod(pg.html)) date = m[1];
     }
     pg.modDate = date;
     pg.html = pg.html.split(MOD).join(date);

@@ -17606,7 +17606,7 @@ function schActivityHTML(v){
 }
 // 식사 칩 — 입력값에 "불포함"·"자유식"이 들어 있으면 불포함 칩(빨간 글자·연한 회색 바탕), 아니면 포함 칩(주황 계열)
 function mealNoCls(v){ return /불포함|자유식/.test(String(v==null?'':v).replace(/<[^>]*>/g,'').replace(/&nbsp;/g,' ')) ? 'meal-no' : 'meal-in'; }
-function scheduleDaysHTML(days, tee){
+function scheduleDaysHTML(days, tee, isDom){
   tee = tee||{};
   return days.map((d,di)=>`
   <div class="pd-sch-day">
@@ -17616,7 +17616,7 @@ function scheduleDaysHTML(days, tee){
       ${d.route?`<span class="pd-sch-day-route">${schRichHTML(d.route)}</span>`:''}
       ${d.options.filter(o=>o.flight||o.activity).map(o=>`
       <div class="pd-sch-opt">
-        ${(o.tag||o.flight)?`<div class="pd-sch-opt-head">${o.tag?`<span class="tag">${schRichHTML(o.tag)}</span>`:''}${o.flight?`항공: ${schRichHTML(o.flight)}`:''}</div>`:''}
+        ${(o.tag||o.flight)?`<div class="pd-sch-opt-head">${o.tag?`<span class="tag">${schRichHTML(o.tag)}</span>`:''}${o.flight?`${isDom?'이동':'항공'}: ${schRichHTML(o.flight)}`:''}</div>`:''}
         ${o.activity?`<div class="pd-sch-opt-act">${schActivityHTML(o.activity)}</div>`:''}
       </div>`).join('')}
       ${tee[TEE_DAY_KEYS_PD[di]]?`<div class="pd-sch-tee">⛳ Tee Off Time: ${schRichHTML(tee[TEE_DAY_KEYS_PD[di]])}</div>`:''}
@@ -17997,7 +17997,7 @@ function renderProductDetail(p,cat,idx){
             // [수정] "+요금 항목 추가"에서 이 항목에 지정된 accent 색상(PE_ACCENT_COLORS)과 같은
             // 색으로 왼쪽에 라인을 그어, 상세보기의 일정 요약 타임라인이 어느 요금 항목의 일정인지
             // 한눈에 구분되도록 함
-            hasPeSchedule?`<div class="pd-pe-more-sub pd-pe-sch-accent" style="--pe-accent:${PE_ACCENT_COLORS[i % PE_ACCENT_COLORS.length]};--pe-accent-pale:${hexToRgba(PE_ACCENT_COLORS[i % PE_ACCENT_COLORS.length], .28)}"><div class="t">🗓️ 일정 요약 타임라인</div><div class="pd-sch-days">${scheduleDaysHTML(peSch.s.days, peSch.t)}</div></div>`:''
+            hasPeSchedule?`<div class="pd-pe-more-sub pd-pe-sch-accent" style="--pe-accent:${PE_ACCENT_COLORS[i % PE_ACCENT_COLORS.length]};--pe-accent-pale:${hexToRgba(PE_ACCENT_COLORS[i % PE_ACCENT_COLORS.length], .28)}"><div class="t">🗓️ 일정 요약 타임라인</div><div class="pd-sch-days">${scheduleDaysHTML(peSch.s.days, peSch.t, isDomesticCat(cat.id))}</div></div>`:''
           ].join('');
           // [수정] 카드(박스) 아무 곳이나 클릭해도 "상세보기"가 펼쳐지도록 — 외부 링크는 별도 버튼으로만
           // 이동. 요금 항목의 "상세보기"는 항목 수가 많을 때 화면을 너무 길게 만들어 모두 기본으로 접어둔다
@@ -18050,7 +18050,7 @@ function renderProductDetail(p,cat,idx){
   if (plan.schedule.key || _extraSch.length){
     const grp = (title, days, tee)=>`<div class="pd-sch-group">
           <div class="pd-sch-group-head"><div class="t">${escapeAttr(title)}</div><div class="h"></div></div>
-          <div class="pd-sch-days">${scheduleDaysHTML(days, tee)}</div>
+          <div class="pd-sch-days">${scheduleDaysHTML(days, tee, isDomesticCat(cat.id))}</div>
         </div>`;
     const cs = plan.schedule.key ? plan.schedule.value : null;
     html += `<div class="pd-section-divider"></div><div class="pd-slot"><div class="pd-section-title">🗓️ 일정 요약 타임라인</div>
@@ -20159,7 +20159,7 @@ function renderProductAdmin(catId){
           : `<input type="text" value="${escapeAttr(p.cardTag1||'')}" placeholder="예: BEST, 인기" oninput="updateProduct(${i},'cardTag1',this.value)">`}</div>
         <div class="full"><label>🔗 연결 링크 · URL</label><input type="text" value="${escapeAttr(p.linkUrl||'')}" placeholder="https://... (상품 상세의 '상품 정보' 박스에 '상세보기→'로 노출)" oninput="updateProduct(${i},'linkUrl',this.value)"></div>
         <div class="full">${cpEditorHTML(p, 'checkpoint1', '체크포인트1 - 주의사항', '(상품 카드의 카드 태그 아래, 구분선 다음 + 자세히 보기 "추가 요금 안내" 아래에 노출)', CHECKPOINT1_GUIDE, 'bottom', (k,v)=>`updateProduct(${i},${k},${v})`)}</div>
-        <div class="full">${cpEditorHTML(p, 'checkpoint2', '체크포인트2 - 참고사항', '(상품 카드의 라운드·숙박 정보 아래 강조 박스 + 자세히 보기 "참고사항"에 노출 · "포함·불포함·참고사항"의 참고사항과 같은 입력란)', CHECKPOINT_GUIDE, 'top', (k,v)=>`updateProduct(${i},${k},${v})`)}</div>
+        <div class="full">${cpEditorHTML(p, 'checkpoint2', '체크포인트2 - 참고사항', '(상품 카드의 라운드·숙박 정보 아래 강조 박스 + 자세히 보기 "참고사항"에 노출 · "포함·불포함·참고사항"의 참고사항과 같은 입력란)', adminGuide('checkpoint'), 'top', (k,v)=>`updateProduct(${i},${k},${v})`)}</div>
       </div>
     </details>`).join('');
   adminFocusLastProduct(list, !prevObjs);
@@ -20686,6 +20686,31 @@ const NOTES_GUIDE = `✳️ 참고사항
 const CHECKPOINT_GUIDE = `⛳️ 그린피 + 카트비 포함
 🏨 4성급 호텔 2인실 기준
 ✈️ 인천 출발 직항`;
+// [추가] 국내 상품용 입력 예시 — 항공·공항·달러 표현 없이 국내 기준(숙소 ⇔ 골프장 이동, 원화)으로 안내한다
+const INCLUDED_GUIDE_DOM = `(1박 기준)
+▪️ ⛳️  그린피 + 🛺 카트비
+▪️ 🏨  숙박(2인실)
+▪️ 🥘  식사 (3회)
+▪️ 🚐  숙소 ⇔ 골프장 이동`;
+const NOT_INCLUDED_GUIDE_DOM = `▪️🚗  개인 이동 교통비
+▪️🧕  캐디피+팁 (현장 결제)
+▪️🍽️  개인 식사·주류
+▪️🧰  여행자보험`;
+const NOTES_GUIDE_DOM = `✳️ 참고사항
+🛏️  싱글룸 1박당 추가 요금
+🚘  주말 및 공휴일 : 오후 라운딩 진행
+⛳️  18홀 추가(주중) : 그린피 + 카트비
+🙅🏻‍♂️  캐디 사용 불가 요일 안내
+☔️  우천시 & 페어웨이 상태에 따라 카트 진입 가능 여부 판단`;
+const CHECKPOINT_GUIDE_DOM = `⛳️ 그린피 + 카트비 포함
+🏨 2인실 기준
+🚗 숙소 ⇔ 골프장 이동 포함`;
+// 현재 편집 중인 상품이 국내면 국내용 입력 예시를, 아니면 기존(해외) 예시를 돌려준다
+function adminGuide(kind){
+  const dom = isDomesticCat(currentAdv ? currentAdv.catId : (typeof activeProductCat!=='undefined' ? activeProductCat : ''));
+  const M = { included:[INCLUDED_GUIDE, INCLUDED_GUIDE_DOM], notIncluded:[NOT_INCLUDED_GUIDE, NOT_INCLUDED_GUIDE_DOM], notes:[NOTES_GUIDE, NOTES_GUIDE_DOM], checkpoint:[CHECKPOINT_GUIDE, CHECKPOINT_GUIDE_DOM] };
+  return M[kind][dom ? 1 : 0];
+}
 const CHECKPOINT1_GUIDE = `💰 2인 단독 출발 시 150,000원 추가
 💰 3인 단독 출발 시 1인당 100,000원 추가`;
 
@@ -20975,7 +21000,7 @@ function advBasicHTML(p){
         <!-- [추가] 제목 위 한 줄: 지역명(왼쪽) + 제목보조(Sub-Title)(지역명 바로 오른쪽) — 상품 카드 제목 위에 같은 크기로 이어 보인다 -->
         <div class="grid-2">
           <div><label>지역명 ${hint('(카드 제목 위 왼쪽 · 예: 말레이시아-쿠알라룸푸르)')}</label><input type="text" value="${escapeAttr(p.titleRegion||'')}" placeholder="예: 말레이시아-쿠알라룸푸르" oninput="updateAdvField('titleRegion',this.value)"></div>
-          <div><label>제목보조(Sub-Title) ${hint('(상품 카드: 인원·항공·기간 칸 바로 위에 요약 설명과 같은 서식으로 노출 · 자세히 보기·팝업은 지역명 오른쪽 · 예: 2027 항공포함 패키지)')}</label><input type="text" value="${escapeAttr(p.titleSub||'')}" placeholder="예: 2027 항공포함 패키지" oninput="updateAdvField('titleSub',this.value)"></div>
+          <div><label>제목보조(Sub-Title) ${hint(`(상품 카드: ${isDomestic?'인원·기간':'인원·항공·기간'} 칸 바로 위에 요약 설명과 같은 서식으로 노출 · 자세히 보기·팝업은 지역명 오른쪽 · 예: ${isDomestic?'2027 시즌 패키지':'2027 항공포함 패키지'})`)}</label><input type="text" value="${escapeAttr(p.titleSub||'')}" placeholder="${isDomestic?'예: 2027 시즌 패키지':'예: 2027 항공포함 패키지'}" oninput="updateAdvField('titleSub',this.value)"></div>
         </div>
         <label>제목(Title)</label><input type="text" value="${escapeAttr(p.title)}" oninput="updateAdvField('title',this.value)">
         <!-- [추가] 제목 아래 한 줄: 요약 설명(Meta Description) — 상품 카드의 "펼쳐보기" 위, 공유 문구, 정적 페이지 설명에 쓴다 -->
@@ -21119,7 +21144,7 @@ function advBasicHTML(p){
       <div class="adv-group-body">
         <!-- [수정] 항공/이동 정보와 출발 요일을 한 섹션으로 — 상세 페이지 "항공/이동 정보"에 함께 노출된다 -->
         <details class="pe-labels" ${advDetailsAttrs('d-air', false)}>
-          <summary>🏷 항공/이동 정보 · 출발 요일 ${advFillBadge(airN,7)}</summary>
+          <summary>🏷 ${isDomestic?'이동 정보':'항공/이동 정보'} · 출발 요일 ${advFillBadge(airN,7)}</summary>
           ${labelsHTML(p, -1, false)}
           <div class="pe-labels-departure-day">${departureDayFieldHTML(p.labels, -1)}</div>
         </details>
@@ -21168,16 +21193,16 @@ function advBasicHTML(p){
         <details class="pe-labels" ${advDetailsAttrs('d-inc', false)}>
           <summary>💰 포함 · 불포함 · 참고사항 ${advFillBadge(incN,3)}</summary>
           <div class="pe-labels-body">
-            <label>✅ 포함사항</label>${richTextFieldHTML(p.commonIncluded, "updateAdvField('commonIncluded',__HTML__)", {cls:'included-field', placeholder:INCLUDED_GUIDE, minHeight:'200px'})}
-            <label>❌ 불포함사항</label>${richTextFieldHTML(p.commonNotIncluded, "updateAdvField('commonNotIncluded',__HTML__)", {cls:'notincluded-field', placeholder:NOT_INCLUDED_GUIDE, minHeight:'200px'})}
+            <label>✅ 포함사항</label>${richTextFieldHTML(p.commonIncluded, "updateAdvField('commonIncluded',__HTML__)", {cls:'included-field', placeholder:adminGuide('included'), minHeight:'200px'})}
+            <label>❌ 불포함사항</label>${richTextFieldHTML(p.commonNotIncluded, "updateAdvField('commonNotIncluded',__HTML__)", {cls:'notincluded-field', placeholder:adminGuide('notIncluded'), minHeight:'200px'})}
             <!-- 참고사항 = 체크포인트2 - 참고사항 (같은 값). 자세히 보기에는 "참고사항"으로 노출되고, 상품 카드에는 제목 없이 내용만 강조 박스로 노출 -->
-            ${cpEditorHTML(p, 'checkpoint2', '🌟 체크포인트2 - 참고사항', '(자세히 보기에는 "참고사항"으로 불포함사항 바로 아래 노출 · 상품 카드의 라운드·숙박 정보 아래 강조 박스에는 제목 없이 내용만 노출)', CHECKPOINT_GUIDE, 'top', (k,v)=>`updateAdvField(${k},${v})`)}
+            ${cpEditorHTML(p, 'checkpoint2', '🌟 체크포인트2 - 참고사항', '(자세히 보기에는 "참고사항"으로 불포함사항 바로 아래 노출 · 상품 카드의 라운드·숙박 정보 아래 강조 박스에는 제목 없이 내용만 노출)', adminGuide('checkpoint'), 'top', (k,v)=>`updateAdvField(${k},${v})`)}
           </div>
         </details>
         <!-- 상세 페이지에서 요금표 바로 위에 노출 -->
         <details class="pe-labels" ${advDetailsAttrs('d-notes', false)}>
           <summary>✳️ 공통 안내 ${advFillBadge(f(p.notes),1)}</summary>
-          <div class="pe-labels-body">${richTextFieldHTML(p.notes, "updateAdvField('notes',__HTML__)", {cls:'white-field', placeholder:NOTES_GUIDE, minHeight:'160px'})}</div>
+          <div class="pe-labels-body">${richTextFieldHTML(p.notes, "updateAdvField('notes',__HTML__)", {cls:'white-field', placeholder:adminGuide('notes'), minHeight:'160px'})}</div>
         </details>
         <!-- [수정] 일정 요약 타임라인에 있던 "상단 개요 문구"·"안내 박스"를 분리 — 자세히 보기에서 요금표 바로 위 별도 박스로 노출 -->
         <details class="pe-labels" ${advDetailsAttrs('d-notebox', false)}>
@@ -21186,7 +21211,7 @@ function advBasicHTML(p){
             <span class="mw-hint">자세히 보기 "요금표" 바로 위에 별도 박스로 노출됩니다</span>
             <label>상단 개요 문구</label>
             ${richTextFieldHTML(scheduleNoteRich(p.scheduleOverview), "updateAdvField('scheduleOverview',__HTML__)", {cls:'white-field', raw:true, placeholder:'예: 임기 빈하CC 18홀 매일 라운드 · 호텔: 임기 데이즈 원덤호텔 또는 동급(준5성급) · 미팅보드: 고객명 표기', minHeight:'110px'})}
-            <label>안내 박스 ${hint('(예: 시즌별 항공편 설명)')}</label>
+            <label>안내 박스 ${hint(isDomestic?'(예: 시즌별 이용 안내)':'(예: 시즌별 항공편 설명)')}</label>
             <label class="sn-common-toggle" title="켜면 체크포인트1 - 주의사항에 입력한 내용을 그대로 쓰며, 자세히 보기에는 아래쪽 주의사항에서 한 번만 보입니다. 끄면 이 상품의 안내 박스에만 다른 내용을 넣을 수 있고 요금표 위쪽에 노출됩니다">
               <input type="checkbox" ${p.scheduleNoteCommon!==false?'checked':''} onchange="toggleScheduleNoteCommon(this.checked)">
               <span>공통값 사용</span> <em>체크포인트1 - 주의사항과 같은 내용 — 자세히 보기에는 아래쪽 "⚠️ 주의사항"에서 한 번만 노출(이 위쪽 박스에는 중복 표시 안 함)</em>
@@ -23617,6 +23642,7 @@ function schOneHTML(onin, value, placeholder){
   return `<div class="rtf-editable dp-title-edit sch-one" contenteditable="true" data-placeholder="${escapeAttr(placeholder||'')}" oninput="${onin.replace('__V__',"this.innerHTML==='<br>'?'':this.innerHTML")}" onkeydown="if(event.key==='Enter')event.preventDefault()" onblur="if(this.innerHTML==='<br>')this.innerHTML=''">${plainToRichInit(value||'')}</div>`;
 }
 function scheduleDayHTML(peIdx, d, di, tee){
+  const _schDom = !!(currentAdv && isDomesticCat(currentAdv.catId)); // 국내 상품은 '항공' 표현 없이 이동 정보로 안내
   const teeKey = TEE_DAY_KEYS[di];
   return `
   <details class="pe-block sch-day-block" data-sch-key="${peIdx}:${di}" style="--pe-accent:${PE_ACCENT_COLORS[di % PE_ACCENT_COLORS.length]}">
@@ -23636,7 +23662,7 @@ function scheduleDayHTML(peIdx, d, di, tee){
     ${d.options.map((o,oi)=>`
     <div class="grid-2" style="margin-top:6px">
       <div><label>옵션 태그 (선택, 시즌 A/B 등 구분)</label>${schOneHTML(`updateScheduleOption(${peIdx},${di},${oi},'tag',__V__)`, o.tag, 'A')}</div>
-      <div><label>항공/이동 정보</label>${schOneHTML(`updateScheduleOption(${peIdx},${di},${oi},'flight',__V__)`, o.flight, '예: TW9617 인천 07:30 출발 → 임기 08:50 도착')}</div>
+      <div><label>${_schDom?'이동 정보':'항공/이동 정보'}</label>${schOneHTML(`updateScheduleOption(${peIdx},${di},${oi},'flight',__V__)`, o.flight, _schDom?'예: 서울 07:30 출발 → 골프장 10:00 도착':'예: TW9617 인천 07:30 출발 → 임기 08:50 도착')}</div>
       <div class="full"><label>일정 내용 <span class="sch-fmt-hint">(서식·하위서식·표·바탕 칠하기 사용 가능 — 상세 페이지에서는 옵션 태그 아래에 노출)</span></label><div class="rtf-editable white-field sch-act" contenteditable="true" style="min-height:56px" data-placeholder="예: 현지 직원 미팅(미팅보드: 고객명) → 골프장 이동(15분) → 체크인 및 중식 후 라운드" oninput="updateScheduleOption(${peIdx},${di},${oi},'activity',this.innerHTML==='<br>'?'':this.innerHTML)" onblur="if(this.innerHTML==='<br>')this.innerHTML=''">${scheduleNoteRich(o.activity)}</div>
         ${d.options.length>1?`<button class="apc-btn-sm apc-delete" style="margin-top:4px" onclick="removeScheduleOption(${peIdx},${di},${oi})">이 옵션 삭제</button>`:''}
       </div>

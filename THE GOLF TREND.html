@@ -4472,6 +4472,35 @@ body.widgets-compact .widget-box{--widget-default-fc:#000}
 /* ══════════════════════════════════════════════════════════════
    ABOUT WHITE PANEL — 반투명 흰 배경 + 다크 텍스트
 ══════════════════════════════════════════════════════════════ */
+/* ── FAQ · 자주 묻는 질문(홈, 자바스크립트 없이 읽히는 정적 본문) — 소개 패널과 같은 반투명 화이트 패널 ── */
+.faq-panel{max-width:980px;margin:0 auto;background:rgba(255,255,255,.92);backdrop-filter:blur(20px) saturate(1.5);-webkit-backdrop-filter:blur(20px) saturate(1.5);border-radius:28px;padding:52px 52px 44px;box-shadow:0 8px 48px rgba(0,0,0,.14),0 2px 12px rgba(0,0,0,.08);border:1px solid rgba(255,255,255,.6);color:var(--pine-deep)}
+.faq-panel .tag{display:inline-block;font-size:.72rem;letter-spacing:.22em;color:var(--gold-deep);font-weight:700;text-transform:uppercase}
+.faq-panel h2{font-size:clamp(1.7rem,3.6vw,2.5rem);font-weight:300;margin:12px 0 12px;line-height:1.25;color:var(--pine-deep)}
+.faq-panel h2 em{font-style:normal;color:var(--gold-deep)}
+.faq-panel .lead{margin:0 0 4px;color:rgba(10,23,48,.7);line-height:1.7}
+.faq-hubs{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0 20px}
+.faq-hubs .btn{padding:9px 20px;font-size:.9rem;text-decoration:none}
+.faq-steps{list-style:none;margin:0 0 28px;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.faq-steps li{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;background:rgba(221,179,103,.14);border:1px solid rgba(221,179,103,.4);font-size:.92rem;font-weight:600;word-break:keep-all}
+.faq-steps b{flex:none;width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--gold-deep);color:#fff;font-size:.78rem}
+.faq-item{border:1px solid rgba(180,122,18,.32);border-radius:14px;background:#fff;margin:0 0 10px;overflow:hidden}
+.faq-item summary{cursor:pointer;list-style:none;position:relative;padding:16px 50px 16px 48px;font-weight:700;font-size:1rem;line-height:1.5;color:var(--pine-deep);word-break:keep-all}
+.faq-item summary::-webkit-details-marker{display:none}
+.faq-item summary::before{content:'Q';position:absolute;left:16px;top:50%;transform:translateY(-50%);width:22px;height:22px;border-radius:50%;background:var(--gold-deep);color:#fff;font-size:.74rem;display:flex;align-items:center;justify-content:center}
+.faq-item summary::after{content:'+';position:absolute;right:18px;top:50%;transform:translateY(-50%);font-size:1.3rem;font-weight:400;color:var(--gold-deep)}
+.faq-item[open] summary::after{content:'–'}
+.faq-item[open] summary{border-bottom:1px dashed rgba(180,122,18,.35)}
+.faq-a{padding:14px 18px 16px 48px;line-height:1.75;font-size:.95rem;color:rgba(10,23,48,.84)}
+.faq-a p{margin:0 0 8px}
+.faq-a ul{margin:2px 0 10px;padding-left:1.15em}
+.faq-a li{margin:2px 0}
+.faq-a a{color:var(--gold-deep);font-weight:600}
+@media(max-width:700px){
+  .faq-panel{padding:30px 18px 26px;border-radius:22px}
+  .faq-steps{grid-template-columns:1fr}
+  .faq-item summary{padding:14px 40px 14px 44px;font-size:.95rem}
+  .faq-a{padding:12px 14px 14px 14px}
+}
 .about-white-panel{
   background:rgba(255,255,255,.92);
   backdrop-filter:blur(20px) saturate(1.5);-webkit-backdrop-filter:blur(20px) saturate(1.5);
@@ -6123,6 +6152,7 @@ button.spot-region-tag:active{filter:brightness(.95);transform:translateY(1px)}
   ]
 }
 </script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "@id": "https://thegolftrend.co.kr/#faq", "inLanguage": "ko-KR", "mainEntity": [{"@type": "Question", "name": "더골프트렌드는 어떤 여행사인가요?", "acceptedAnswer": {"@type": "Answer", "text": "(주)더골프트렌드는 20년 이상의 해외 골프 운영 경험을 바탕으로 국내·해외 골프여행을 큐레이션하는 골프 전문 여행사입니다. 관광사업등록번호는 제2023-6호(종합여행업)입니다."}}, {"@type": "Question", "name": "어디로 골프여행을 갈 수 있나요?", "acceptedAnswer": {"@type": "Answer", "text": "국내는 강원·충청·호남·영남·수도권·제주 6개 권역, 해외는 일본·중국·몽골·베트남·태국·필리핀·말레이시아·인도네시아·괌을 다룹니다. 지금 판매 중인 상품은 골프 패키지 전체 목록에서 확인하실 수 있습니다."}}, {"@type": "Question", "name": "상담과 예약은 어떻게 하나요?", "acceptedAnswer": {"@type": "Answer", "text": "홈페이지 아래쪽 '골프 패키지 상담 탑승권'에서 원하는 조건을 고르고 연락처를 남기면 24시간 이내에 플래너가 연락드립니다. 전화 상담 010-9405-6842, 고객센터 070-7500-5981, 카카오톡 채널 @thegolftrend, 홈페이지 실시간 상담으로도 문의하실 수 있습니다. 상담 가능 시간은 업무시간과 같은 평일 09:00–18:00입니다."}}, {"@type": "Question", "name": "예약금과 잔금은 어떻게 결제하나요?", "acceptedAnswer": {"@type": "Answer", "text": "골프장 티타임과 숙박(해외 상품은 항공권 포함)을 안정적으로 확보하기 위해 예약금 입금 후 예약이 진행되며, 예약금은 총 여행경비에 포함됩니다. 해외 골프패키지 예약금: 1인 500,000원 국내 골프패키지 예약금: 1인 50,000원 입금 계좌는 예약 확정 후 별도로 안내드립니다. 출발 15일 전 최종 여행 진행 여부를 확인한 후 예약 대표자에게 잔금 결제를 안내드립니다. 해외 상품은 현재 환율로 환산된 금액이므로 환율 변동이 큰 경우 조정될 수 있습니다."}}, {"@type": "Question", "name": "취소·환불 규정은 어떻게 되나요?", "acceptedAnswer": {"@type": "Answer", "text": "취소·환불 규정은 상품(해외·국내 골프 패키지)마다 다를 수 있으니, 예약 전 해당 상품 상세 페이지의 '예약·결제·취소 규정'을 꼭 확인해 주세요. 아래는 일반적으로 적용하는 기준이며, 예약 확정 기준으로 출발일까지 남은 기간에 따라 취소료가 발생할 수 있고 취소료는 총 여행경비를 기준으로 적용됩니다. 해외 골프패키지 일반 기준 (항공 취소요금은 별도입니다) 30일 이상: 전액 환불 20일~29일: 취소료 10% 10일~19일: 취소료 20% 7일~9일: 취소료 30% 4일~6일: 취소료 50% 1일~3일(당일 No Show 포함): 취소료 100% (환불 불가) 국내 골프패키지 일반 기준 16일 이상: 전액 환불 8일~15일: 취소료 10% 4일~7일: 취소료 30% 2일~3일: 취소료 40% 당일 No Show: 취소료 100% (환불 불가) 골프장 및 숙박시설의 사전 예약 조건에 따라 상품별로 별도의 특별약관이 적용될 수 있으며, 예약 전 취소·환불 기준을 안내하고 고객님의 동의를 받은 후 진행합니다."}}, {"@type": "Question", "name": "예약 취소는 어떻게 접수하나요?", "acceptedAnswer": {"@type": "Answer", "text": "예약 취소는 전화 또는 문자·카카오톡으로 접수하실 수 있습니다. 취소 접수일은 요청 내용이 당사에 도달한 날짜를 기준으로 하며, 영업시간 외 접수 건은 다음 영업일에 처리합니다."}}, {"@type": "Question", "name": "예약금을 입금한 뒤 골프장이나 숙박 예약이 불가능하면 어떻게 되나요?", "acceptedAnswer": {"@type": "Answer", "text": "예약금 입금 후 골프장 또는 숙박 예약이 불가능한 경우 대체 일정이나 시설을 우선 안내드립니다. 대체 조건에 동의하지 않으시면 납부하신 예약금은 전액 환불해 드립니다."}}, {"@type": "Question", "name": "예약 확정 후 인원이나 일정을 바꿀 수 있나요?", "acceptedAnswer": {"@type": "Answer", "text": "예약 확정 후 인원·출발일·객실을 변경하면 추가요금 또는 취소료가 발생할 수 있습니다. 인원이 줄어드는 경우 객실료·골프 비용 등의 변동 사항은 재확인 후 안내드리며, 변경 가능 여부와 추가비용을 사전에 안내하고 고객 동의 후 변경을 진행합니다."}}, {"@type": "Question", "name": "골프여행 요금은 어떻게 정해지나요? 고정 요금인가요?", "acceptedAnswer": {"@type": "Answer", "text": "골프여행 요금은 고정되어 있지 않습니다. 시즌·월별, 골프장 티오프 시간, 참여 인원 기준, 항공 포함 여부, 식사 포함 정도, 숙박 옵션, 현지 송영 서비스 지원 여부 등 여러 구성에 따라 요금이 정해져서, 같은 상품이라도 월·시즌·출발 주간에 따라 달라질 수 있습니다. 현지 랜드사와 협의한 상품이나 항공 블록을 사용하는 상품처럼 금액이 확정되지 않은 경우에는 요금을 '별도문의'로 표시하며, 상담을 통해 안내드립니다. 상품 페이지에 표시된 금액은 안내용이므로 상담 시 최종 확인해 주세요."}}, {"@type": "Question", "name": "요금, 항공 포함 여부, 최소 출발 인원은 어디서 확인하나요?", "acceptedAnswer": {"@type": "Answer", "text": "상품마다 다르며 각 상품 상세 페이지에서 확인하실 수 있습니다. 요금은 출발 요일·시기·구성에 따라 달라지고, 요금과 일정은 변동될 수 있으니 상담 시 최종 확인해 주세요."}}, {"@type": "Question", "name": "단체나 맞춤 견적도 가능한가요?", "acceptedAnswer": {"@type": "Answer", "text": "네, 가능합니다. 인원, 희망 지역, 일정 등을 상담으로 알려 주시면 단체·맞춤 견적을 안내드립니다."}}, {"@type": "Question", "name": "해외 예약에 여권 정보가 필요한가요?", "acceptedAnswer": {"@type": "Answer", "text": "해외 골프여행 예약에 필요한 여권 정보는 사전 안내 및 필요한 동의 절차를 거쳐 수집합니다. 수집된 정보는 예약 및 여행 진행 목적으로만 이용하며, 이용 목적 달성 후 더 이상 필요하지 않은 경우 안전하게 파기합니다."}}]}</script>
 <!-- 상품별 독립 URL이 생기기 전까지는 Product/Offer Schema를 미리 주입하지 않음(잘못된 구조화 데이터 방지).
      buildProductJsonLd(catId, idx) 함수(본문 JS, getAdvProduct 근처)가 향후 상세페이지 전환 시 바로 쓸 수 있도록 준비되어 있음. -->
 </head>
@@ -6679,6 +6709,41 @@ button.spot-region-tag:active{filter:brightness(.95);transform:translateY(1px)}
     </div>
 
     </div><!-- /about-white-panel -->
+  </div>
+</section>
+
+<!-- FAQ · 자주 묻는 질문 — 자바스크립트 없이도 읽히는 정적 본문(검색·AI 답변용). 아래 질문·답은 <head>의 FAQPage 구조화 데이터와 같은 문구 -->
+<section class="block faq-section" id="faq" aria-labelledby="faqTitle">
+  <div class="wrap">
+    <div class="faq-panel">
+      <span class="tag">FAQ · 자주 묻는 질문</span>
+      <h2 id="faqTitle">골프여행, <em>궁금한 점을 먼저 확인하세요</em></h2>
+      <p class="lead">예약부터 결제, 취소·환불까지 자주 문의하시는 내용을 정리했습니다. 상품별 세부 조건은 각 상품 상세 페이지에서 확인하실 수 있습니다.</p>
+      <nav class="faq-hubs" aria-label="골프 패키지 목록">
+        <a class="btn btn-ghost" href="/golf/overseas/">해외 골프여행 패키지 →</a>
+        <a class="btn btn-ghost" href="/golf/domestic/">국내 골프여행 패키지 →</a>
+        <a class="btn btn-ghost" href="/golf/">전체 목록 →</a>
+      </nav>
+      <ol class="faq-steps" aria-label="상담·예약 3단계">
+        <li><b>1</b><span>원하는 조건을 눌러 고르고</span></li>
+        <li><b>2</b><span>연락처를 남기면</span></li>
+        <li><b>3</b><span>24시간 이내 플래너가 연락드려요</span></li>
+      </ol>
+      <div class="faq-list">
+      <details class="faq-item"><summary>더골프트렌드는 어떤 여행사인가요?</summary><div class="faq-a"><p>(주)더골프트렌드는 20년 이상의 해외 골프 운영 경험을 바탕으로 국내·해외 골프여행을 큐레이션하는 골프 전문 여행사입니다. 관광사업등록번호는 제2023-6호(종합여행업)입니다.</p></div></details>
+      <details class="faq-item"><summary>어디로 골프여행을 갈 수 있나요?</summary><div class="faq-a"><p>국내는 강원·충청·호남·영남·수도권·제주 6개 권역, 해외는 일본·중국·몽골·베트남·태국·필리핀·말레이시아·인도네시아·괌을 다룹니다. 지금 판매 중인 상품은 <a href="/golf/">골프 패키지 전체 목록</a>에서 확인하실 수 있습니다.</p></div></details>
+      <details class="faq-item"><summary>상담과 예약은 어떻게 하나요?</summary><div class="faq-a"><p>홈페이지 아래쪽 '골프 패키지 상담 탑승권'에서 원하는 조건을 고르고 연락처를 남기면 24시간 이내에 플래너가 연락드립니다.</p><p>전화 상담 010-9405-6842, 고객센터 070-7500-5981, 카카오톡 채널 @thegolftrend, 홈페이지 실시간 상담으로도 문의하실 수 있습니다.</p><p>상담 가능 시간은 업무시간과 같은 <span data-chat-hours>평일 09:00–18:00</span>입니다.</p></div></details>
+      <details class="faq-item"><summary>예약금과 잔금은 어떻게 결제하나요?</summary><div class="faq-a"><p>골프장 티타임과 숙박(해외 상품은 항공권 포함)을 안정적으로 확보하기 위해 예약금 입금 후 예약이 진행되며, 예약금은 총 여행경비에 포함됩니다.</p><ul><li>해외 골프패키지 예약금: 1인 500,000원</li><li>국내 골프패키지 예약금: 1인 50,000원</li></ul><p>입금 계좌는 예약 확정 후 별도로 안내드립니다. 출발 15일 전 최종 여행 진행 여부를 확인한 후 예약 대표자에게 잔금 결제를 안내드립니다. 해외 상품은 현재 환율로 환산된 금액이므로 환율 변동이 큰 경우 조정될 수 있습니다.</p></div></details>
+      <details class="faq-item"><summary>취소·환불 규정은 어떻게 되나요?</summary><div class="faq-a"><p>취소·환불 규정은 상품(해외·국내 골프 패키지)마다 다를 수 있으니, 예약 전 해당 상품 상세 페이지의 '예약·결제·취소 규정'을 꼭 확인해 주세요. 아래는 일반적으로 적용하는 기준이며, 예약 확정 기준으로 출발일까지 남은 기간에 따라 취소료가 발생할 수 있고 취소료는 총 여행경비를 기준으로 적용됩니다.</p><p>해외 골프패키지 일반 기준 (항공 취소요금은 별도입니다)</p><ul><li>30일 이상: 전액 환불</li><li>20일~29일: 취소료 10%</li><li>10일~19일: 취소료 20%</li><li>7일~9일: 취소료 30%</li><li>4일~6일: 취소료 50%</li><li>1일~3일(당일 No Show 포함): 취소료 100% (환불 불가)</li></ul><p>국내 골프패키지 일반 기준</p><ul><li>16일 이상: 전액 환불</li><li>8일~15일: 취소료 10%</li><li>4일~7일: 취소료 30%</li><li>2일~3일: 취소료 40%</li><li>당일 No Show: 취소료 100% (환불 불가)</li></ul><p>골프장 및 숙박시설의 사전 예약 조건에 따라 상품별로 별도의 특별약관이 적용될 수 있으며, 예약 전 취소·환불 기준을 안내하고 고객님의 동의를 받은 후 진행합니다.</p></div></details>
+      <details class="faq-item"><summary>예약 취소는 어떻게 접수하나요?</summary><div class="faq-a"><p>예약 취소는 전화 또는 문자·카카오톡으로 접수하실 수 있습니다. 취소 접수일은 요청 내용이 당사에 도달한 날짜를 기준으로 하며, 영업시간 외 접수 건은 다음 영업일에 처리합니다.</p></div></details>
+      <details class="faq-item"><summary>예약금을 입금한 뒤 골프장이나 숙박 예약이 불가능하면 어떻게 되나요?</summary><div class="faq-a"><p>예약금 입금 후 골프장 또는 숙박 예약이 불가능한 경우 대체 일정이나 시설을 우선 안내드립니다. 대체 조건에 동의하지 않으시면 납부하신 예약금은 전액 환불해 드립니다.</p></div></details>
+      <details class="faq-item"><summary>예약 확정 후 인원이나 일정을 바꿀 수 있나요?</summary><div class="faq-a"><p>예약 확정 후 인원·출발일·객실을 변경하면 추가요금 또는 취소료가 발생할 수 있습니다. 인원이 줄어드는 경우 객실료·골프 비용 등의 변동 사항은 재확인 후 안내드리며, 변경 가능 여부와 추가비용을 사전에 안내하고 고객 동의 후 변경을 진행합니다.</p></div></details>
+      <details class="faq-item"><summary>골프여행 요금은 어떻게 정해지나요? 고정 요금인가요?</summary><div class="faq-a"><p>골프여행 요금은 고정되어 있지 않습니다. 시즌·월별, 골프장 티오프 시간, 참여 인원 기준, 항공 포함 여부, 식사 포함 정도, 숙박 옵션, 현지 송영 서비스 지원 여부 등 여러 구성에 따라 요금이 정해져서, 같은 상품이라도 월·시즌·출발 주간에 따라 달라질 수 있습니다.</p><p>현지 랜드사와 협의한 상품이나 항공 블록을 사용하는 상품처럼 금액이 확정되지 않은 경우에는 요금을 '별도문의'로 표시하며, 상담을 통해 안내드립니다. 상품 페이지에 표시된 금액은 안내용이므로 상담 시 최종 확인해 주세요.</p></div></details>
+      <details class="faq-item"><summary>요금, 항공 포함 여부, 최소 출발 인원은 어디서 확인하나요?</summary><div class="faq-a"><p>상품마다 다르며 각 상품 상세 페이지에서 확인하실 수 있습니다. 요금은 출발 요일·시기·구성에 따라 달라지고, 요금과 일정은 변동될 수 있으니 상담 시 최종 확인해 주세요.</p></div></details>
+      <details class="faq-item"><summary>단체나 맞춤 견적도 가능한가요?</summary><div class="faq-a"><p>네, 가능합니다. 인원, 희망 지역, 일정 등을 상담으로 알려 주시면 단체·맞춤 견적을 안내드립니다.</p></div></details>
+      <details class="faq-item"><summary>해외 예약에 여권 정보가 필요한가요?</summary><div class="faq-a"><p>해외 골프여행 예약에 필요한 여권 정보는 사전 안내 및 필요한 동의 절차를 거쳐 수집합니다. 수집된 정보는 예약 및 여행 진행 목적으로만 이용하며, 이용 목적 달성 후 더 이상 필요하지 않은 경우 안전하게 파기합니다.</p></div></details>
+      </div>
+    </div>
   </div>
 </section>
 

@@ -174,7 +174,7 @@ function extractInPage() {
         region, catId: cat.id, catKo: cat.ko, catTagline: cat.tagline || '', idx, uid: p.uid,
         title: plain(p.title), titleRegion: plain(p.titleRegion), titleSub: plain(p.titleSub), metaDesc: plain(p.metaDesc), monthsTag: productMonthsLabel(p), periodText: plain(p.nights), nightsCount: plain(stayNightsText(lab.stayNights)), depRegion: plain(p.depRegion),
         rounds: plain(p.rounds), stay: plain(p.stay), meals: plain(p.meals), lodge: lodgeText(p), ticket: ticketText(p),
-        airfare: p.airfareIncluded === 'included' ? '항공 포함' : (p.airfareIncluded === 'excluded' ? '항공 불포함' : ''),
+        airfare: dom ? '' : p.airfareIncluded === 'included' ? '항공 포함' : (p.airfareIncluded === 'excluded' ? '항공 불포함' : ''),
         flightTime: plain(p.flightTime), transferLabel: dom ? '숙소→골프장' : '공항→호텔', transferTime: plain(p.transferTime), hotelToGolfTime: plain(p.hotelToGolfTime),
         minPeople: plain(p.minPeople),
         departAirports: Array.isArray(lab.departureAirport) ? lab.departureAirport : [], arrAirport: plain(lab.arrAirport), flightNo: plain(lab.flightNo),
@@ -343,7 +343,10 @@ function faqFor(p, data) {
   const kv = pairs => pairs.filter(([, v]) => tidy(v)).map(([k, v]) => `${k}: ${tidy(v).replace(/[.。]$/, '')}.`).join(' ');
   const lo = lowestPrice(p);
   // 1) 요금
-  if (p.priceInquiry) add('요금은 얼마인가요?', `이 상품의 요금은 "${tidy(p.priceInquiry)}"로 등록되어 있습니다. 요금은 출발일·인원·항공(항공사별 출발 요일·출발 시간)·숙박 구성에 따라 달라지고, 골프장과 현지 파트너사의 일정·잔여 상황, 항공 좌석 요금을 실시간으로 확인해야 정확한 금액을 안내할 수 있어 상담에서 안내해 드립니다. 실시간 상담에서 희망 출발일과 인원을 알려 주시면 확인 후 안내드립니다.`);
+  // [수정] 국내 상품은 항공이 없으므로 항공 표현을 쓰지 않는다(해외 상품만 항공사별 출발 요일·시간·항공 좌석 요금 언급)
+  if (p.priceInquiry) add('요금은 얼마인가요?', p.region === 'domestic'
+    ? `이 상품의 요금은 "${tidy(p.priceInquiry)}"로 등록되어 있습니다. 요금은 출발일·인원·숙박 구성에 따라 달라지고, 골프장의 티타임·객실 상황과 현지 파트너사의 일정·잔여 상황을 실시간으로 확인해야 정확한 금액을 안내할 수 있어 상담에서 안내해 드립니다. 실시간 상담에서 희망 출발일과 인원을 알려 주시면 확인 후 안내드립니다.`
+    : `이 상품의 요금은 "${tidy(p.priceInquiry)}"로 등록되어 있습니다. 요금은 출발일·인원·항공(항공사별 출발 요일·출발 시간)·숙박 구성에 따라 달라지고, 골프장과 현지 파트너사의 일정·잔여 상황, 항공 좌석 요금을 실시간으로 확인해야 정확한 금액을 안내할 수 있어 상담에서 안내해 드립니다. 실시간 상담에서 희망 출발일과 인원을 알려 주시면 확인 후 안내드립니다.`);
   else if (lo > 0) add('요금은 얼마인가요?', `이 페이지에 등록된 요금 중 가장 낮은 금액은 ${money(lo, lowestCur(p))}${p.fromLabel ? ' ~부터' : ''}입니다. 출발 요일·시기·구성에 따라 달라지므로 아래 요금 안내를 확인해 주세요.`);
   // 2) 출발 인원 (예: 2인 출발)
   const pax = p.aiFacts.paxOk || [];
@@ -358,8 +361,8 @@ function faqFor(p, data) {
   add('일정과 구성은 어떻게 되나요?', kv([['일정', p.nightsCount], ['골프 라운드', p.rounds], ['숙박', p.stay], ['숙소 위치', p.lodge], ['식사', p.meals]]));
   // 4) 출발 시기 (기간 칸은 관리자가 날짜·일정 등 자유롭게 적으므로 "등록된 기간"으로 그대로 옮김)
   add('언제 출발할 수 있나요?', kv([['출발 요일', p.departureDay.join(', ')], ['등록된 기간', p.periodText], ['추천 판매 시기', p.monthsTag]]));
-  // 5) 항공
-  add('항공권이 포함되어 있나요?', kv([['항공', p.airfare], ['출발 공항', p.departAirports.join(', ')], ['도착 공항', p.arrAirport], ['비행 시간', p.flightTime]]));
+  // 5) 항공 — 국내 상품은 항공이 없으므로 질문을 만들지 않는다
+  if (p.region !== 'domestic') add('항공권이 포함되어 있나요?', kv([['항공', p.airfare], ['출발 공항', p.departAirports.join(', ')], ['도착 공항', p.arrAirport], ['비행 시간', p.flightTime]]));
   // 6) 이동
   add('이동 시간은 얼마나 걸리나요?', kv([[`${p.transferLabel} 이동`, p.transferTime], ['호텔→골프장 이동', p.hotelToGolfTime]]));
   // 6-1) 카트·캐디
@@ -384,9 +387,9 @@ function productPage(p, data, stateDate) {
   add('지역', `${regionName(p.region)} › ${p.catKo}`);
   add('일정', p.nightsCount); add('출발 지역', p.depRegion); add('출발 가능 기간', p.periodText); add('추천 판매 시기', p.monthsTag);
   add('출발 요일', p.departureDay.join(', ')); add('골프 라운드', p.rounds); add('숙박', p.stay); add('숙소 위치', p.lodge); add('식사', p.meals);
-  add('항공', p.airfare); add('출발 공항', p.departAirports.join(', ')); add('도착 공항', p.arrAirport); add('항공편', p.flightNo);
+  if (p.region !== 'domestic') { add('항공', p.airfare); add('출발 공항', p.departAirports.join(', ')); add('도착 공항', p.arrAirport); add('항공편', p.flightNo); }
   add('비행 시간', p.flightTime); add(p.transferLabel + ' 이동', p.transferTime); add('호텔→골프장 이동', p.hotelToGolfTime);
-  add('최소 출발 인원', p.minPeople ? `${p.minPeople}명 이상` : ''); add('항공 발권', p.ticket);
+  add('최소 출발 인원', p.minPeople ? `${p.minPeople}명 이상` : ''); if (p.region !== 'domestic') add('항공 발권', p.ticket);
   add('상품 구성', p.aiFacts.packageType); add('포함 식사', p.aiFacts.mealsIncl.join(', ')); add('식사제공', p.aiFacts.mealGiven.join(', ')); add('포함 식사 횟수', p.aiFacts.mealCount); add('출발 가능 인원', p.aiFacts.paxOk.join(', '));
   add('추천 대상', p.aiFacts.audience.join(', ')); add('추천 연령대', p.aiFacts.ageGroups.join(', ')); add('카트·캐디 방식', p.aiFacts.cartCaddie);
   add(p.priceInquiry ? '요금' : '최저가', priceText(p));
@@ -451,7 +454,7 @@ ${cta(p, data)}`;
     ...(priced.length ? { offers: priced.map(e => ({ '@type': 'Offer', name: e.headline || '요금 항목', price: e.price, priceCurrency: e.currency, url })) } : {}),
     seller: { '@type': 'Organization', '@id': ORIGIN + '/#organization', name: '(주)더골프트렌드', url: ORIGIN + '/' }
   } : undefined;
-  const props = [['일정', p.nightsCount], ['골프 라운드', p.rounds], ['숙박', p.stay], ['숙소 위치', p.lodge], ['식사', p.meals], ['항공', p.airfare], ['추천 판매 시기', p.monthsTag], ['최소 출발 인원', p.minPeople ? `${p.minPeople}명 이상` : ''], ['추천 대상', p.aiFacts.audience.join(', ')], ['추천 연령대', p.aiFacts.ageGroups.join(', ')], ['카트·캐디 방식', p.aiFacts.cartCaddie]]
+  const props = [['일정', p.nightsCount], ['골프 라운드', p.rounds], ['숙박', p.stay], ['숙소 위치', p.lodge], ['식사', p.meals], ['항공', p.region === 'domestic' ? '' : p.airfare], ['추천 판매 시기', p.monthsTag], ['최소 출발 인원', p.minPeople ? `${p.minPeople}명 이상` : ''], ['추천 대상', p.aiFacts.audience.join(', ')], ['추천 연령대', p.aiFacts.ageGroups.join(', ')], ['카트·캐디 방식', p.aiFacts.cartCaddie]]
     .filter(([, v]) => v).map(([name, value]) => ({ '@type': 'PropertyValue', name, value }));
   const product = { '@context': 'https://schema.org', '@type': 'Product', '@id': url + '#product', name: titleSeo(p), description: descOf(p), url, sku: code,
     image: p.images.slice(0, 6).map(i => abs(i.url)), category: `${regionName(p.region)} > ${p.catKo}`, brand: { '@type': 'Brand', name: 'THE GOLF TREND' },

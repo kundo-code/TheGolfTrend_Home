@@ -10833,6 +10833,11 @@ const WEATHER_LOCATIONS = [
   { id:'id-batam', name:'인도네시아 (바탐)', lat:1.0456, lon:104.0305, g:'🇮🇩 인도네시아' },
   { id:'id-bintan', name:'인도네시아 (빈탄)', lat:1.1167, lon:104.4000, g:'🇮🇩 인도네시아' },
   { id:'id-lombok', name:'인도네시아 (롬복)', lat:-8.5833, lon:116.1167, g:'🇮🇩 인도네시아' },
+  // 라오스·미얀마 — cat 이 숨김 처리돼 있는 동안은 지역 선택 목록에서 빠지고, 관리자가 '다시 노출'하면 목록에 나타난다
+  { id:'la-vientiane', name:'라오스 (비엔티안)', lat:17.9757, lon:102.6331, g:'🇱🇦 라오스', cat:'laos' },
+  { id:'la-luangprabang', name:'라오스 (루앙프라방)', lat:19.8856, lon:102.1347, g:'🇱🇦 라오스', cat:'laos' },
+  { id:'mm-yangon', name:'미얀마 (양곤)', lat:16.8409, lon:96.1735, g:'🇲🇲 미얀마', cat:'myanmar' },
+  { id:'mm-mandalay', name:'미얀마 (만달레이)', lat:21.9750, lon:96.0836, g:'🇲🇲 미얀마', cat:'myanmar' },
   // 그 밖의 해외
   { id:'sg-singapore', name:'싱가포르', lat:1.3521, lon:103.8198, g:'🇸🇬 싱가포르' },
   { id:'mongolia', name:'몽골 (울란바토르)', lat:47.8864, lon:106.9057, g:'🇲🇳 몽골' },
@@ -10959,9 +10964,13 @@ function renderWeatherDetail(){
   const select = document.getElementById('weatherLocationSelect');
   if (!body) return;
   if (tabs) tabs.querySelectorAll('button').forEach(b=>b.classList.toggle('active', b.dataset.tab===weatherDetailTab));
-  if (select && select.options.length===0){
+  // 숨김 상태가 바뀌면(라오스·미얀마 노출/숨김) 선택 목록을 다시 만든다
+  const wxList = WEATHER_LOCATIONS.filter(l=>!l.cat || !isCatHidden(l.cat));
+  const wxSig = wxList.map(l=>l.id).join(',');
+  if (select && (select.options.length===0 || select.dataset.sig!==wxSig)){
+    select.dataset.sig = wxSig;
     // [수정] 국내 지역과 해외 지역 사이에 구분선을 넣고, 해외는 나라별로 묶어(일본·중국·태국·베트남·말레이시아·필리핀·인도네시아…) 주요 도시를 보여 준다
-    const groups = []; WEATHER_LOCATIONS.forEach(l=>{ let g=groups.find(x=>x.g===l.g); if (!g){ g={g:l.g, items:[]}; groups.push(g); } g.items.push(l); });
+    const groups = []; wxList.forEach(l=>{ let g=groups.find(x=>x.g===l.g); if (!g){ g={g:l.g, items:[]}; groups.push(g); } g.items.push(l); });
     select.innerHTML = groups.map((g,gi)=>{
       const sep = (gi>0 && groups[gi-1].g==='국내') ? '<option disabled>────────────</option>' : '';
       return sep + `<optgroup label="${escapeAttr(g.g==='국내' ? '🇰🇷 국내 지역' : g.g)}">` + g.items.map(l=>`<option value="${l.id}">${escapeAttr(l.name)}</option>`).join('') + '</optgroup>';

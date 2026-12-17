@@ -2075,6 +2075,13 @@ footer{padding:80px 24px 40px;border-top:1px solid rgba(10,23,48,.08);background
 .admin-item-actions{display:flex;gap:8px;flex-shrink:0;flex-wrap:wrap;justify-content:flex-end}
 .file-btn{display:inline-flex;align-items:center;gap:5px;min-height:36px;padding:8px 16px;background:linear-gradient(135deg,var(--nm-blue) 0%,var(--nm-blue-deep) 100%);color:#fff;border:none;border-radius:var(--nm-r-pill);font-size:.78rem;font-weight:600;cursor:pointer;white-space:nowrap;box-shadow:var(--nm-shadow-blue)}
 .file-btn:hover{box-shadow:0 6px 18px rgba(221,179,103,.32)}
+/* [수정] 모바일 — 관리자 목록 항목(이미지 탭의 국가·권역 등)은 버튼 줄이 길어 이름 칸이 글자 단위로 쪼개지고 버튼이 화면 밖으로 넘쳤다.
+   좁은 화면에서는 버튼 줄을 아래 줄로 내리고 이름 칸이 남은 폭을 쓰게 한다 */
+@media (max-width:760px){
+  .admin-item{flex-wrap:wrap}
+  .admin-item-info{flex:1 1 0;min-width:120px}
+  .admin-item-actions{flex:1 1 100%;flex-shrink:1;justify-content:flex-start}
+}
 .file-btn input[type=file]{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);border:0}
 .file-hint{display:block;font-size:.66rem;font-weight:400;color:var(--nm-text-soft);margin-top:4px;letter-spacing:normal;text-transform:none}
 .admin-info-box{padding:12px 14px;background:var(--nm-surface);border:none;border-radius:var(--nm-r-md);font-size:.8rem;color:var(--nm-text-soft);line-height:1.5;margin-bottom:18px;box-shadow:var(--nm-shadow-inset)}

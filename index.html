@@ -20927,7 +20927,7 @@ function advBasicHTML(p){
   const basicN = [p.minPeople, p.rounds, (p.airfareIncluded&&p.airfareIncluded!=='none')?'y':'', p.stay, p.meals].filter(advFilled).length;
   const moveN = [isDomestic?'':p.flightTime, p.hotelToGolfTime, p.transferTime].filter(advFilled).length;
   const L = p.labels;
-  const airN = [_peNoneKey(L.airfare), _peArrKey(L.airPattern), _peArrKey(L.departureAirport), L.arrAirport, L.flightNo, _peStayKey(L.stayNights), _peArrKey(L.departureDay)].filter(advFilled).length;
+  const airN = (isDomestic ? [_peStayKey(L.stayNights), _peArrKey(L.departureDay)] : [_peNoneKey(L.airfare), _peArrKey(L.airPattern), _peArrKey(L.departureAirport), L.arrAirport, L.flightNo, _peStayKey(L.stayNights), _peArrKey(L.departureDay)]).filter(advFilled).length;
   const dpN = (_peDayKey(p.commonDayPrices)?1:0) + (_peDatesKey(p.commonDayDates)?1:0) + (_peHolKey(p.commonHolidayPrices)?1:0);
   const incN = f(p.commonIncluded) + f(p.commonNotIncluded) + f(p.commonPrecautions);
   const schOn = !!_peSchKey({s:p.schedule, t:p.labels.teeOffTimes});
@@ -21085,10 +21085,10 @@ function advBasicHTML(p){
         <span class="mw-hint" style="margin-top:6px">"한 줄로"를 켜면 카드 하단 meta 영역에서 그 항목이 한 줄 전체를 차지합니다</span>
 
         <details class="adv-collapsible" ${advDetailsAttrs('card-move', false)}>
-          <summary>🚘 교통 · ✈️ 비행 · 이동 정보 ${hint('(카드 하단 meta 영역)')} ${advFillBadge(moveN, isDomestic?2:3)}</summary>
+          <summary>${isDomestic?'🚘 교통 · 이동 정보':'🚘 교통 · ✈️ 비행 · 이동 정보'} ${hint('(카드 하단 meta 영역)')} ${advFillBadge(moveN, isDomestic?2:3)}</summary>
           <div class="adv-collapsible-body">
             <div class="grid-2">
-              <div class="full"><div class="mw-label-row"><label>비행시간 ${isDomestic?'<span class="pe-disabled-note">(국내 상품은 비활성화됨)</span>':''}</label>${mwToggleHTML(!!(p.metaWide&&p.metaWide.flightTime),"updateAdvField('metaWide.flightTime',this.checked)",isDomestic)}</div><input type="text" value="${escapeAttr(p.flightTime||'')}" placeholder="예: 1시간 30분" oninput="updateAdvField('flightTime',this.value)" ${isDomestic?'disabled':''}></div>
+              ${isDomestic?'':`<div class="full"><div class="mw-label-row"><label>비행시간 ${isDomestic?'<span class="pe-disabled-note">(국내 상품은 비활성화됨)</span>':''}</label>${mwToggleHTML(!!(p.metaWide&&p.metaWide.flightTime),"updateAdvField('metaWide.flightTime',this.checked)",isDomestic)}</div><input type="text" value="${escapeAttr(p.flightTime||'')}" placeholder="예: 1시간 30분" oninput="updateAdvField('flightTime',this.value)" ${isDomestic?'disabled':''}></div>`}
               <div class="full"><div class="mw-label-row"><label>${isDomestic?'숙소→골프장 소요시간':'🚌 공항→호텔 소요시간'}</label>${mwToggleHTML(!!(p.metaWide&&p.metaWide.transferTime),"updateAdvField('metaWide.transferTime',this.checked)")}</div><input type="text" value="${escapeAttr(p.transferTime||'')}" placeholder="예: 30분" oninput="updateAdvField('transferTime',this.value)"></div>
               <div class="full"><div class="mw-label-row"><label>⛳ 호텔⇔골프장</label>${mwToggleHTML(!!(p.metaWide&&p.metaWide.hotelToGolf),"updateAdvField('metaWide.hotelToGolf',this.checked)")}</div><input type="text" value="${escapeAttr(p.hotelToGolfTime||'')}" placeholder="예: 20분" oninput="updateAdvField('hotelToGolfTime',this.value)"></div>
             </div>
@@ -21137,7 +21137,7 @@ function advBasicHTML(p){
         <label>카드 태그 ${hint(`(상품 카드의 요금 위쪽에 노출, 최대 ${CARD_TAG_MAX}개 · 입력한 순서대로 표시 · ⠿를 끌어 순서 이동 · 태그를 클릭한 뒤 위 서식 도구로 꾸미고, 🎨로 태그 박스 색상 변경)`)}</label>
         ${(()=>{ const linked = cardTagStyles(p); return `<div class="ctag-style-pal">
           <div class="ctag-style-h">🎯 선호 스타일 카드 <span>끌어서 아래 태그 칸에 놓거나 눌러서 추가 — 상품 카드에 태그로 보이고, AI 골프여행 추천에서 이 스타일을 고른 고객에게 이 상품이 <b>부합</b>으로 반영됩니다 (${linked.length}개 연동)</span></div>
-          ${STYLE_GROUPS.map(g=>`<div class="ctag-style-g"><span class="ctag-style-gl">${g.label}</span>${g.items.map(o=>{ const on = linked.includes(o.value); return `<button type="button" class="ctag-style-chip${on?' on':''}" ${on?'disabled title="이미 카드 태그로 연동됨"':`draggable="true" title="${escapeAttr((STYLE_CRIT[o.value] ? '판단 기준: '+STYLE_CRIT[o.value]+'\n' : '')+'끌어서 태그 칸에 놓거나 눌러서 추가')}" ondragstart="ctagStyleDragStart(event,'${escapeAttr(o.value)}')" ondragend="ctagDragEnd()" onclick="addStyleCardTag('${escapeAttr(o.value)}')"`}>${o.label}${on?' ✓':''}</button>`; }).join('')}</div>`).join('')}
+          ${STYLE_GROUPS.map(g=>`<div class="ctag-style-g"><span class="ctag-style-gl">${g.label}</span>${g.items.filter(o=>!(o.value==='공항 접근성 우수' && currentAdv && isDomesticCat(currentAdv.catId))).map(o=>{ const on = linked.includes(o.value); return `<button type="button" class="ctag-style-chip${on?' on':''}" ${on?'disabled title="이미 카드 태그로 연동됨"':`draggable="true" title="${escapeAttr((STYLE_CRIT[o.value] ? '판단 기준: '+STYLE_CRIT[o.value]+'\n' : '')+'끌어서 태그 칸에 놓거나 눌러서 추가')}" ondragstart="ctagStyleDragStart(event,'${escapeAttr(o.value)}')" ondragend="ctagDragEnd()" onclick="addStyleCardTag('${escapeAttr(o.value)}')"`}>${o.label}${on?' ✓':''}</button>`; }).join('')}</div>`).join('')}
         </div>`; })()}
         <!-- [추가] 카드 태그 서식 편집 — 서식 툴바 하나를 태그 10개가 함께 쓰고(마지막으로 클릭한 태그에 적용),
              태그마다 박스 색상을 따로 지정한다. 편집 칸 자체가 실제 태그 모양이라 결과를 바로 확인할 수 있다 -->
@@ -21186,7 +21186,7 @@ function advBasicHTML(p){
       <div class="adv-group-body">
         <!-- [수정] 항공/이동 정보와 출발 요일을 한 섹션으로 — 상세 페이지 "항공/이동 정보"에 함께 노출된다 -->
         <details class="pe-labels" ${advDetailsAttrs('d-air', false)}>
-          <summary>🏷 ${isDomestic?'이동 정보':'항공/이동 정보'} · 출발 요일 ${advFillBadge(airN,7)}</summary>
+          <summary>🏷 ${isDomestic?'이동 정보':'항공/이동 정보'} · 출발 요일 ${advFillBadge(airN,isDomestic?2:7)}</summary>
           ${labelsHTML(p, -1, false)}
           <div class="pe-labels-departure-day">${departureDayFieldHTML(p.labels, -1)}</div>
         </details>
@@ -21676,7 +21676,7 @@ function aiFieldHTML(fd, v, save, saveMulti, extraInput, hint, obj){
     const opts = fd.type==='yn' ? [['y', fd.yes||'예'], ['n', fd.no||'아니오']]
       : fd.type==='prox' ? AI_PROX_OPTS.slice(0, AI_PROX_OPTS.findIndex(o=>o[0]==='far60')).concat(AI_PROX_RANGE_OPTS, AI_PROX_OPTS.slice(AI_PROX_OPTS.findIndex(o=>o[0]==='far60')))
       : fd.type==='cat' ? CATEGORIES.domestic.concat(CATEGORIES.overseas).map(c=>[c.id, c.ko])
-      : fd.opts.map(o=>[o,o]);
+      : fd.opts.filter(o=>!(fd.k==='packageType' && /항공/.test(o) && currentAdv && isDomesticCat(currentAdv.catId))).map(o=>[o,o]);   // 국내 상품은 '항공' 포함 상품 구성(홀인원 플러스)을 고르지 않는다
     // 옵션에서 빠진 예전 값이 저장돼 있으면 사라지지 않게 '(예전 값)' 항목으로 남겨 둔다
     if (fd.type==='select' && aiInfoFilled(v) && !opts.some(o=>o[0]===String(v))) opts.push([String(v), String(v)+' (예전 값)']);
     // 보조 체크 항목(예: 연습 시설 종류) — 하나라도 체크하면 '있음', '없음'을 고르면 체크를 모두 해제
@@ -23499,10 +23499,10 @@ function priceEntryHTML(pe, i, popupCount, p){
 
     <!-- [수정] 관리자 입력 순서를 "항공정보 → 출발 요일별·공휴일 요금 → 포함/불포함/참고사항 →
          일정 요약 타임라인" 순으로 배치 — 상세페이지 노출 순서와 같다 -->
-    <details class="pe-labels pe-sec ${isDomestic?'pe-disabled':''}" ${advDetailsAttrs(`pe${i}-air`, !isDomestic && sAir.hasOwn)}>
-      <summary>✈️ 항공정보 ${isDomestic?advBadge('국내 상품 · 입력 불필요','empty'):sAir.badges}</summary>
-      <fieldset ${isDomestic?'disabled':''} style="border:none;margin:0;padding:0">${labelsHTML(pe, i, true, p)}</fieldset>
-    </details>
+    ${isDomestic?'':`<details class="pe-labels pe-sec" ${advDetailsAttrs(`pe${i}-air`, sAir.hasOwn)}>
+      <summary>✈️ 항공정보 ${sAir.badges}</summary>
+      <fieldset style="border:none;margin:0;padding:0">${labelsHTML(pe, i, true, p)}</fieldset>
+    </details>`}
 
     <!-- [수정] 출발 요일별 · 공휴일별 요금 — 판매가와 별도로 특정 요일(구간)·날짜의 금액을 함께 안내.
          상세페이지 요금표 하단에 "월~목 출발 / 금 출발 / 토 출발 / 일 출발" 식의 표로 노출된다 -->
@@ -23646,7 +23646,8 @@ function labelsHTML(pe, peIdx, showDepartureDay, p){
     return PE_INHERIT[f].key(cmV) ? `공통값 사용 (${peInhPreview(f, cmV)})` : dflt;
   };
   const sel=(opts,val,field)=>`<select onchange="updatePriceEntryLabel(${peIdx},'${field}',this.value)">${opts.map(o=>`<option value="${o[0]}" ${val===o[0]?'selected':''}>${escapeAttr(o[0]==='none'?noneLabel(field,o[1]):o[1])}</option>`).join('')}</select>`;
-  return `
+  const _domLbl = !!(currentAdv && isDomesticCat(currentAdv.catId));   // 국내 상품은 항공 관련 입력(항공 포함 여부·패턴·공항·항공편)을 숨긴다
+  const _airBlock = _domLbl ? '' : `
   <div class="grid-2 pe-labels-body">
     <div><label>항공 포함 여부</label>${sel(AIRFARE_OPTS,L.airfare,'airfare')}${hint('airfare')}</div>
     <div class="full"><label>항공 패턴 (복수 선택 가능)</label>${chipMultiHTML(PATTERN_OPTS,L.airPattern,val=>`toggleLabelMulti(${peIdx},'airPattern','${val}')`)}${hint('airPattern')}</div>
@@ -23654,7 +23655,8 @@ function labelsHTML(pe, peIdx, showDepartureDay, p){
     <div><label>도착 공항</label><input type="text" value="${escapeAttr(L.arrAirport||'')}" placeholder="${escapeAttr(ph('arrAirport','예: 시즈오카'))}" oninput="updatePriceEntryLabel(${peIdx},'arrAirport',this.value)">${hint('arrAirport')}</div>
     <div><label>항공편</label><input type="text" value="${escapeAttr(L.flightNo||'')}" placeholder="${escapeAttr(ph('flightNo','예: NH862 / JAL 편명 자유 입력'))}" oninput="updatePriceEntryLabel(${peIdx},'flightNo',this.value)">${hint('flightNo')}</div>
 
-  </div>
+  </div>`;
+  return `${_airBlock}
   ${showDepartureDay?`<div class="pe-labels-departure-day">${departureDayFieldHTML(L, peIdx)}${hint('departureDay')}</div>`:''}`;
 }
 

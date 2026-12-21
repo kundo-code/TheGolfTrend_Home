@@ -21436,7 +21436,9 @@ const AI_COURSE_FIELDS = [
   {k:'turfFairway', label:'잔디 상태 · 페어웨이', type:'text', ph:'예: 양잔디, 관리 우수', help:'페어웨이 잔디 종류와 최근 확인한 관리 상태.'},
   {k:'turfGreen', label:'잔디 상태 · 그린', type:'text', ph:'예: 벤트그라스, 그린 상태 양호', help:'그린 잔디 종류와 최근 확인한 관리 상태.'},
   {k:'elevation', label:'코스 지형 유형', type:'select', opts:AI_TERRAIN_OPTS, wide:true, help:'주 지형 유형(단일 선택 · 입지 및 표고차 기준). 선택하면 아래에 설명이 나타납니다. 예전에 고저차로 입력한 값(평탄·보통·큼)은 \'(예전 값)\'으로 남아 있습니다.'},
+  {k:'elevationCustom', label:'코스 지형 유형 · 직접 입력', type:'text', plain:true, custom:true, wide:true, ph:'예: 사막형, 화산지대형 (위 목록에 없을 때 직접 적으세요)', help:'위 \'코스 지형 유형\' 목록에 알맞은 항목이 없거나 보충할 내용이 있으면 직접 적습니다. 위 선택과 함께 쓸 수 있고, AI 추천에서 코스 지형(오션뷰·마운틴뷰·평탄 등)을 판단할 때 같이 읽습니다.'},
   {k:'terrainTraits', label:'세부 지형·설계 특성', type:'multi', opts:AI_TERRAIN_TRAITS, wide:true, help:'플레이 체감 요소(다중 선택). 해당하는 특성만 체크하세요.'},
+  {k:'terrainTraitsCustom', label:'세부 지형·설계 특성 · 직접 입력', type:'text', plain:true, custom:true, wide:true, ph:'예: 워터 해저드 다수, 벙커 많음 (쉼표로 여러 개)', help:'위 체크 목록에 없는 특성을 직접 적습니다. 여러 개면 쉼표(,)로 구분하세요. 체크 항목과 함께 쓸 수 있고, AI 추천에서 코스 특성을 판단할 때 같이 읽습니다.'},
   {k:'courseLevel', label:'종합 난이도', type:'select', opts:AI_LEVEL_OPTS, wide:true, help:'Lv.1 매우 쉬움: 페어웨이가 넓고 장애물이 적어 초보자나 명랑 골프에 적합 · Lv.2 쉬움: 전반적으로 평탄하고 시야가 트여 스코어를 내기 좋은 편안한 코스 · Lv.3 보통(중급): 적당한 고저차와 해저드·벙커가 조화를 이루어 전략과 샷 정확도가 함께 요구 · Lv.3.5 약간 어려움(중상급): 보통보다 한 단계 어려운 코스 · Lv.4 어려움: 좁은 페어웨이, 깊은 벙커, 빠른 그린, 강한 언듈레이션 등으로 정교한 코스 매니지먼트가 필수 · Lv.5 매우 어려움: 긴 전장과 가혹한 장애물·그린 난이도를 갖춘 토너먼트 수준. Course Rating · Slope를 입력하면 Slope 기준(120 미만 Lv.2 · 120~134 Lv.3 · 135 이상 Lv.4)으로 자동 선택됩니다(직접 고르면 그 값이 우선, \'미확인\'을 고르면 다시 자동 · 예전 쉬움/보통/도전적 값은 \'(예전 값)\'으로 남아 판정에 그대로 쓰입니다).'},
   {k:'famous', label:'명문·대회 개최', type:'yn', help:'프로 투어(KPGA·KLPGA·JGTO·아시안투어·LPGA 등) 정규 대회 개최 이력이 있거나 공신력 있는 골프장 랭킹(국가별 100대 등)에 든 곳이면 \'예\'.'},
   {k:'courseQuality', label:'코스 품질', type:'select', opts:['우수','보통'], help:'우수: 최근 1년 안에 현장 확인 또는 고객 평가로 잔디·그린·시설 관리가 좋다고 확인됨. 근거가 없으면 미확인.'},
@@ -22118,7 +22120,7 @@ const AI_IMG_DARK = 112;   // 이보다 어두우면 굵은 값 글자, 이상�
 function aiImgFindLabels(segs, fields, kind){
   const cands = [];
   fields.forEach(fd=>{
-    if (fd.type==='combos') return;
+    if (fd.type==='combos' || fd.custom) return;   // '직접 입력' 칸은 사진에서 읽지 않는다(사람이 직접 적는 칸)
     const ln = aiImgNorm(fd.label);
     segs.forEach((s, si)=>{
       const n = s.n; if (!n || n.length>ln.length+4) return;
@@ -25585,6 +25587,9 @@ function aiLabelStyleTest(key, F){
 }
 // 선호 스타일 판정 — 스타일마다 위 세부 조건·등록값을 조합한다. 키워드만으로 정하던 예전 방식을 보강(난이도·미식 등)
 // 코스 경관·지형 계열 스타일 판정 — 골프장 등록부의 지형 유형·세부 특성(각각 [값 읽는 함수, 일치 정규식])을 보고, 아니면 상품 문구 키워드로 본다
+// 코스 지형 유형·세부 특성 — 목록에서 고른 값과 '직접 입력'한 글을 함께 읽는다(둘 다 비어 있으면 빈 글자)
+function aiTerrainText(x){ return [x.elevation, x.elevationCustom].filter(aiInfoFilled).join(' '); }
+function aiTraitText(x){ return [(x.terrainTraits||[]).join(' '), x.terrainTraitsCustom].filter(aiInfoFilled).join(' '); }
 function aiCourseView(F, a, b, words){
   const C = F.courses || [], probes = [a, b].filter(Boolean).map(([get, re])=>aiMulti(C, x=>{ const v = get(x); return aiInfoFilled(v) ? v : ''; }, v=>re.test(v), v=>`코스 ${String(v).slice(0,28)}`)).filter(Boolean);
   const t = probes.find(r=>r.v===true); if (t) return t;
@@ -25639,11 +25644,11 @@ function aiStyleTest(styleVal, F){
       return aiKwRes(F, ['올인원 구조'], false, '상품 구성 미등록 — 상담 시 확인');
     }
     case '다색 골프 (여러 골프장)': return D('course:multi');
-    case '오션뷰 코스': return aiCourseView(F, [x=>x.elevation, /해안|링크스/], [x=>(x.terrainTraits||[]).join(' '), /해안형|오션뷰|바다/], ['오션뷰','씨사이드','바다 전망','해안','ocean']);
-    case '마운틴뷰 코스': return aiCourseView(F, [x=>x.elevation, /산악/], [x=>(x.terrainTraits||[]).join(' '), /산악형|마운틴|설산/], ['마운틴뷰','마운틴','설산','산악','알프스']);
-    case '숲속 라운드': return aiCourseView(F, [x=>x.elevation, /임간/], null, ['숲속','임간','삼림','포레스트','우드랜드']);
-    case '평탄한 코스': return aiCourseView(F, [x=>x.elevation, /평지|평탄/], [x=>(x.terrainTraits||[]).join(' '), /평탄|평지/], ['평탄','평지']);
-    case '아름다운 코스': return aiCourseView(F, [x=>x.elevation, /해안|수변|산악/], [x=>(x.terrainTraits||[]).join(' '), /해안형|수변형|탁 트이고|오션뷰/], ['절경','경관','풍경','전망','포토','뷰']);
+    case '오션뷰 코스': return aiCourseView(F, [aiTerrainText, /해안|링크스/], [aiTraitText, /해안형|오션뷰|바다/], ['오션뷰','씨사이드','바다 전망','해안','ocean']);
+    case '마운틴뷰 코스': return aiCourseView(F, [aiTerrainText, /산악/], [aiTraitText, /산악형|마운틴|설산/], ['마운틴뷰','마운틴','설산','산악','알프스']);
+    case '숲속 라운드': return aiCourseView(F, [aiTerrainText, /임간/], null, ['숲속','임간','삼림','포레스트','우드랜드']);
+    case '평탄한 코스': return aiCourseView(F, [aiTerrainText, /평지|평탄/], [aiTraitText, /평탄|평지/], ['평탄','평지']);
+    case '아름다운 코스': return aiCourseView(F, [aiTerrainText, /해안|수변|산악/], [aiTraitText, /해안형|수변형|탁 트이고|오션뷰/], ['절경','경관','풍경','전망','포토','뷰']);
     case '고원 라운드': return aiKwRes(F, ['고원','하이랜드','고지대','해발','highland'], true, '고원 여부 미등록 — 상담 시 확인');
     case '야간 라운드': return aiKwRes(F, ['야간','나이트','조명','night'], true, '야간 라운드 정보 미등록 — 상담 시 확인');
     case '리조트 코스': return aiAny([D('lodge:resort'), D('lodge:golftel'), D('lodge:inside'), aiKwRes(F, ['리조트 코스','리조트'], false)]);

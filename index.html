@@ -21447,7 +21447,7 @@ const AI_COURSE_FIELDS = [
   {k:'caddie', label:'캐디 운영', type:'select', opts:['필수','선택','노캐디','GPS·리모컨 승용카트(노캐디)'], help:'캐디 동반이 의무인지, 고를 수 있는지, 없는지. GPS·리모컨 승용카트(노캐디): 캐디 없이 GPS·리모컨이 달린 승용 카트로 라운드하는 방식.'},
   {k:'lesson', label:'레슨 프로그램', type:'yn', help:'골프장(또는 연계 아카데미)에서 레슨을 받을 수 있으면 \'예\'.'},
   {k:'practice', label:'연습 시설', type:'yn', yes:'있음', no:'없음', sub:'practiceItems', subOpts:['드라이빙 레인지','퍼팅그린','벙커연습장','숏게임 연습장'], help:'이용할 수 있는 연습 시설을 체크하세요(하나라도 체크하면 \'있음\'으로 자동 선택). 없으면 \'없음\'.'},
-  {k:'teeTime', label:'티오프 시간대', type:'sel2', keys:['teeWeekday','teeWeekend'], names:['주중','주말'], optList:[['오전','오전'],['오후','오후']], help:'주중·주말 각각 이 골프장의 주된 티오프 시간대. 대부분 12시 이전이면 오전, 이후면 오후. 확인 안 되면 미확인. 고객의 \'오전 티오프\' 조건 판정에 쓰입니다.'},
+  {k:'teeTime', label:'티오프 시간대', type:'sel2', keys:['teeWeekday','teeWeekend','teeDay1','teeMid','teeLast'], names:['주중','주말','1일차','일정중','마지막일정'], optList:[['오전','오전'],['오후','오후'],['1부','1부'],['2부','2부'],['3부','3부']], help:'주중·주말, 그리고 일정 중 1일차·일정중·마지막일정 각각 이 골프장의 주된 티오프 시간대. 오전·오후는 대부분 12시 이전이면 오전, 이후면 오후이고, 1부·2부·3부는 골프장의 부 구분을 그대로 고릅니다. 확인 안 되면 미확인. 고객의 \'오전 티오프\' 조건 판정에는 오전·오후로 고른 값만 쓰이고, 1부·2부·3부는 판정에 쓰지 않습니다(상담 시 확인).'},
   {k:'memo', label:'메모', type:'area', rows:3, max:600, wide:true, help:'기타 참고 사항(고객에게는 보이지 않음).'}
 ];
 // 상품마다 다른 정보 — 숙소·골프장 자체 정보는 등록부에서 가져온다
@@ -25538,9 +25538,11 @@ function aiInfoTest(key, F){
   if (key==='move:tour') return F.dom ? {v:null, t:'국내 상품 — 관광 송영 해당 없음'} : yn('tourShuttle', '관광 송영', ['송영']);
   if (key==='tee:am'){
     // 골프장 등록부의 주중·주말 티오프 시간대 우선, 없으면 예전 상품 입력값·일정의 티오프 시간
-    const tv = []; C.forEach(x=>['teeWeekday','teeWeekend'].forEach(k=>{ if (x[k]==='오전' || x[k]==='오후') tv.push(x[k]); }));
+    // 주중·주말·1일차·일정중·마지막일정 — 오전/오후로 고른 값만 판정에 쓰고, 1부·2부·3부는 오전·오후로 단정할 수 없어 판정에서 뺀다(표시에는 포함)
+    const TEE_KEYS = [['teeWeekday','주중'],['teeWeekend','주말'],['teeDay1','1일차'],['teeMid','일정중'],['teeLast','마지막일정']];
+    const tv = []; C.forEach(x=>TEE_KEYS.forEach(([k])=>{ if (x[k]==='오전' || x[k]==='오후') tv.push(x[k]); }));
     if (tv.length){
-      const txt = C.filter(x=>x.teeWeekday || x.teeWeekend).map(x=>`${C.length>1 ? (x.name||'이름 없음')+' ' : ''}${[x.teeWeekday ? '주중 '+x.teeWeekday : '', x.teeWeekend ? '주말 '+x.teeWeekend : ''].filter(Boolean).join(' · ')}`).join(' / ');
+      const txt = C.filter(x=>TEE_KEYS.some(([k])=>x[k])).map(x=>`${C.length>1 ? (x.name||'이름 없음')+' ' : ''}${TEE_KEYS.map(([k,n])=>x[k] ? n+' '+x[k] : '').filter(Boolean).join(' · ')}`).join(' / ');
       const am = tv.filter(v=>v==='오전').length;
       if (am===tv.length) return {v:true, t:`티오프(골프장 등록): ${txt}`};
       if (am===0) return {v:false, t:`티오프(골프장 등록): ${txt}`};

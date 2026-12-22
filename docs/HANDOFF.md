@@ -21,9 +21,11 @@
 ## 2. 데이터 구조
 
 - **사이트 상태**: `kundo_site_state`(id=1) 한 행의 `data`에 상품·카테고리·설정·여행 이야기 연결 설정(`channelPostOverrides`) 등이 JSON으로 저장됩니다. 누구나 읽을 수 있으므로 **비공개 메모는 여기에 두지 않습니다**(`index.html`의 관련 주석 참고).
+- **사이트 상태 저장 방식(2026-12-22 개선)**: 예전에는 저장할 때마다 탭의 '전체 설정'을 통째로 덮어써서, 오래 열어 둔 탭·다른 기기가 그 사이 등록한 숙소·골프장·상품 수정을 지울 수 있었습니다(아크로CC 등록 유실 사례). 이제 `pushSiteState()`는 ① 서버의 `updated_at`이 이 탭이 마지막으로 본 것과 다르면 서버 내용을 받아 ② 이 탭에서 바꾼 부분(상품 uid·숙소/골프장 id 단위, 나머지는 항목 단위)만 얹어 합치고 ③ `updated_at`이 그대로일 때만 조건부 저장합니다. 저장 오류·로그인 풀림·서버 상태 미수신은 화면 알림으로 알립니다(방문자 화면에는 알림 없음). 서버 상태를 받지 못한 탭은 저장하지 않습니다. 상세는 `index.html`의 `_ssMerge`·`pushSiteState`.
 - **주요 테이블**(SQL 파일 기준): `channel_posts`, `kundo_leads`, `tgt_admins`, `tgt_admin_access_logs`, `tgt_admin_pin`(+log), `tgt_consultations`(+revisions), `tgt_consult_categories`, `tgt_bookings`(+status_history, imports), `tgt_departure_groups`, `tgt_partners`, `tgt_partner_contacts`, `tgt_place_memos`, `tgt_product_operating_rules`, `tgt_product_strategy`, `tgt_link_suggestions`, `tgt_chat_sessions`/`messages`/`agents`/`presence`, `tgt_site_events`, `tgt_site_events_daily`(+yearly 뷰 2개).
 - **보안**: 모든 테이블 RLS. 관리자 판별은 `tgt_is_admin()`이며 2단계 인증(aal2) 필수(`docs/admin-2fa.md`, `docs/sql/2026-12-06_admin_mfa_enforce.sql`). 쓰기 정책 강화·보안 점검은 `2026-12-05_*.sql`.
 - **저장소(Storage) 버킷**: 상품 미디어(`TGT_product-media`, 공개), 호텔 가이드 HTML(`TGT_guide-html`, 비공개), 예약 가져오기(`tgt-booking-imports`).
+- **호텔 주변 정보 가이드(HTML) 보관함(2026-12-22)**: 올린 파일은 `kundo_site_state.data.guideLibrary`(`[{id,path,url,name,size,hash,at,updatedAt}]`)에 한 번만 등록하고, 상품(`p.locGuides[].lib`)은 보관함 항목을 가리킵니다. 같은 내용(SHA-256)의 파일은 다시 올리지 않고 불러와 연결하며, 내용이 바뀌면 '파일 교체'로 같은 저장 경로에 덮어써 연결된 모든 상품에 반영합니다. 관리자 패널의 보관함 영역에서 예전 파일 가져오기(중복 합치기)·사용하지 않는 파일 정리를 합니다·'📂 저장소 파일 전체 보기'(파일별 사용 중/보관함에만/연결 안 됨·크기 같은 파일 표시, 미리보기·삭제·보관함 등록·현재 상품에 연결)로 눈으로 확인합니다. 새 파일을 올릴 때 내용은 다르지만 이름·크기가 비슷한 파일이 있으면 확인 창(미리보기·이 파일 사용·새 내용으로 교체·그래도 새로 올리기)이 먼저 뜹니다. 덮어쓰기·목록 조회를 위해 관리자 읽기 정책 `docs/sql/2026-12-22_guide_html_admin_select.sql`(되돌리기 `_rollback`)을 적용했습니다.
 - **예약 작업(pg_cron)**: `tgt-site-events-purge` — 매일 04:17 KST에 방문 기록 중 1년이 지난 원본을 일 단위 집계(`tgt_site_events_daily`)로 옮기고 지움. 관리자 상담·예약 탭의 "🗂 연도별 방문 지표"가 이 집계를 보여줌. SQL `docs/sql/2026-12-08_site_events_archive_purge.sql`(롤백 포함, 운영 적용 완료).
 - **DB 변경 이력**은 `docs/sql/`의 날짜순 파일이 전부입니다(운영에 적용된 순서와 일치시키는 것이 원칙).
 
@@ -95,3 +97,4 @@
 3. Supabase 연결 확인(읽기 전용 조회 1건). 실패(`Bad Gateway`) 시 잠시 후 재시도.
 4. 사용자 요청이 구조 변경이면 먼저 방향을 제안하고 승인을 받는다.
 5. 작업 → Playwright 검증 → 커밋·푸시 → (요청 시) PR → ("병합해줘" 시) 병합 → 라이브 확인 → 보고.
+- 환율 위젯·계산기(2026-12-22): 한국무역협회 환율종합(m.kita.net, KB국민은행 고시)의 매매기준율·현찰 살 때·현찰 팔 때를 쓴다. 방문자 브라우저가 직접 못 읽어 Supabase Edge Function `fx-kita`(verify_jwt=false, 사본 `docs/edge/fx-kita.ts`, 5분 보관)가 표를 읽어 JSON으로 준다. 엔·루피아는 원본이 100단위(per=100). 원본에 없는 통화(동·투그릭·대만달러·킵·짯)와 불러오기 실패 시에는 기존 방식(open.er-api 기준환율 + 관리자 현찰 스프레드·하나은행 참고값)으로 대신 보여 주고 '기준' 표시·안내 문구를 붙인다. 은행 간 기준환율과 15% 넘게 다른 통화는 쓰지 않는다. 달러는 계산기 창에서 따로 위쪽 패널로 보여 준다. 원본 페이지 표 구조(`th.bg-label` 행, `monyCd=`)가 바뀌면 함수가 502를 돌려주고 화면은 기존 방식으로 돌아간다.

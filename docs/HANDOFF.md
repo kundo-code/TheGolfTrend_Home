@@ -21,6 +21,7 @@
 ## 2. 데이터 구조
 
 - **사이트 상태**: `kundo_site_state`(id=1) 한 행의 `data`에 상품·카테고리·설정·여행 이야기 연결 설정(`channelPostOverrides`) 등이 JSON으로 저장됩니다. 누구나 읽을 수 있으므로 **비공개 메모는 여기에 두지 않습니다**(`index.html`의 관련 주석 참고).
+- **사이트 상태 저장 방식(2026-12-22 개선)**: 예전에는 저장할 때마다 탭의 '전체 설정'을 통째로 덮어써서, 오래 열어 둔 탭·다른 기기가 그 사이 등록한 숙소·골프장·상품 수정을 지울 수 있었습니다(아크로CC 등록 유실 사례). 이제 `pushSiteState()`는 ① 서버의 `updated_at`이 이 탭이 마지막으로 본 것과 다르면 서버 내용을 받아 ② 이 탭에서 바꾼 부분(상품 uid·숙소/골프장 id 단위, 나머지는 항목 단위)만 얹어 합치고 ③ `updated_at`이 그대로일 때만 조건부 저장합니다. 저장 오류·로그인 풀림·서버 상태 미수신은 화면 알림으로 알립니다(방문자 화면에는 알림 없음). 서버 상태를 받지 못한 탭은 저장하지 않습니다. 상세는 `index.html`의 `_ssMerge`·`pushSiteState`.
 - **주요 테이블**(SQL 파일 기준): `channel_posts`, `kundo_leads`, `tgt_admins`, `tgt_admin_access_logs`, `tgt_admin_pin`(+log), `tgt_consultations`(+revisions), `tgt_consult_categories`, `tgt_bookings`(+status_history, imports), `tgt_departure_groups`, `tgt_partners`, `tgt_partner_contacts`, `tgt_place_memos`, `tgt_product_operating_rules`, `tgt_product_strategy`, `tgt_link_suggestions`, `tgt_chat_sessions`/`messages`/`agents`/`presence`, `tgt_site_events`, `tgt_site_events_daily`(+yearly 뷰 2개).
 - **보안**: 모든 테이블 RLS. 관리자 판별은 `tgt_is_admin()`이며 2단계 인증(aal2) 필수(`docs/admin-2fa.md`, `docs/sql/2026-12-06_admin_mfa_enforce.sql`). 쓰기 정책 강화·보안 점검은 `2026-12-05_*.sql`.
 - **저장소(Storage) 버킷**: 상품 미디어(`TGT_product-media`, 공개), 호텔 가이드 HTML(`TGT_guide-html`, 비공개), 예약 가져오기(`tgt-booking-imports`).

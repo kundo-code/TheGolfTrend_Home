@@ -10148,12 +10148,109 @@ function queueSiteStateSync(){
     pushSiteState();
   }, 600);
 }
-async function pushSiteState(){
-  const client=getSupabaseClient();
-  if (!client || !adminSession) return; // 로그인 상태(관리자)일 때만 공유 상태에 반영
+// ── 저장 방식(2026-12 개선): 서버와 병합해서 저장 ─────────────────────────────────────────────
+// 예전에는 저장할 때마다 이 탭이 들고 있는 '전체 설정'을 서버에 통째로 덮어썼다. 그래서 오래 열어 둔 탭이나 다른 기기에서 저장하면
+// 그 사이 다른 곳에서 등록한 숙소·골프장·상품 수정이 지워질 수 있었다. 이제는 ① 서버의 최신 버전(updated_at)이 이 탭이 마지막으로 본 것과
+// 다르면 서버 내용을 받아 와서 ② 이 탭에서 실제로 바꾼 부분(상품·숙소·골프장 단위)만 얹어 합친 뒤 ③ 버전이 그대로일 때만 저장한다(그 사이 또
+// 바뀌었으면 다시 합친다). 저장 오류·로그인 풀림·서버 상태를 아직 못 받은 경우는 조용히 넘기지 않고 화면에 알린다.
+let _ssVer = null;            // 서버에서 마지막으로 확인한 updated_at
+let _ssBase = null;           // 서버와 마지막으로 맞춘 시점의 이 탭 상태(복제본) — 이 탭에서 무엇을 바꿨는지 가려내는 기준
+let _ssPushing = false, _ssPushAgain = false, _ssDirty = false, _ssNoticeAt = 0;
+let _ssNeedMerge = false;     // 한 번이라도 서버 내용과 합쳤다면, 이 탭 화면에는 서버의 그 내용이 아직 없으므로 새로고침 전까지는 저장할 때마다 서버 내용과 합친다
+function _ssClone(o){ return JSON.parse(JSON.stringify(o===undefined ? null : o)); }
+function _ssJson(o){ return JSON.stringify(o===undefined ? null : o); }
+function _ssSame(a, b){ return _ssJson(a)===_ssJson(b); }
+// 상품은 열어 보기만 해도 기본값이 채워지므로(ensureExtended), 원본이 다를 때는 기본값을 채운 뒤에 다시 견줘 '실제로 바꾼 것'만 변경으로 본다
+function _ssSameProduct(a, b, cat){
+  if (_ssSame(a, b)) return true;
+  try{ return _ssSame(ensureExtended(_ssClone(a), cat), ensureExtended(_ssClone(b), cat)); }catch(e){ return false; }
+}
+// 목록(상품·숙소·골프장)을 id 단위로 합친다: 이 탭에서 새로 만들거나 바꾼 것은 이 탭 값, 지운 것은 삭제, 나머지는 서버 값을 그대로 둔다
+function _ssMergeList(remoteArr, localArr, baseArr, idOf, same){
+  const R = Array.isArray(remoteArr) ? remoteArr : [], L = Array.isArray(localArr) ? localArr : [], B = Array.isArray(baseArr) ? baseArr : [];
+  if (![].concat(R, L, B).every(x=>x && typeof x==='object' && idOf(x))) return L;   // id가 없는 목록은 합칠 수 없어 이 탭 값 그대로(예전 방식)
+  const out = new Map(R.map(x=>[idOf(x), x])), baseMap = new Map(B.map(x=>[idOf(x), x])), localIds = new Set(L.map(idOf));
+  L.forEach(x=>{ const id = idOf(x), b = baseMap.get(id); if (!b || !same(x, b)) out.set(id, x); });
+  B.forEach(b=>{ const id = idOf(b); if (!localIds.has(id)) out.delete(id); });
+  const order = []; L.forEach(x=>{ const id = idOf(x); if (out.has(id) && !order.includes(id)) order.push(id); });
+  R.forEach(x=>{ const id = idOf(x); if (out.has(id) && !order.includes(id)) order.push(id); });
+  return order.map(id=>out.get(id));
+}
+function _ssMerge(remote, local, base){
+  const out = Object.assign({}, remote || {}), b = base || {};
+  Object.keys(local).forEach(k=>{
+    if (_ssSame(local[k], b[k])) return;                       // 이 탭에서 바꾸지 않은 항목은 서버 값 그대로
+    if (k==='productOverrides'){
+      const rP = (remote && remote.productOverrides) || {}, lP = local.productOverrides || {}, bP = b.productOverrides || {}, m = Object.assign({}, rP);
+      Object.keys(lP).forEach(cat=>{ if (!_ssSame(lP[cat], bP[cat])) m[cat] = _ssMergeList(rP[cat], lP[cat], bP[cat], p=>p.uid, (x,y)=>_ssSameProduct(x, y, cat)); });
+      Object.keys(bP).forEach(cat=>{ if (lP[cat]===undefined) delete m[cat]; });
+      out.productOverrides = m;
+    } else if (k==='aiPlaces'){
+      const rA = (remote && remote.aiPlaces) || {}, lA = local.aiPlaces || {}, bA = b.aiPlaces || {};
+      out.aiPlaces = Object.assign({}, rA, lA, {
+        lodges: _ssMergeList(rA.lodges, lA.lodges, bA.lodges, x=>x.id, _ssSame),
+        courses: _ssMergeList(rA.courses, lA.courses, bA.courses, x=>x.id, _ssSame)
+      });
+    } else out[k] = local[k];
+  });
+  return out;
+}
+function tgtSyncNotice(msg, level){
   try{
-    await client.from(SITE_STATE_TABLE).upsert({ id:1, data: collectSiteState(), updated_at: new Date().toISOString() });
-  }catch(e){ console.error('site state sync failed', e); }
+    let el = document.getElementById('tgtSyncNotice');
+    if (!el){ el = document.createElement('div'); el.id = 'tgtSyncNotice'; el.setAttribute('role','status'); el.style.cssText = 'position:fixed;left:50%;bottom:84px;transform:translateX(-50%);z-index:2147483000;max-width:min(92vw,560px);padding:12px 16px;border-radius:12px;font-size:.88rem;line-height:1.5;box-shadow:0 8px 28px rgba(0,0,0,.28);cursor:pointer;display:none'; el.onclick = ()=>{ el.style.display = 'none'; }; document.body.appendChild(el); }
+    el.style.background = level==='error' ? '#7a1d2a' : (level==='warn' ? '#7a5a12' : '#1d4f3a'); el.style.color = '#fff';
+    el.textContent = msg + ' (눌러서 닫기)'; el.style.display = 'block';
+    clearTimeout(el._t); if (level!=='error') el._t = setTimeout(()=>{ el.style.display = 'none'; }, 9000);
+  }catch(e){}
+}
+function _ssAdminBrowser(){ try{ return localStorage.getItem('kundo_admin_ui')==='1'; }catch(e){ return false; } }
+function _ssRebase(){ try{ _ssBase = _ssClone(collectSiteState()); }catch(e){} }
+async function pushSiteState(){
+  if (_ssPushing){ _ssPushAgain = true; return; }
+  const client = getSupabaseClient();
+  if (!client) return;
+  if (!adminSession){ if (!_ssAdminBrowser()) return;   // 방문자 화면에서는 예전처럼 조용히 넘어간다(관리자 브라우저에서만 알림)
+    _ssDirty = true; if (Date.now()-_ssNoticeAt > 60000){ _ssNoticeAt = Date.now(); tgtSyncNotice('관리자 로그인이 풀려 변경 내용이 서버에 저장되지 않았습니다. 다시 로그인하면 자동으로 저장합니다.', 'error'); } return; }
+  if (!_ssVer || !_ssBase){ _ssDirty = true; if (Date.now()-_ssNoticeAt > 60000){ _ssNoticeAt = Date.now(); tgtSyncNotice('서버의 최신 설정을 아직 받지 못해 저장을 보류했습니다. 새로고침한 뒤 다시 시도해 주세요(받은 뒤에는 자동으로 저장합니다).', 'error'); } return; }
+  _ssPushing = true;
+  try{
+    let merged = false, done = false;
+    for (let attempt=0; attempt<4 && !done; attempt++){
+      const local = collectSiteState();
+      const { data: head, error: e1 } = await client.from(SITE_STATE_TABLE).select('updated_at').eq('id',1).maybeSingle();
+      if (e1) throw e1;
+      let body = local, remoteVer = head ? head.updated_at : null;
+      if (head && (_ssNeedMerge || Date.parse(head.updated_at)!==Date.parse(_ssVer))){      // 마지막으로 본 뒤 다른 곳에서 저장됨 → 서버 내용과 합친다
+        const { data: full, error: e2 } = await client.from(SITE_STATE_TABLE).select('data,updated_at').eq('id',1).maybeSingle();
+        if (e2) throw e2;
+        if (full){ body = _ssMerge(full.data, local, _ssBase); remoteVer = full.updated_at; if (!_ssSame(body, local)){ merged = true; _ssNeedMerge = true; } }
+      }
+      let q;
+      if (!head){ const { error } = await client.from(SITE_STATE_TABLE).upsert({ id:1, data: body, updated_at: new Date().toISOString() }); if (error) throw error; _ssVer = new Date().toISOString(); done = true; }
+      else {
+        const nowIso = new Date().toISOString();
+        const { data: upd, error } = await client.from(SITE_STATE_TABLE).update({ data: body, updated_at: nowIso }).eq('id',1).eq('updated_at', remoteVer).select('updated_at');
+        if (error) throw error;
+        if (upd && upd.length){ _ssVer = upd[0].updated_at; done = true; }
+        else {   // 0건 저장: 그 사이 다른 곳이 먼저 저장했거나, 권한(로그인·2단계 인증) 때문에 막힌 경우 — 서버 버전이 그대로면 권한 문제다
+          const { data: h2 } = await client.from(SITE_STATE_TABLE).select('updated_at').eq('id',1).maybeSingle();
+          if (h2 && Date.parse(h2.updated_at)===Date.parse(remoteVer)) throw new Error('저장 권한이 없습니다. 관리자 로그인·2단계 인증 상태를 확인해 주세요');
+        }
+      }
+      if (done) _ssBase = _ssClone(local);
+    }
+    if (!done) throw new Error('다른 곳에서 계속 저장 중이라 합치지 못했습니다');
+    _ssDirty = false;
+    if (merged) tgtSyncNotice('다른 기기·탭에서 먼저 저장된 변경이 있어 그 내용과 합쳐서 저장했습니다. 최신 화면을 보려면 새로고침해 주세요.', 'warn');
+  }catch(e){
+    console.error('site state sync failed', e); _ssDirty = true;
+    tgtSyncNotice('변경 내용을 서버에 저장하지 못했습니다('+((e && e.message) || '알 수 없는 오류')+'). 잠시 뒤 자동으로 다시 시도합니다. 계속 안 되면 새로고침하기 전에 알려 주세요.', 'error');
+    clearTimeout(_siteStateSyncTimer); _siteStateSyncTimer = setTimeout(()=>{ pushSiteState(); }, 20000);
+  }finally{
+    _ssPushing = false;
+    if (_ssPushAgain){ _ssPushAgain = false; queueSiteStateSync(); }
+  }
   pushPlaceMemos();
 }
 // ── 숙소·골프장 등록부의 관리자 전용 메모 ─────────────────────────────────────
@@ -10203,9 +10300,10 @@ async function pullSiteState(){
   const client=getSupabaseClient();
   if (!client) return false;
   try{
-    const { data, error } = await client.from(SITE_STATE_TABLE).select('data').eq('id',1).maybeSingle();
+    const { data, error } = await client.from(SITE_STATE_TABLE).select('data,updated_at').eq('id',1).maybeSingle();
     if (error || !data) return false;
     applySiteState(data.data);
+    _ssVer = data.updated_at || null;
     return true;
   }catch(e){ console.error('site state pull failed', e); return false; }
 }
@@ -18645,6 +18743,7 @@ function renderAdminAuthGate(){
   const mfaToggleBtn=document.getElementById('adminMfaToggle');
   if (!gate||!area) return;
   const loggedIn=!!adminSession;
+  if (loggedIn && _ssDirty) queueSiteStateSync();   // 로그인이 풀려 저장하지 못한 변경이 있으면 다시 로그인한 즉시 저장
   gate.classList.toggle('mfa-step', !loggedIn && adminMfaPending);   // 비밀번호는 맞고 2단계 코드만 남은 상태
   if (mfaToggleBtn) mfaToggleBtn.style.display=loggedIn?'inline-block':'none';
   gate.style.display=loggedIn?'none':'flex';
@@ -26284,7 +26383,7 @@ function waitForSupabaseLib(maxMs){
 // 경우를 대비해 최대 대기 시간은 별도로 둠)
 const siteStatePulled = waitForSupabaseLib(3000)
   .then(()=>pullSiteState())
-  .then(ok=>{ if(ok){ renderAll(); refreshCurrentAdminTab(); if (adminSession) tgtPersistProductUids(); } if (adminSession) loadPlaceMemos().then(m=>{ if (m) refreshCurrentAdminTab(); }); return ok; })
+  .then(ok=>{ if(ok){ renderAll(); _ssRebase(); refreshCurrentAdminTab(); if (adminSession) tgtPersistProductUids(); if (_ssDirty && adminSession) queueSiteStateSync(); } if (adminSession) loadPlaceMemos().then(m=>{ if (m) refreshCurrentAdminTab(); }); return ok; })
   .catch(()=>false);
 // [Phase] 등록된 채널(블로그·유튜브)의 RSS를 백그라운드에서 가져와 "여행 이야기"에 자동 반영.
 // 다른 기기에서 등록한 채널 목록이 pullSiteState로 막 동기화된 뒤에 시도해야 하므로 그 뒤에 이어서 실행.

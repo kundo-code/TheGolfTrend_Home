@@ -10064,7 +10064,7 @@ function collectSiteState(){
     reviewsOverride, channelsOverride, channelPostOverrides, imageHiddenOverrides, calHiddenOverrides,
     noticesOverride, themeOverride, customLinkItems, linkHiddenOverrides,
     collectorEndpoint: collectorEndpointOverride,
-    aiPlaces: aiPlacesPublic(aiPlaces), chatHours: chatHoursOverride, currencySpread, currencyBank, currencyUseHana,
+    aiPlaces: aiPlacesPublic(aiPlaces), guideLibrary, chatHours: chatHoursOverride, currencySpread, currencyBank, currencyUseHana,
   };
 }
 function applySiteState(state){
@@ -10102,6 +10102,7 @@ function applySiteState(state){
   if (state.currencySpread && typeof state.currencySpread==='object'){ currencySpread = curSpreadNorm(state.currencySpread); try{ localStorage.setItem(CUR_SPREAD_KEY, JSON.stringify(currencySpread)); }catch(e){} try{ renderCurrencyWidget(); }catch(e){} }
   if (state.chatHours && typeof state.chatHours==='object'){ chatHoursOverride = state.chatHours; try{ localStorage.setItem(CHAT_HOURS_KEY, JSON.stringify(chatHoursOverride)); }catch(e){} try{ renderChatHoursLabels(); }catch(e){} }
   // 등록부가 없는 예전 상태(이 기능 이전에 저장된 데이터)를 받으면 이 기기의 등록부를 유지하고, 다음 저장 때 함께 올린다
+  if (Array.isArray(state.guideLibrary)){ guideLibrary = state.guideLibrary.filter(glValid); try{ localStorage.setItem(GUIDE_LIB_KEY, JSON.stringify(guideLibrary)); }catch(e){} }
   if (state.aiPlaces && typeof state.aiPlaces==='object'){ aiPlaces = aiPlacesNorm(state.aiPlaces); mergePlaceMemos(); try{ localStorage.setItem(AI_PLACES_KEY, JSON.stringify(aiPlaces)); }catch(e){} }
   try{
     localStorage.setItem(IMG_KEY, JSON.stringify(imageOverrides));
@@ -10191,6 +10192,8 @@ function _ssMerge(remote, local, base){
         lodges: _ssMergeList(rA.lodges, lA.lodges, bA.lodges, x=>x.id, _ssSame),
         courses: _ssMergeList(rA.courses, lA.courses, bA.courses, x=>x.id, _ssSame)
       });
+    } else if (k==='guideLibrary'){
+      out.guideLibrary = _ssMergeList((remote && remote.guideLibrary) || [], local.guideLibrary, b.guideLibrary, x=>x.id, _ssSame);
     } else out[k] = local[k];
   });
   return out;
@@ -12501,6 +12504,12 @@ try{linkHiddenOverrides=JSON.parse(localStorage.getItem(LINK_HIDDEN_KEY)||'{}')}
 // [추가] AI 추천용 숙소·골프장 등록부 — 한 번 등록해 두고 여러 상품에서 선택(연결)만 한다. 수정하면 연결된 모든 상품에 반영
 const AI_PLACES_KEY='kundo_ai_places_v1';
 let aiPlaces={lodges:[], courses:[]};
+// [추가] 호텔 주변 정보 가이드(HTML) 보관함 — 올린 파일을 한 번만 등록해 두고 여러 상품에서 불러와 쓴다([{id, path, url, name, size, hash, at, updatedAt}])
+const GUIDE_LIB_KEY='kundo_guide_lib_v1';
+function glValid(x){ return !!(x && typeof x==='object' && x.id && x.path && x.url); }
+let guideLibrary=[];
+try{ const v=JSON.parse(localStorage.getItem(GUIDE_LIB_KEY)||'[]'); if (Array.isArray(v)) guideLibrary=v.filter(glValid); }catch(e){}
+function saveGuideLib(){ try{ localStorage.setItem(GUIDE_LIB_KEY, JSON.stringify(guideLibrary)); }catch(e){} queueSiteStateSync(); }
 // 숙소 등록부 — 예전 '30분 초과'(far) → '차량 1시간 초과'(far60) (거리 항목 키는 AI_LODGE_FIELDS의 near*)
 const AI_PROX_KEYS = ['nearFood','nearCity','nearSpot','nearMall','nearMarket','nearSpa','nearKorean','nearHospital'];
 function aiProxNorm(x){ if (x) AI_PROX_KEYS.forEach(k=>{ if (x[k]==='far') x[k] = 'far60'; }); return x; }
@@ -16061,7 +16070,7 @@ function locMapBrand(url){
 // [수정] 가이드 파일은 여러 개 등록할 수 있다 — 예전에 올린 한 개(p.locGuide)는 목록(p.locGuides) 맨 앞에 그대로 이어서 보여 주고, 같은 파일은 한 번만 센다
 function locGuideNorm(g){
   if (!g || typeof g!=='object') return null;
-  const url = locSafeUrl(g.url); return url ? {url, name:String(g.name||'').trim(), title:String(g.title||'').trim(), size:Number(g.size)||0, at:g.at||''} : null;
+  const url = locSafeUrl(g.url); return url ? {url, name:String(g.name||'').trim(), title:String(g.title||'').trim(), size:Number(g.size)||0, at:g.at||'', lib:String(g.lib||'')} : null;
 }
 function pdLocGuides(p){
   const out = [], seen = new Set();
@@ -23059,44 +23068,184 @@ const LOC_GUIDE_BUCKET = 'TGT_guide-html', LOC_GUIDE_MAX = 20*1024*1024;
 function locGuideEditorHTML(p){
   const list = pdLocGuides(p);
   const kb = n=>n>=1048576 ? (n/1048576).toFixed(1)+'MB' : Math.max(1,Math.round(n/1024))+'KB';
+  const attached = new Set(list.map(g=>g.lib||'')); const free = guideLibrary.filter(x=>!list.some(g=>g.lib===x.id || g.url===x.url));
   return `<div class="loc-group loc-guide">
     <div class="loc-group-title">📖 호텔 주변 정보 가이드 (HTML 파일) <span class="loc-count">${list.length?list.length+'개 등록됨':'없음'}</span></div>
     <div class="loc-empty" style="text-align:left">호텔 정보와 호텔 주변의 쇼핑·관광·미식 위치·링크 및 안내 카드가 담긴 HTML 파일을 여러 개 올릴 수 있습니다. 올린 파일 수만큼 고객 화면 "📍 위치・가이드"에 노출되고, 고객은 개인정보(이름·연락처 등)를 입력한 뒤에 열람합니다. (골프장·숙박 위치 링크는 위에서 그대로 입력)</div>
+    <div class="loc-empty" style="text-align:left">같은 내용의 파일은 <b>다시 올려도 저장소에 중복으로 쌓이지 않고</b> 보관함의 파일을 불러와 연결합니다. 내용이 바뀌면 삭제 후 다시 올리지 말고 <b>[파일 교체]</b>를 쓰세요 — 같은 자리에 덮어써서 그 파일을 쓰는 모든 상품에 바로 반영됩니다.</div>
     ${list.length>1?`<div class="loc-empty" style="text-align:left">⠿ 손잡이를 끌어 순서를 바꿀 수 있습니다. 고객 화면 선택창에도 이 순서대로 나옵니다.</div>`:''}
-    ${list.length?`<div class="loc-rows loc-guide-rows" data-kind="guide">`:''}${list.map((g,i)=>`<div class="loc-row loc-guide-row" data-i="${i}"><span class="loc-drag" title="끌어서 순서 이동 (마우스·손가락)" aria-label="순서 이동 손잡이">⠿</span><span class="loc-guide-name" title="${escapeAttr(g.name||'')}">📄 ${escapeAttr(g.name||'가이드.html')}${g.size?` <em>${kb(g.size)}</em>`:''}${g.at?` <em>${escapeAttr(String(g.at).slice(0,10))}</em>`:''}</span>
+    ${list.length?`<div class="loc-rows loc-guide-rows" data-kind="guide">`:''}${list.map((g,i)=>{ const it = glOfGuide(g), uses = it ? glUseCount(it) : 1, nm = (it && it.name) || g.name, sz = (it && it.size) || g.size, at = (it && it.updatedAt) || g.at; return `<div class="loc-row loc-guide-row" data-i="${i}"><span class="loc-drag" title="끌어서 순서 이동 (마우스·손가락)" aria-label="순서 이동 손잡이">⠿</span><span class="loc-guide-name" title="${escapeAttr(nm||'')}">📄 ${escapeAttr(nm||'가이드.html')}${sz?` <em>${kb(sz)}</em>`:''}${at?` <em>${escapeAttr(String(at).slice(0,10))}</em>`:''}${uses>1?` <em class="loc-guide-use">상품 ${uses}개에서 사용 중</em>`:''}</span>
       <input type="text" class="apc-input loc-guide-title" maxlength="40" value="${escapeAttr(g.title||'')}" placeholder="고객에게 보일 이름(비우면 파일 이름)" onchange="setLocGuideTitle(${i},this.value)">
-      <div class="loc-btns"><a class="apc-btn-sm" href="${escapeAttr(g.url)}" target="_blank" rel="noopener" onclick="event.preventDefault();previewLocGuide(${i})">미리보기</a><button type="button" class="apc-btn-sm apc-delete" onclick="removeLocGuide(${i})">삭제</button></div></div>`).join('')}${list.length?`</div>`:''}
+      <div class="loc-btns"><a class="apc-btn-sm" href="${escapeAttr(g.url)}" target="_blank" rel="noopener" onclick="event.preventDefault();previewLocGuide(${i})">미리보기</a><label class="apc-btn-sm" style="cursor:pointer" title="같은 자리에 덮어써서 이 파일을 쓰는 모든 상품에 반영">파일 교체<input type="file" accept=".html,.htm,text/html" hidden onchange="replaceLocGuideAt(${i},this)"></label><button type="button" class="apc-btn-sm apc-delete" onclick="removeLocGuide(${i})">삭제</button></div></div>`; }).join('')}${list.length?`</div>`:''}
     <label class="apc-btn-sm loc-guide-pick" style="cursor:pointer;display:inline-block">+ HTML 파일 추가<input type="file" accept=".html,.htm,text/html" multiple hidden onchange="uploadLocGuide(this)"></label>
+    ${free.length?`<select class="apc-input" style="width:auto;max-width:100%;margin-left:6px" onchange="attachLocGuideFromLib(this.value);this.value=''"><option value="">📚 보관함에서 불러오기 (${free.length}개)</option>${free.map(x=>`<option value="${escapeAttr(x.id)}">${escapeAttr(x.name||'가이드.html')} · ${kb(x.size||0)} · 상품 ${glUseCount(x)}개</option>`).join('')}</select>`:''}
     <span class="loc-guide-st" id="locGuideSt"></span>
+    ${glPanelHTML(kb)}
   </div>`;
 }
 // 목록을 저장할 때는 예전 한 개짜리 값(p.locGuide)을 목록(p.locGuides) 맨 앞으로 옮겨 합친다 — 파일은 하나도 잃지 않는다
-function locGuidesSave(p, list){ p.locGuides = list.map(g=>({url:g.url, name:g.name||'', title:g.title||'', size:g.size||0, at:g.at||''})); delete p.locGuide; saveAdvChange(); renderAdvBody(); }
+function locGuidesSave(p, list){ p.locGuides = list.map(g=>{ const o = {url:g.url, name:g.name||'', title:g.title||'', size:g.size||0, at:g.at||''}; if (g.lib) o.lib = g.lib; return o; }); delete p.locGuide; saveAdvChange(); renderAdvBody(); }
+// ── 가이드 보관함 ───────────────────────────────────────────────────────────────
+function glFind(id){ return guideLibrary.find(x=>x.id===id) || null; }
+function glFindByHash(h){ return h ? (guideLibrary.find(x=>x.hash===h) || null) : null; }
+function glFindByUrl(u){ return guideLibrary.find(x=>x.url===u) || null; }
+function glOfGuide(g){ return (g && ((g.lib && glFind(g.lib)) || glFindByUrl(g.url))) || null; }
+function glEachProduct(fn){ Object.keys(productOverrides||{}).forEach(cat=>(productOverrides[cat]||[]).forEach(p=>{ if (p && typeof p==='object') fn(p, cat); })); }
+function glUseCount(item){ let n = 0; glEachProduct(p=>{ if (pdLocGuides(p).some(g=>g.lib===item.id || g.url===item.url)) n++; }); return n; }
+async function glHash(blob){ const d = await crypto.subtle.digest('SHA-256', await blob.arrayBuffer()); return Array.from(new Uint8Array(d)).map(b=>b.toString(16).padStart(2,'0')).join(''); }
+function glNewId(){ return 'G'+Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
+function glNewPath(){ return 'guide/g'+Date.now().toString(36)+Math.random().toString(36).slice(2,8)+'.html'; }
+function glAttachEntry(item){ return {url:item.url, lib:item.id, name:item.name||'', title:'', size:item.size||0, at:item.updatedAt||item.at||''}; }
+function glStatus(t){ const a = document.getElementById('locGuideSt'), b = document.getElementById('glSt'); if (a) a.textContent = t; if (b) b.textContent = t; }
+function glChecks(files){
+  if (!files.length) return '';
+  const bad = files.find(f=>!/\.html?$/i.test(f.name||'')); if (bad) return 'HTML 파일(.html)만 올릴 수 있습니다: '+bad.name;
+  const big = files.find(f=>f.size > LOC_GUIDE_MAX); if (big) return '파일이 너무 큽니다(파일당 최대 20MB): '+big.name;
+  if (!getSupabaseClient()) return 'Supabase에 연결하지 못했습니다(인터넷 연결을 확인하세요).';
+  if (!adminSession) return '로그인이 필요합니다. 관리자 패널에서 먼저 로그인해주세요.';
+  return '';
+}
+// 보관함에 이 가이드(예전 방식으로 올린 파일 포함)의 항목을 만들어 돌려준다 — 파일은 그대로 두고 항목만 만든다
+function glEnsureItem(g){
+  let it = glOfGuide(g); if (it) return it;
+  it = {id:glNewId(), path:guidePathOf(g.url), url:g.url, name:g.name||'가이드.html', size:g.size||0, hash:'', at:g.at||new Date().toISOString(), updatedAt:g.at||new Date().toISOString()};
+  guideLibrary.push(it); saveGuideLib(); return it;
+}
 async function uploadLocGuide(input){
   const p=getAdvProduct(); if (!p) return;
   const files = Array.from((input.files)||[]); input.value='';
-  const st = document.getElementById('locGuideSt'); const say = t=>{ if (st) st.textContent = t; };
   if (!files.length) return;
-  const bad = files.find(f=>!/\.html?$/i.test(f.name||'')); if (bad){ say('HTML 파일(.html)만 올릴 수 있습니다: '+bad.name); return; }
-  const big = files.find(f=>f.size > LOC_GUIDE_MAX); if (big){ say('파일이 너무 큽니다(파일당 최대 20MB): '+big.name); return; }
+  const err = glChecks(files); if (err){ glStatus(err); return; }
   const client = getSupabaseClient();
-  if (!client){ say('Supabase에 연결하지 못했습니다(인터넷 연결을 확인하세요).'); return; }
-  if (!adminSession){ say('로그인이 필요합니다. 관리자 패널에서 먼저 로그인해주세요.'); return; }
-  const list = pdLocGuides(p); let ok = 0, fail = '';
+  const list = pdLocGuides(p); let added = 0, reused = 0, same = 0, fail = '';
   for (let k=0; k<files.length; k++){
     const file = files[k];
-    say('업로드 중… ('+(k+1)+'/'+files.length+') '+file.name);
+    glStatus('확인 중… ('+(k+1)+'/'+files.length+') '+file.name);
     try{
-      const path = storagePath('guide', file);
-      const { error } = await client.storage.from(LOC_GUIDE_BUCKET).upload(path, file, {cacheControl:'31536000', upsert:false, contentType:'text/html'});
+      const hash = await glHash(file);
+      let item = glFindByHash(hash);
+      if (item){
+        if (list.some(g=>g.lib===item.id || g.url===item.url)){ same++; continue; }
+        list.push(glAttachEntry(item)); reused++; continue;
+      }
+      glStatus('업로드 중… ('+(k+1)+'/'+files.length+') '+file.name);
+      const path = glNewPath();
+      const { error } = await client.storage.from(LOC_GUIDE_BUCKET).upload(path, file, {cacheControl:'3600', upsert:false, contentType:'text/html'});
       if (error) throw error;
       const { data } = client.storage.from(LOC_GUIDE_BUCKET).getPublicUrl(path);
-      list.push({url:data.publicUrl, name:file.name, title:'', size:file.size, at:new Date().toISOString()});
-      ok++;
+      const now = new Date().toISOString();
+      item = {id:glNewId(), path, url:data.publicUrl, name:file.name, size:file.size, hash, at:now, updatedAt:now};
+      guideLibrary.push(item); saveGuideLib();
+      list.push(glAttachEntry(item)); added++;
     }catch(e){ fail = file.name+' — '+(e && e.message ? e.message : e); break; }
   }
-  if (ok) locGuidesSave(p, list);   // 올라간 파일은 실패한 파일이 있어도 목록에 남긴다
-  if (fail){ const st2 = document.getElementById('locGuideSt'); if (st2) st2.textContent = '업로드 실패: '+fail+(ok?' (앞의 '+ok+'개는 추가됨)':''); }
+  if (added || reused) locGuidesSave(p, list);   // 올라간 파일은 실패한 파일이 있어도 목록에 남긴다
+  const msg = [added ? '새로 올린 파일 '+added+'개' : '', reused ? '보관함에 이미 있던 같은 내용의 파일 '+reused+'개는 다시 올리지 않고 연결' : '', same ? '이미 이 상품에 연결된 파일 '+same+'개는 건너뜀' : ''].filter(Boolean).join(' · ');
+  glStatus((fail ? '업로드 실패: '+fail+(added+reused ? ' (앞의 '+(added+reused)+'개는 반영됨)' : '') : msg));
+}
+function attachLocGuideFromLib(id){
+  const p=getAdvProduct(); const item = glFind(id); if (!p || !item) return;
+  const list = pdLocGuides(p); if (list.some(g=>g.lib===item.id || g.url===item.url)) return;
+  list.push(glAttachEntry(item)); locGuidesSave(p, list);
+  glStatus('보관함의 "'+(item.name||'가이드')+'" 파일을 불러와 연결했습니다(다시 올리지 않았습니다).');
+}
+// 파일 교체 — 같은 저장 경로에 덮어써서 이 파일을 쓰는 모든 상품에 바로 반영한다(상품에 저장된 주소는 그대로)
+async function replaceLocGuideAt(i, input){
+  const p=getAdvProduct(); const file = input.files && input.files[0]; input.value=''; if (!p || !file) return;
+  const g = pdLocGuides(p)[i]; if (!g) return;
+  await glReplaceFile(glEnsureItem(g), file);
+}
+async function glReplaceFile(item, file){
+  const err = glChecks([file]); if (err){ glStatus(err); return; }
+  const client = getSupabaseClient();
+  try{
+    glStatus('확인 중… '+file.name);
+    const hash = await glHash(file);
+    if (item.hash && hash===item.hash){ glStatus('현재 파일과 내용이 같아 교체하지 않았습니다.'); return; }
+    const dup = glFindByHash(hash); if (dup && dup.id!==item.id){ glStatus('같은 내용의 파일이 이미 보관함에 있습니다("'+(dup.name||'가이드')+'"). 그 파일을 불러와 쓰세요.'); return; }
+    const uses = glUseCount(item);
+    if (!confirm('"'+(item.name||'가이드')+'" 파일을 "'+file.name+'"(으)로 교체할까요?\n이 파일을 쓰는 상품 '+uses+'개에 바로 반영되며, 이전 내용은 되돌릴 수 없습니다.')) return;
+    glStatus('교체 업로드 중… '+file.name);
+    const { error } = await client.storage.from(LOC_GUIDE_BUCKET).upload(item.path, file, {cacheControl:'3600', upsert:true, contentType:'text/html'});
+    if (error) throw error;
+    const now = new Date().toISOString();
+    item.hash = hash; item.size = file.size; item.name = file.name; item.updatedAt = now; saveGuideLib();
+    delete _locGuideCache[item.url];
+    glEachProduct(pp=>{ if (Array.isArray(pp.locGuides)) pp.locGuides.forEach(x=>{ if (x && (x.lib===item.id || x.url===item.url)){ x.lib = item.id; x.name = item.name; x.size = item.size; x.at = now; } }); });
+    saveProducts(); renderAdvBody();
+    glStatus('"'+file.name+'"(으)로 교체했습니다. 이 파일을 쓰는 상품 '+uses+'개에 반영됩니다.');
+  }catch(e){ glStatus('교체 실패: '+(e && e.message ? e.message : e)+(/row-level|policy|permission/i.test(String(e && e.message))?' (저장소 권한 설정이 필요합니다 — docs/sql/2026-12-22_guide_html_admin_select.sql)':'')); }
+}
+async function glReplaceFromPanel(id, input){ const file = input.files && input.files[0]; input.value=''; const it = glFind(id); if (file && it) await glReplaceFile(it, file); }
+async function glDeleteItem(id){
+  const item = glFind(id); if (!item) return;
+  const uses = glUseCount(item); if (uses){ glStatus('상품 '+uses+'개에서 쓰고 있어 삭제할 수 없습니다. 먼저 각 상품에서 빼 주세요.'); return; }
+  if (!confirm('"'+(item.name||'가이드')+'" 파일을 보관함과 저장소에서 완전히 삭제할까요?\n되돌릴 수 없습니다.')) return;
+  try{
+    const { error } = await getSupabaseClient().storage.from(LOC_GUIDE_BUCKET).remove([item.path]); if (error) throw error;
+    guideLibrary = guideLibrary.filter(x=>x.id!==id); saveGuideLib(); renderAdvBody(); glStatus('삭제했습니다.');
+  }catch(e){ glStatus('삭제 실패: '+(e && e.message ? e.message : e)); }
+}
+function glPanelHTML(kb){
+  const rows = guideLibrary.map(x=>{ const u = glUseCount(x); return `<div class="loc-row loc-guide-row"><span class="loc-guide-name" title="${escapeAttr(x.path)}">📄 ${escapeAttr(x.name||'가이드.html')} <em>${kb(x.size||0)}</em> <em>${escapeAttr(String(x.updatedAt||x.at||'').slice(0,10))}</em> <em class="loc-guide-use">${u?'상품 '+u+'개에서 사용 중':'사용 안 함'}</em></span><div class="loc-btns"><label class="apc-btn-sm" style="cursor:pointer">파일 교체<input type="file" accept=".html,.htm,text/html" hidden onchange="glReplaceFromPanel('${escapeAttr(x.id)}',this)"></label><button type="button" class="apc-btn-sm apc-delete" ${u?'disabled title="상품에서 쓰는 파일은 삭제할 수 없습니다"':''} onclick="glDeleteItem('${escapeAttr(x.id)}')">삭제</button></div></div>`; }).join('');
+  return `<details class="loc-gl" style="margin-top:10px"><summary style="cursor:pointer">📚 가이드 보관함 (${guideLibrary.length}개) — 파일 관리·정리</summary>
+    ${rows ? `<div class="loc-rows">${rows}</div>` : `<div class="loc-empty" style="text-align:left">아직 보관함에 등록된 파일이 없습니다. 예전에 올린 파일은 아래 [기존 파일 가져오기]로 보관함에 정리할 수 있습니다.</div>`}
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button type="button" class="apc-btn-sm" onclick="glImportLegacy()">🔄 기존 파일 가져오기·중복 합치기</button><button type="button" class="apc-btn-sm" onclick="glCleanupOrphans()">🧹 사용하지 않는 저장소 파일 정리</button></div>
+    <div class="loc-empty" style="text-align:left">기존 파일 가져오기: 예전 방식으로 올린 파일을 보관함에 등록하고, 내용이 같은 파일은 하나로 합칩니다(상품의 연결만 바뀌고 고객 화면은 그대로). 저장소 정리: 어느 상품·보관함에서도 쓰지 않는 파일을 확인 후 삭제합니다.</div>
+    <span class="loc-guide-st" id="glSt"></span></details>`;
+}
+// 예전 방식으로 올린 파일을 보관함에 등록하고, 내용이 같은 파일은 하나로 합친다(합쳐진 쪽의 옛 파일은 그대로 두고, '저장소 정리'에서 쓰지 않는 파일로 확인 후 삭제)
+async function glImportLegacy(){
+  const client = getSupabaseClient(); if (!client || !adminSession){ glStatus('로그인이 필요합니다. 관리자 패널에서 먼저 로그인해주세요.'); return; }
+  if (!_ssVer){ glStatus('서버의 최신 설정을 받은 뒤에 사용할 수 있습니다. 새로고침해 주세요.'); return; }
+  const refs = [];   // [{p, g}] — lib가 없거나 해시를 모르는 상품의 가이드
+  glEachProduct(p=>{ if (Array.isArray(p.locGuides)) p.locGuides.forEach(g=>{ if (g && g.url){ const it = glOfGuide(g); if (!it || !it.hash) refs.push({p, g}); } }); });
+  if (!refs.length){ glStatus('가져올 예전 파일이 없습니다. 모두 보관함에 정리되어 있습니다.'); return; }
+  const urls = [...new Set(refs.map(r=>r.g.url))]; let added = 0, merged = 0, fail = '';
+  for (let k=0; k<urls.length; k++){
+    const url = urls[k]; glStatus('확인 중… ('+(k+1)+'/'+urls.length+')');
+    try{
+      const res = await fetch(await guideSignedUrl({url})); if (!res.ok) throw new Error('HTTP '+res.status);
+      const hash = await glHash(await res.blob());
+      const sample = refs.find(r=>r.g.url===url).g;
+      let item = glFindByUrl(url), canon = glFindByHash(hash);
+      if (canon && (!item || canon.id!==item.id)){   // 같은 내용의 파일이 이미 보관함에 있다 → 그 파일로 합친다
+        refs.filter(r=>r.g.url===url).forEach(r=>{ r.g.url = canon.url; r.g.lib = canon.id; r.g.name = canon.name; r.g.size = canon.size; });
+        if (item){ guideLibrary = guideLibrary.filter(x=>x.id!==item.id); }
+        merged++; continue;
+      }
+      if (!item){ item = {id:glNewId(), path:guidePathOf(url), url, name:sample.name||'가이드.html', size:sample.size||0, hash:'', at:sample.at||new Date().toISOString(), updatedAt:sample.at||new Date().toISOString()}; guideLibrary.push(item); added++; }
+      item.hash = hash;
+      refs.filter(r=>r.g.url===url).forEach(r=>{ r.g.lib = item.id; });
+    }catch(e){ fail = (e && e.message) ? e.message : String(e); break; }
+  }
+  saveGuideLib(); saveProducts(); renderAdvBody();
+  glStatus((fail ? '일부만 처리했습니다('+fail+'). ' : '')+'파일 '+urls.length+'개 확인 · 보관함에 새로 등록 '+added+'개 · 내용이 같아 합친 파일 '+merged+'개'+(merged?' — 합쳐진 옛 파일은 [저장소 정리]에서 삭제할 수 있습니다.':''));
+}
+function glRefPathsOfState(st){
+  const out = new Set(); if (!st) return out;
+  (Array.isArray(st.guideLibrary) ? st.guideLibrary : []).forEach(x=>{ if (x && x.path) out.add(x.path); });
+  Object.keys(st.productOverrides||{}).forEach(c=>(st.productOverrides[c]||[]).forEach(p=>{ if (!p) return;
+    [p.locGuide].concat(Array.isArray(p.locGuides) ? p.locGuides : []).forEach(g=>{ if (g && g.url) out.add(guidePathOf(g.url)); }); }));
+  return out;
+}
+async function glCleanupOrphans(){
+  const client = getSupabaseClient(); if (!client || !adminSession){ glStatus('로그인이 필요합니다. 관리자 패널에서 먼저 로그인해주세요.'); return; }
+  try{
+    glStatus('저장소 파일 목록을 확인하는 중…');
+    const { data: objs, error } = await client.storage.from(LOC_GUIDE_BUCKET).list('guide', {limit:1000});
+    if (error) throw error;
+    // 다른 탭·기기에서 방금 연결한 파일을 지우지 않도록 서버의 최신 설정과 이 탭의 설정을 모두 확인한다
+    const { data: head, error: e2 } = await client.from(SITE_STATE_TABLE).select('data').eq('id',1).maybeSingle(); if (e2 || !head) throw (e2 || new Error('서버 설정을 읽지 못했습니다'));
+    const used = glRefPathsOfState(head.data); glRefPathsOfState({guideLibrary, productOverrides}).forEach(x=>used.add(x));
+    const cutoff = Date.now() - 30*60*1000;   // 방금(30분 안에) 올라온 파일은 연결 중일 수 있어 제외
+    const orphans = (objs||[]).filter(o=>o && o.id && o.name).map(o=>({path:'guide/'+o.name, size:Number(o.metadata && o.metadata.size)||0, at:Date.parse(o.created_at||'')||0})).filter(o=>!used.has(o.path) && o.at < cutoff);
+    if (!orphans.length){ glStatus('정리할 파일이 없습니다(저장소 '+(objs||[]).filter(o=>o && o.id).length+'개 모두 사용 중).'); return; }
+    const mb = orphans.reduce((a,o)=>a+o.size,0)/1048576;
+    if (!confirm('어느 상품·보관함에서도 쓰지 않는 파일 '+orphans.length+'개('+mb.toFixed(1)+'MB)를 저장소에서 완전히 삭제할까요?\n되돌릴 수 없습니다.')) { glStatus('취소했습니다.'); return; }
+    for (let i=0; i<orphans.length; i+=100){ const { error: e3 } = await client.storage.from(LOC_GUIDE_BUCKET).remove(orphans.slice(i,i+100).map(o=>o.path)); if (e3) throw e3; }
+    glStatus('사용하지 않는 파일 '+orphans.length+'개('+mb.toFixed(1)+'MB)를 삭제했습니다.');
+  }catch(e){ glStatus('정리 실패: '+(e && e.message ? e.message : e)+(/row-level|policy|permission/i.test(String(e && e.message))?' (저장소 권한 설정이 필요합니다 — docs/sql/2026-12-22_guide_html_admin_select.sql)':'')); }
 }
 function setLocGuideTitle(i, v){
   const p=getAdvProduct(); if (!p) return;
@@ -23106,7 +23255,7 @@ function setLocGuideTitle(i, v){
 function removeLocGuide(i){
   const p=getAdvProduct(); if (!p) return;
   const list = pdLocGuides(p); if (!list[i]) return;
-  if (!confirm('"'+(list[i].name||'가이드')+'" 파일을 이 상품에서 삭제할까요?\n고객 화면에서 바로 사라지며, 파일 자체는 저장소에 남아 있습니다.'+(list.length===1?'\n(가이드가 하나도 없으면 예전 미식·관광/쇼핑 링크가 있을 때 다시 노출됩니다)':''))) return;
+  if (!confirm('"'+(list[i].name||'가이드')+'" 파일을 이 상품에서 삭제할까요?\n고객 화면에서 바로 사라집니다. 파일은 가이드 보관함에 남아 있어 다른 상품에 쓰거나 나중에 다시 불러올 수 있습니다.'+(list.length===1?'\n(가이드가 하나도 없으면 예전 미식·관광/쇼핑 링크가 있을 때 다시 노출됩니다)':''))) return;
   list.splice(i,1); locGuidesSave(p, list);
 }
 function previewLocGuide(i){ const g = pdLocGuides(getAdvProduct())[i||0]; if (g) openLocGuide(g); }   // 관리자: 고객 화면과 같은 전체 화면 보기로 미리보기

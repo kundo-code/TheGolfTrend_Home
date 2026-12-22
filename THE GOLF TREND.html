@@ -22013,9 +22013,17 @@ function aiPlaceSummary(kind, x){
   return bits.filter(Boolean).join(' · ');
 }
 // 숙소·골프장 카드의 입력 칸들 — grp이 같은 연속 항목(예: 숙소의 객실 묶음)은 하나의 묶음 카드 안에 모아서 보여 준다
+// 숙소 등록부의 '골프장까지'·'공항에서'를 비워 뒀을 때 — 이 상품의 기본 정보(호텔⇔골프장 · 공항→호텔 소요시간)에서 자동으로 읽는다는 안내
+function aiLodgeBasicHint(k, x){
+  if (aiInfoFilled(x[k])) return '';
+  const p = getAdvProduct(); if (!p) return '';
+  const dom = currentAdv ? isDomesticCat(currentAdv.catId) : false;
+  const v = k==='golfDistance' ? (dom ? p.transferTime : p.hotelToGolfTime) : (k==='airportMin' && !dom ? p.transferTime : '');
+  return aiInfoFilled(v) ? `🔄 이 상품 기본 정보에서 자동: ${escapeAttr(aiPlainText(v))} (${k==='golfDistance' ? '호텔⇔골프장' : '공항→호텔'}) — 비워 두면 이 값으로 판정, 다르면 입력` : '';
+}
 function aiPlaceGridHTML(list, x, kind, save, saveMulti){
   const one = fd=>{
-    const h = aiFieldHTML(fd, x[fd.k], (fd.k==='cat' || fd.k==='holes') ? (k, expr)=>`${save(k, expr)};renderAdvBody()` : save, saveMulti, fd.k==='name' ? `;aiPlaceNameSync('${x.id}',this.value)` : '', kind==='course' && fd.k==='courseLevel' ? aiLevelHint(x) : '', x);
+    const h = aiFieldHTML(fd, x[fd.k], (fd.k==='cat' || fd.k==='holes') ? (k, expr)=>`${save(k, expr)};renderAdvBody()` : save, saveMulti, fd.k==='name' ? `;aiPlaceNameSync('${x.id}',this.value)` : '', kind==='course' && fd.k==='courseLevel' ? aiLevelHint(x) : (kind==='lodge' ? aiLodgeBasicHint(fd.k, x) : ''), x);
     if (fd.type==='combos') return h;
     // 칸마다 '근거(작은 글씨)' — 값을 어디서 확인했는지 적어 두는 칸(판정·고객 화면에는 쓰이지 않음)
     const note = x.notes && typeof x.notes[fd.k]==='string' ? x.notes[fd.k] : '';
@@ -22047,6 +22055,7 @@ function aiPlaceLinkHTML(p, kind){
       <div class="ai-link-acts">
         <select onchange="if(this.value){aiLinkPlace('${kind}',this.value)}"><option value="">＋ 등록부에서 ${word} 선택 (${rest.length}곳)</option>${same.length?`<optgroup label="${escapeAttr(aiCatName(cat)||'같은 지역')}">${same.map(opt).join('')}</optgroup>`:''}${other.length?`<optgroup label="${isDomesticCat(cat)?'다른 국내 권역':'다른 해외 국가'} · 지역 미지정">${other.map(opt).join('')}</optgroup>`:''}</select>
         <button type="button" class="apc-btn-sm" onclick="aiNewPlace('${kind}')">＋ 새 ${word} 등록</button>
+        <button type="button" class="apc-btn-sm" onclick="aiOpenRegistry('${kind}')" title="등록부에 있는 모든 ${word}을 한 화면에서 보고, 중복 의심·연결 안 된 항목을 확인합니다">📂 ${word} 등록부 전체 보기</button>
         <button type="button" class="apc-btn-sm ai-imp-btn" onclick="aiImgOpen('${kind}')" title="${word} 정보 카드 이미지를 올리면 글자를 읽어 항목을 자동으로 채워 새 ${word}로 등록합니다">🖼 이미지로 새 ${word} 등록</button>
       </div>
       ${kind==='course' && pdom ? (kgaLoad(), `<div class="kga-search"><input type="search" placeholder="🔍 골프장 이름으로 찾기 — 고르면 홀 수·전장·Rating·Slope 자동 입력${_kga ? ` (KGA ${_kga.clubs.length}곳)` : ''}" oninput="aiKgaSearch(this)" onfocus="aiKgaSearch(this)" onblur="setTimeout(()=>{const b=this.parentNode&&this.parentNode.querySelector('.kga-results');if(b)b.innerHTML=''},200)" autocomplete="off"><div class="kga-results"></div></div>`) : ''}
@@ -22240,6 +22249,108 @@ function updateAiPlaceMulti(kind, id, k, opt, on){
 }
 function aiPlaceNameSync(id, v){ document.querySelectorAll(`[data-place-name="${id}"]`).forEach(el=>{ el.textContent = v || '(이름 없음)'; }); }
 function aiNewPlaceId(kind){ return (kind==='lodge' ? 'L' : 'C') + Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
+// ═══ 📂 등록부 전체 보기 — 숙소·골프장 등록부의 모든 항목을 한 화면에서 보고 중복 의심·연결 안 된 항목을 확인한다 ═══
+// 중복 의심: 이름이 같거나(공백·기호·대소문자 무시) 이름에서 '호텔·골프장·리조트·CC' 같은 흔한 말을 뺀 핵심이 같거나 서로 포함되는 항목(같은 권역이거나 권역 미지정일 때)
+function aiPlaceKeys(name){
+  const base = String(name||'').toLowerCase().replace(/\(.*?\)|\[.*?\]/g,'').replace(/[^a-z0-9가-힣]/g,'');
+  const core = base.replace(/(골프앤리조트|골프클럽|컨트리클럽|골프리조트|골프텔|골프장|리조트|호텔|골프|클럽|countryclub|golfclub|resort|hotel|golf|club|cc|gc)/g,'');
+  return {base, core: core.length>=2 ? core : base};
+}
+function aiPlaceDupGroups(kind){
+  const list = aiPlaceList(kind), keys = list.map(x=>aiPlaceKeys(x.name)), par = list.map((_,i)=>i);
+  const find = i=>par[i]===i ? i : (par[i]=find(par[i]));
+  for (let i=0;i<list.length;i++) for (let j=i+1;j<list.length;j++){
+    const a = keys[i], b = keys[j]; if (!a.base || !b.base) continue;
+    if (list[i].cat && list[j].cat && list[i].cat!==list[j].cat) continue;
+    const same = a.base===b.base || a.core===b.core || (Math.min(a.core.length,b.core.length)>=3 && (a.core.includes(b.core) || b.core.includes(a.core)));
+    if (same) par[find(j)] = find(i);
+  }
+  const groups = {}; list.forEach((x,i)=>{ (groups[find(i)] = groups[find(i)] || []).push(x.id); });
+  return Object.values(groups).filter(g=>g.length>1);
+}
+// 등록부 항목이 연결된 상품(상품 공통 + 요금 항목별 연결 모두)
+function aiPlaceUses(kind){
+  const key = aiPlaceIdsKey(kind), map = {};
+  Object.keys(productOverrides||{}).forEach(c=>(productOverrides[c]||[]).forEach(p=>{
+    if (!p || typeof p!=='object') return;
+    const ids = new Set(); const take = a=>{ if (a && Array.isArray(a[key])) a[key].forEach(id=>ids.add(id)); };
+    take(p.aiInfo); (p.priceEntries||[]).forEach(pe=>take(pe && pe.aiInfo));
+    ids.forEach(id=>{ (map[id] = map[id] || []).push(((findCat(c)||{}).ko||c)+' · '+(p.title||'(제목 없음)')); });
+  }));
+  return map;
+}
+function aiPlaceFillStat(kind, x){
+  const fds = aiPlaceFields(kind).filter(fd=>fd.k!=='name' && fd.k!=='cat' && fd.k!=='memo' && !fd.when && !fd.custom);
+  return {n:fds.filter(fd=>aiInfoFilled(x[fd.k]) || (fd.sub && Array.isArray(x[fd.sub]) && x[fd.sub].length)).length, total:fds.length};
+}
+// 합치기 — keepId를 남기고 dropIds의 값을 keepId의 빈 칸에만 채운 뒤(이미 입력된 값은 그대로) 상품 연결을 keepId로 옮기고 나머지를 삭제
+function aiMergePlaces(kind, keepId, dropIds){
+  const K = aiFindPlace(kind, keepId); if (!K) return null;
+  const key = aiPlaceIdsKey(kind), rep = {filled:0, relinked:0, removed:0};
+  const SKIP = ['id','createdAt','updatedAt','notes','memo','name','legacy'];
+  dropIds.forEach(did=>{
+    const D = aiFindPlace(kind, did); if (!D || D===K) return;
+    Object.keys(D).forEach(k=>{ if (SKIP.includes(k)) return; if (!aiInfoFilled(K[k]) && aiInfoFilled(D[k])){ K[k] = JSON.parse(JSON.stringify(D[k])); rep.filled++; } });
+    if (D.notes && typeof D.notes==='object'){ K.notes = (K.notes && typeof K.notes==='object') ? K.notes : {}; Object.keys(D.notes).forEach(k=>{ if (!aiInfoFilled(K.notes[k]) && aiInfoFilled(D.notes[k])) K.notes[k] = D.notes[k]; }); }
+    if (aiInfoFilled(D.memo)) K.memo = aiInfoFilled(K.memo) ? K.memo+'\n— 합친 항목('+(D.name||'이름 없음')+')의 메모 —\n'+D.memo : D.memo;
+    const swap = a=>{ if (a && Array.isArray(a[key]) && a[key].includes(did)){ a[key] = a[key].filter(v=>v!==did && v!==keepId).concat([keepId]); rep.relinked++; } };
+    Object.keys(productOverrides||{}).forEach(c=>(productOverrides[c]||[]).forEach(p=>{ if (!p || typeof p!=='object') return; swap(p.aiInfo); (p.priceEntries||[]).forEach(pe=>swap(pe && pe.aiInfo)); }));
+    if (kind==='lodge') aiPlaces.lodges = aiPlaces.lodges.filter(o=>o.id!==did); else aiPlaces.courses = aiPlaces.courses.filter(o=>o.id!==did);
+    rep.removed++;
+  });
+  K.updatedAt = new Date().toISOString();
+  return rep;
+}
+function aiOpenRegistry(kind){
+  const word = kind==='lodge' ? '숙소' : '골프장', ico = kind==='lodge' ? '🏨' : '⛳', key = aiPlaceIdsKey(kind);
+  let modal = null, filter = 'all';
+  const tag = (t,bg)=>`<span style="background:${bg};color:#fff;border-radius:999px;padding:1px 8px;font-size:.74rem;white-space:nowrap">${t}</span>`;
+  const btn = 'style="padding:4px 8px;border-radius:8px;border:1px solid #999;background:#f5f5f5;cursor:pointer;font-size:.78rem"';
+  const render = ()=>{
+    const list = aiPlaceList(kind), uses = aiPlaceUses(kind), groups = aiPlaceDupGroups(kind), cur = getAdvProduct();
+    const grpOf = {}; groups.forEach((g,gi)=>g.forEach(id=>{ grpOf[id] = gi; }));
+    const linkedNow = new Set(cur && cur.aiInfo && Array.isArray(cur.aiInfo[key]) ? cur.aiInfo[key] : []);
+    const rows = list.map(x=>({x, u:uses[x.id]||[], g:grpOf[x.id], f:aiPlaceFillStat(kind, x)}));
+    const cnt = {all:rows.length, used:rows.filter(r=>r.u.length).length, free:rows.filter(r=>!r.u.length).length, dup:rows.filter(r=>r.g!==undefined).length};
+    let shown = rows.filter(r=>filter==='all' || (filter==='used' && r.u.length) || (filter==='free' && !r.u.length) || (filter==='dup' && r.g!==undefined));
+    shown = shown.slice().sort((a,b)=> (filter==='dup' || filter==='all' ? ((a.g===undefined?1e9:a.g)-(b.g===undefined?1e9:b.g)) : 0) || String(a.x.name||'').localeCompare(String(b.x.name||''),'ko'));
+    const card = r=>{ const x = r.x, grp = r.g!==undefined ? groups[r.g] : null;
+      return `<div style="border:1px solid ${grp?'#d98b00':'#d6d6d6'};border-radius:10px;padding:8px 10px;margin-bottom:6px;background:${grp?'#fffaf0':'#fff'}">
+        <div><b>${ico} ${escapeAttr(x.name||'(이름 없음)')}</b> <em style="color:#666">${escapeAttr(aiCatName(x.cat)||'권역 미지정')}${x.subRegion?' · '+escapeAttr(x.subRegion):''}</em> ${r.u.length?tag('상품 '+r.u.length+'개 연결','#1d6b3e'):tag('어느 상품에도 연결 안 됨','#a33')}${grp?' '+tag('중복 의심 '+grp.length+'곳','#d98b00'):''}${linkedNow.has(x.id)?' '+tag('현재 상품에 연결됨','#2a5d9f'):''}</div>
+        <div style="color:#555;font-size:.8rem">${escapeAttr(aiPlaceSummary(kind, x))||'<span style="color:#999">요약 정보 없음</span>'} · 입력한 항목 ${r.f.n}/${r.f.total}${x.updatedAt||x.createdAt?' · '+escapeAttr(String(x.updatedAt||x.createdAt).slice(0,10)):''}</div>
+        ${r.u.length?`<div style="color:#555;font-size:.78rem">${r.u.slice(0,3).map(t=>'· '+escapeAttr(t)).join('<br>')}${r.u.length>3?'<br>… 외 '+(r.u.length-3)+'개':''}</div>`:''}
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${cur && !linkedNow.has(x.id)?`<button type="button" ${btn} data-a="link" data-id="${x.id}">현재 상품에 연결</button>`:''}${grp?`<button type="button" ${btn} data-a="merge" data-id="${x.id}">이 항목을 남기고 나머지와 합치기</button>`:''}<button type="button" ${btn} data-a="delete" data-id="${x.id}">삭제</button></div></div>`; };
+    let body = '', lastG = null;
+    shown.forEach(r=>{ if (r.g!==undefined && r.g!==lastG){ lastG = r.g; body += `<div style="font-weight:700;margin:8px 2px 4px;color:#a05a00">⚠ 중복 의심 묶음 — ${groups[r.g].map(id=>escapeAttr((aiFindPlace(kind,id)||{}).name||'(이름 없음)')).join(' / ')}</div>`; } else if (r.g===undefined && lastG!==null){ lastG = null; body += `<div style="font-weight:700;margin:10px 2px 4px;color:#555">그 밖의 항목</div>`; } body += card(r); });
+    const html = `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div style="font-weight:700;font-size:1rem">📂 ${word} 등록부 (${cnt.all}곳)</div><button type="button" ${btn} data-a="close">닫기 ✕</button></div>
+      <div style="color:#555;margin:6px 0 8px">상품에 연결됨 ${cnt.used}곳 · <b>어느 상품에도 연결 안 됨 ${cnt.free}곳</b> · <b>중복 의심 ${groups.length}묶음(${cnt.dup}곳)</b> — 이름이 같거나 비슷한 항목입니다. 다른 ${word}이면 그대로 두세요.</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">${[['all','전체'],['used','연결됨'],['free','연결 안 됨'],['dup','중복 의심']].map(([k,t])=>`<button type="button" ${btn} data-a="filter" data-k="${k}" ${filter===k?'disabled':''}>${t} ${cnt[k]}</button>`).join('')}</div>
+      ${body || '<div style="color:#777;padding:10px">해당하는 항목이 없습니다.</div>'}
+      <div style="color:#777;font-size:.8rem;margin-top:6px">합치기: 남길 항목의 빈 칸에만 다른 항목의 값을 채우고(이미 입력한 값은 그대로), 연결된 상품을 남길 항목으로 옮긴 뒤 나머지를 삭제합니다. 삭제·합치기는 되돌릴 수 없습니다.</div>`;
+    if (modal){ modal.firstElementChild.innerHTML = html; } else { modal = glModal(html); modal.addEventListener('click', onClick); }
+  };
+  const onClick = e=>{
+    const b = e.target.closest && e.target.closest('button[data-a]'); if (!b || b.disabled) return;
+    const a = b.dataset.a, id = b.dataset.id;
+    if (a==='close'){ modal.remove(); modal = null; return; }
+    if (a==='filter'){ filter = b.dataset.k; render(); return; }
+    if (a==='link'){ aiLinkPlace(kind, id); render(); return; }
+    if (a==='delete'){
+      const x = aiFindPlace(kind, id); if (!x) return; const used = (aiPlaceUses(kind)[id]||[]).length;
+      if (!confirm(`'${x.name||'(이름 없음)'}' ${word}${kind==='lodge' ? '를' : '을'} 영구 삭제할까요?${used ? ` 연결된 상품 ${used}개에서도 빠지며, 되돌릴 수 없습니다.` : ' 되돌릴 수 없습니다.'}`)) return;
+      aiDeletePlace(kind, id, true); render(); return;
+    }
+    if (a==='merge'){
+      const g = aiPlaceDupGroups(kind).find(gr=>gr.includes(id)); if (!g) return; const keep = aiFindPlace(kind, id), others = g.filter(v=>v!==id).map(v=>aiFindPlace(kind, v)).filter(Boolean);
+      const uses = aiPlaceUses(kind), usedN = others.reduce((t,o)=>t+(uses[o.id]||[]).length,0);
+      const diff = others.reduce((t,o)=>t+aiPlaceFields(kind).filter(fd=>aiInfoFilled(keep[fd.k]) && aiInfoFilled(o[fd.k]) && JSON.stringify(keep[fd.k])!==JSON.stringify(o[fd.k])).length,0);
+      if (!confirm(`'${keep.name||'(이름 없음)'}'을(를) 남기고 ${others.map(o=>"'"+(o.name||'이름 없음')+"'").join(', ')}을(를) 합칠까요?\n\n· 남기는 항목의 빈 칸만 다른 항목의 값으로 채웁니다\n· 값이 서로 다른 칸 ${diff}개는 남기는 항목의 값을 유지합니다\n· 합쳐지는 항목에 연결된 상품 ${usedN}건이 남기는 항목으로 옮겨집니다\n· 합쳐진 항목은 삭제되며 되돌릴 수 없습니다`)) return;
+      const rep = aiMergePlaces(kind, id, others.map(o=>o.id)); saveAiPlaces(); saveAdvChange(); renderAdvBody(); render();
+      alert(`합쳤습니다 — 빈 칸 ${rep.filled}개 채움 · 상품 연결 ${rep.relinked}건 이동 · 항목 ${rep.removed}개 삭제`); return;
+    }
+  };
+  render();
+}
 function aiLinkPlace(kind, id, noRender){
   const p=getAdvProduct(); if (!p || !aiFindPlace(kind, id)) return;
   const ai = aiInfoOf(p), key = aiPlaceIdsKey(kind);
@@ -22868,13 +22979,14 @@ function aiUnlinkPlace(kind, id){
   if (!ai[key].length) delete ai[key];
   saveAdvChange(); renderAdvBody();
 }
-function aiDeletePlace(kind, id){
+function aiDeletePlace(kind, id, confirmed){
   const x = aiFindPlace(kind, id); if (!x) return;
   const used = aiPlaceUseCount(kind, id), word = kind==='lodge' ? '숙소' : '골프장';
-  if (!confirm(`'${x.name||'(이름 없음)'}' ${word}${kind==='lodge' ? '를' : '을'} 영구 삭제할까요?${used ? ` 연결된 상품 ${used}개에서도 빠지며, 되돌릴 수 없습니다.` : ' 되돌릴 수 없습니다.'}`)) return;
+  if (!confirmed && !confirm(`'${x.name||'(이름 없음)'}' ${word}${kind==='lodge' ? '를' : '을'} 영구 삭제할까요?${used ? ` 연결된 상품 ${used}개에서도 빠지며, 되돌릴 수 없습니다.` : ' 되돌릴 수 없습니다.'}`)) return;
   const key = aiPlaceIdsKey(kind);
   if (kind==='lodge') aiPlaces.lodges = aiPlaces.lodges.filter(o=>o.id!==id); else aiPlaces.courses = aiPlaces.courses.filter(o=>o.id!==id);
-  Object.keys(productOverrides||{}).forEach(c=>(productOverrides[c]||[]).forEach(p=>{ if (p && p.aiInfo && Array.isArray(p.aiInfo[key])){ p.aiInfo[key] = p.aiInfo[key].filter(v=>v!==id); if (!p.aiInfo[key].length) delete p.aiInfo[key]; } }));
+  const drop = a=>{ if (a && Array.isArray(a[key])){ a[key] = a[key].filter(v=>v!==id); if (!a[key].length) delete a[key]; } };
+  Object.keys(productOverrides||{}).forEach(c=>(productOverrides[c]||[]).forEach(p=>{ if (p){ drop(p.aiInfo); (p.priceEntries||[]).forEach(pe=>drop(pe && pe.aiInfo)); } }));
   saveAiPlaces(); saveAdvChange(); renderAdvBody();
 }
 // 예전 직접 입력값 → 등록부 항목으로 옮기고 연결(옮긴 뒤 상품의 예전 값은 지운다)
@@ -25832,7 +25944,7 @@ function aiProdFacts(p, catId, onlyPe){
   const mp = flat(eff('minPeople')).concat(p.minPeople ? [p.minPeople] : []).map(v=>{ const m = /(\d+)/.exec(v); return m ? Number(m[1]) : null; }).filter(v=>v!=null);
   const emph = [].concat(...entries.map(pe=>Array.isArray(pe.emphasis) ? pe.emphasis : (pe.emphasis ? [pe.emphasis] : [])));
   return {dom, airports: flat(eff('departureAirport')), airfare: flat(eff('airfare')), patterns: flat(eff('airPattern')), days: flat(eff('departureDay')),
-    flightMin: dom ? null : aiMinutes(p.flightTime), golfMin: aiMinutes(dom ? p.transferTime : p.hotelToGolfTime), lodge: p.lodgeLocation || '',
+    flightMin: dom ? null : aiMinutes(p.flightTime), aptMin: dom ? null : aiMinutes(p.transferTime), golfMin: aiMinutes(dom ? p.transferTime : p.hotelToGolfTime), lodge: p.lodgeLocation || '',
     perNight: (rMax && nm && Number(nm[1])) ? rMax / Number(nm[1]) : null, roundsTxt, meals: flat(eff('meals')).join(' '),
     minPeople: mp.length ? Math.min(...mp) : null, grade: productLabelProfile(p), emph: emph.join(' '),
     // 관리자 "AI 추천 정보"(p.aiInfo) · 상품 문구(태그·제목·숙박·대표 문구·강조) · 포함사항 · 티오프 시간
@@ -26014,7 +26126,7 @@ function aiInfoTest(key, F){
   if (key==='meal:free'){ if (mealsSet) return {v:!(mealsSet.includes('중식') && mealsSet.includes('석식')), t:`포함 식사: ${mealsSet.join('·')} (나머지 자유식)${sfx('mealsIncl')}`}; return aiKwRes(F, ['자유식'], true, '식사 정보 미등록 — 상담 시 확인'); }
   if (key==='free_time') return yn('freeTime', '자유시간', ['자유시간','자유 시간','자유일정','자유 일정'], true);
   if (key==='move:apt60' && F.dom) return {v:null, t:'국내 상품 — 공항 이동 해당 없음'};
-  if (key==='move:apt60') return aiMulti(L, x=>aiDurClean(x.airportMin), v=>aiDurMax(v)<=60, v=>`공항에서 ${aiDurLabel(v)}`) || {v:null, t:'공항↔숙소 이동시간 미등록 — 상담 시 확인'};
+  if (key==='move:apt60') return aiMulti(L, x=>aiDurClean(x.airportMin), v=>aiDurMax(v)<=60, v=>`공항에서 ${aiDurLabel(v)}`) || (F.aptMin!=null ? {v:F.aptMin<=60, t:`공항→호텔 약 ${F.aptMin}분(상품 기본 정보)`} : {v:null, t:'공항↔숙소 이동시간 미등록 — 상담 시 확인'});
   if (key==='move:golf10' || key==='move:golf20'){   // golf10: 고객 세부 조건(골프장 10분 이내) · golf20: 선호 스타일(이동 최소화·골프장 접근성 우수) 기준 20분
     const lim = key==='move:golf10' ? 10 : 20;
     const r = aiMulti(L, x=>aiDurClean(x.golfDistance), v=>aiDurMax(v)<=lim, v=>`골프장까지 ${aiDurLabel(v)}`); if (r) return r;

@@ -3874,6 +3874,28 @@ body.widgets-compact .widget-box{--widget-default-fc:#000}
 .cur-calc-swap:hover{filter:brightness(1.05);transform:rotate(180deg)}
 .cur-calc-swap:active{filter:brightness(.95)}
 .cur-calc-result{font-size:1.6rem;font-weight:700;color:var(--pine-deep);text-align:center;margin-bottom:14px;padding:10px;background:rgba(10,23,48,.04);border-radius:10px}
+/* [추가] 환율 계산기 창 — 달러 패널·통화별 3열 표(매매기준율·현찰 살 때·현찰 팔 때) */
+.cur-usd{margin:2px 0 12px;padding:12px;border-radius:12px;border:1.5px solid rgba(180,122,18,.45);background:linear-gradient(180deg,#fffdf6,#fbf1dc)}
+.cur-usd-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin-bottom:8px}
+.cur-usd-head b{font-size:1rem}
+.cur-usd-head span{font-size:.72rem;color:rgba(10,23,48,.55)}
+.cur-usd-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.cur-usd-grid>div{display:flex;flex-direction:column;gap:2px;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,.75);text-align:right}
+.cur-usd-grid em{font-style:normal;font-size:.68rem;color:rgba(10,23,48,.6);text-align:left}
+.cur-usd-grid .cur-v{font-size:1.05rem;font-weight:600}
+.cur-usd-grid .cur-v.s{font-weight:800;color:var(--pine-deep)}
+.cur-tbl{margin-bottom:10px;border:1px solid rgba(10,23,48,.1);border-radius:10px;overflow:hidden}
+.cur-tr{display:grid;grid-template-columns:minmax(0,1.35fr) repeat(3,minmax(0,1fr));gap:4px;align-items:center;padding:7px 10px;font-size:.8rem;border-top:1px solid rgba(10,23,48,.06)}
+.cur-tr:first-child{border-top:0}
+.cur-tr:nth-child(even){background:rgba(10,23,48,.025)}
+.cur-th{background:rgba(10,23,48,.06)!important;font-size:.68rem;font-weight:700;color:rgba(10,23,48,.65);text-align:right}
+.cur-tn{display:flex;align-items:center;gap:5px;min-width:0;color:rgba(10,23,48,.78)}
+.cur-tn small{display:block;font-size:.62rem;color:rgba(10,23,48,.45)}
+.cur-tr .cur-v{text-align:right;font-variant-numeric:tabular-nums}
+.cur-tr .cur-v.s{font-weight:800}
+.cur-v.na{color:rgba(10,23,48,.3)}
+.cur-kita-warn{margin:0 0 10px;padding:8px 10px;border-radius:8px;background:#fff4e0;color:#7a4a00;font-size:.74rem;line-height:1.45}
+@media (max-width:420px){ .cur-tr{padding:7px 8px;font-size:.74rem;gap:3px} .cur-usd-grid .cur-v{font-size:.92rem} }
 .cur-full-list{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
 .cur-disclaimer{font-size:.66rem;color:rgba(10,23,48,.45);line-height:1.4}
 
@@ -11169,7 +11191,7 @@ const CURRENCY_DEFAULT_LIST = ['USD','JPY','CNY','MYR'];
 const CURRENCY_PICK_KEY = 'kundo_currency_pick_v1', CURRENCY_PICK_MAX = 4;
 // per = 값이 너무 작은 통화는 그 단위(예: 100동)당 원화로 보여 준다
 const CURRENCY_LABELS = {
-  USD:{name:'달러', flag:'🇺🇸'}, JPY:{name:'엔화', flag:'🇯🇵'}, CNY:{name:'위안', flag:'🇨🇳'},
+  USD:{name:'달러', flag:'🇺🇸'}, JPY:{name:'엔화', flag:'🇯🇵', per:100}, CNY:{name:'위안', flag:'🇨🇳'},
   MYR:{name:'링깃', flag:'🇲🇾'}, THB:{name:'바트', flag:'🇹🇭'}, VND:{name:'동', flag:'🇻🇳', per:100},
   PHP:{name:'페소', flag:'🇵🇭'}, IDR:{name:'루피아', flag:'🇮🇩', per:100},
   SGD:{name:'싱가포르달러', flag:'🇸🇬'}, TWD:{name:'대만달러', flag:'🇹🇼'}, HKD:{name:'홍콩달러', flag:'🇭🇰'},
@@ -11217,15 +11239,19 @@ try{ currencyBank = String(localStorage.getItem(CUR_BANK_KEY)||'').slice(0,20); 
 // 위젯 표시 방식(방문자가 위젯에서 고른다): 'cash' = 현찰 살 때, 'base' = 은행 간 기준환율. 고르지 않았으면 스프레드가 입력돼 있으면 현찰 살 때
 function curMode(){
   let m = ''; try{ m = localStorage.getItem(CUR_MODE_KEY)||''; }catch(e){}
-  if (m==='cash' || m==='base') return curAnySpread() ? m : 'base';
-  return curAnySpread() ? 'cash' : 'base';
+  const k = curKitaOn(), any = k || curAnySpread();
+  if (m==='sell' && k) return 'sell';
+  if (m==='cash' || m==='base') return any ? m : 'base';
+  return any ? 'cash' : 'base';
 }
-function curModeLabel(m){ return m==='cash' ? `현찰 살 때${curBankName() ? '('+escapeAttr(curBankName())+' 기준)' : ''}` : '기준환율'; }
+// 방식 이름 — 한국무역협회 환율이 있으면 "매매기준율", 없으면 "기준환율"(은행 간 기준환율)
+function curModeName(m){ return m==='cash' ? '현찰 살 때' : m==='sell' ? '현찰 팔 때' : (curKitaOn() ? '매매기준율' : '기준환율'); }
+function curModeLabel(m){ return m==='cash' && !curKitaOn() && curBankName() ? `현찰 살 때(${escapeAttr(curBankName())} 기준)` : curModeName(m); }
 function setCurrencyMode(m){
-  try{ localStorage.setItem(CUR_MODE_KEY, m==='base' ? 'base' : 'cash'); }catch(e){}
+  try{ localStorage.setItem(CUR_MODE_KEY, m==='base' ? 'base' : m==='sell' ? 'sell' : 'cash'); }catch(e){}
   renderCurrencyWidget(); renderCurrencyDetail();
 }
-function toggleCurrencyMode(){ setCurrencyMode(curMode()==='cash' ? 'base' : 'cash'); }
+function toggleCurrencyMode(){ const m=curMode(); setCurrencyMode(m==='cash' ? 'base' : (m==='base' && curKitaOn()) ? 'sell' : 'cash'); }
 function setCurrencyBank(v){
   currencyBank = String(v||'').trim().slice(0,20);
   try{ localStorage.setItem(CUR_BANK_KEY, currencyBank); }catch(e){}
@@ -11249,6 +11275,8 @@ function setCurrencyUseHana(on){
 }
 // 1단위(KRW는 1) = 몇 원 — 스프레드가 있으면 기준환율 × (1 + 스프레드%)
 function curCashPerUnit(code){
+  if (code==='KRW') return 1;
+  const kt = curKita(code); if (kt) return kt.buy;   // 한국무역협회 환율이 있으면 그 "현찰 살 때"
   const k = krwPerUnit(code); if (!k) return null;
   const sp = curSpreadOf(code);
   return sp ? k*(1+sp/100) : k;
@@ -11264,7 +11292,14 @@ function setCurrencySpread(code, raw){
   const prev = document.getElementById('curSpreadPrev_'+code); if (prev) prev.textContent = curSpreadPreview(code);
 }
 // 지금 화면에 쓰는 환율(1단위 = 몇 원) — 방식이 '현찰 살 때'이면 스프레드를 더하고, '기준환율'이면 기준환율 그대로
-function curRatePerUnit(code){ return curMode()==='cash' ? curCashPerUnit(code) : krwPerUnit(code); }
+function curBasePerUnit(code){ if (code==='KRW') return 1; const kt = curKita(code); return kt ? kt.base : krwPerUnit(code); }
+function curRatePerUnit(code){
+  const m = curMode();
+  if (m==='cash') return curCashPerUnit(code);
+  if (code==='KRW') return 1;
+  if (m==='sell'){ const kt = curKita(code); return kt ? kt.sell : curBasePerUnit(code); }
+  return curBasePerUnit(code);
+}
 function curSpreadPreview(code){
   const base = krwPerUnit(code); if (!base) return '';
   const per = (CURRENCY_LABELS[code]&&CURRENCY_LABELS[code].per)||1;
@@ -11281,13 +11316,58 @@ function curDispRate(code){
 }
 // 위젯·목록 한 줄의 환율 — 일부 통화에만 스프레드를 입력했다면 입력하지 않은 통화에는 "기준" 표시를 붙여 구분한다
 function curRateHTML(code){
-  const mid = curMode()==='cash' && !curSpreadOf(code) ? '<sup class="cur-mid" title="현찰 스프레드 미입력 — 은행 간 기준환율">기준</sup>' : '';
+  const m = curMode();
+  const fb = curKitaOn() ? !curKita(code) && (m!=='cash' || !curSpreadOf(code)) : (m==='cash' && !curSpreadOf(code));
+  const mid = fb ? `<sup class="cur-mid" title="${curKitaOn()?'한국무역협회 환율에 없는 통화 — 은행 간 기준환율':'현찰 스프레드 미입력 — 은행 간 기준환율'}">기준</sup>` : '';
   return curDispRate(code)+mid;
 }
 // [추가] 환율 계산기의 "기준 통화"(FROM) 선택지 — 목록의 외화뿐 아니라 원화(KRW)도 포함해,
 // 원화→외화·외화→원화·외화→외화(예: 달러→엔화) 어느 방향으로든 계산할 수 있게 한다. 참고용
 // 전체 환율 표(cur-full-list)는 기존처럼 외화만 보여주므로 CURRENCY_LABELS는 그대로 둔다
 const CALC_CURRENCY_LABELS = Object.assign({KRW:{name:'원', flag:'🇰🇷'}}, CURRENCY_LABELS);
+// [추가] 한국무역협회 환율종합(m.kita.net) — 매매기준율·현찰 살 때·현찰 팔 때. 방문자 브라우저가 직접 읽을 수 없어 Supabase Edge Function(fx-kita, 코드 사본 docs/edge/fx-kita.ts)이
+// 대신 읽어 JSON으로 준다(5분 보관). 표에 없는 통화(동·투그릭·대만달러·킵·짯)와 불러오지 못한 경우에는 기존 방식(은행 간 기준환율 + 현찰 스프레드)으로 대신 보여 준다.
+// 원본 숫자를 그대로 쓰고, 은행 간 기준환율과 15% 넘게 다르면(단위·형식 이상) 그 통화는 쓰지 않는다
+let kitaData = null, kitaFailed = false;
+const KITA_REFRESH_MS = 10*60*1000;
+async function fetchKitaData(){
+  try{
+    const res = await fetch(SUPABASE_URL + '/functions/v1/fx-kita', {headers:{apikey:SUPABASE_ANON_KEY}});
+    if (!res.ok) throw new Error('kita fetch failed: '+res.status);
+    const j = await res.json();
+    if (!j || !j.rates || !j.rates.USD) throw new Error('kita format');
+    kitaData = j; kitaFailed = false;
+  }catch(e){ console.error('[currency] 한국무역협회 환율 실패:', e); kitaFailed = true; }   // 이전에 성공한 값이 있으면 그대로 두고 그 시각을 함께 보여 준다
+  renderCurrencyWidget();
+  if (document.getElementById('currencyDetailOverlay')?.classList.contains('show')) renderCurrencyDetail();
+}
+// 1단위 = 몇 원 (엔·루피아는 원본이 100단위라 나눠서 1단위로)
+function curKita(code){
+  const r = kitaData && kitaData.rates && kitaData.rates[code]; if (!r) return null;
+  const per = r.per>0 ? r.per : 1;
+  const o = {base:r.base/per, buy:r.buy/per, sell:r.sell/per};
+  if (!(o.sell>0 && o.sell<=o.base && o.base<=o.buy)) return null;
+  const ref = krwPerUnit(code);
+  if (ref && (o.base/ref<0.85 || o.base/ref>1.15)) return null;
+  return o;
+}
+function curKitaOn(){ return !!kitaData && Object.keys(CURRENCY_LABELS).some(c=>curKita(c)); }
+function curKitaDateText(){
+  if (!kitaData) return '';
+  let t = ''; try{ if (kitaData.fetchedAt) t = new Date(kitaData.fetchedAt).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'}); }catch(e){}
+  return `${kitaData.date||''}${kitaData.round?' '+kitaData.round+'회차':''}${t?' · '+t+' 확인':''}`.trim();
+}
+// 통화 한 줄의 세 값(1단위 = 몇 원): 한국무역협회 값이 있으면 셋 다, 없으면 기준환율(+입력한 현찰 스프레드가 있으면 살 때)만
+function curTriple(code){
+  const kt = curKita(code);
+  if (kt) return {base:kt.base, buy:kt.buy, sell:kt.sell, kita:true};
+  const b = krwPerUnit(code), sp = curSpreadOf(code);
+  return {base:b, buy:(b&&sp)?b*(1+sp/100):null, sell:null, kita:false};
+}
+function curTripleCell(code, v, strong){
+  const per = (CURRENCY_LABELS[code]&&CURRENCY_LABELS[code].per)||1;
+  return v ? `<span class="cur-v${strong?' s':''}">${(v*per).toLocaleString('ko-KR',{minimumFractionDigits:2,maximumFractionDigits:2})}</span>` : '<span class="cur-v na">-</span>';
+}
 let currencyData = null, currencyFetchFailed = false;
 const CURRENCY_REFRESH_MS = 60*60*1000; // 1시간마다 갱신 시도(원본 API 자체는 1일 1회 갱신)
 async function fetchCurrencyData(){
@@ -11313,15 +11393,15 @@ function renderCurrencyWidget(){
   try{ holFxRefresh(); }catch(e){}
   const el = document.getElementById('currencyWidget');
   if (!el) return;
-  if (!currencyData){
-    el.innerHTML = `<div class="wgt-loading">${currencyFetchFailed?'환율 정보를 불러오지 못했습니다':'환율 정보를 불러오는 중…'}</div>`;
+  if (!currencyData && !kitaData){
+    el.innerHTML = `<div class="wgt-loading">${currencyFetchFailed&&kitaFailed?'환율 정보를 불러오지 못했습니다':'환율 정보를 불러오는 중…'}</div>`;
     scheduleWidgetSync();
     return;
   }
   const show = currencyShowList();
   el.innerHTML = `
     <div class="cur-head">
-      <div class="cur-title">실시간 환율${curAnySpread()?`<button type="button" class="cur-sub cur-mode-btn" onclick="toggleCurrencyMode()" title="눌러서 현찰 살 때 ↔ 기준환율 전환" aria-label="환율 기준 전환: 지금 ${curMode()==='cash'?'현찰 살 때':'기준환율'}">${curMode()==='cash'?'현찰 살 때':'기준환율'} ⇄</button>`:''}</div>
+      <div class="cur-title">실시간 환율${(curAnySpread()||curKitaOn())?`<button type="button" class="cur-sub cur-mode-btn" onclick="toggleCurrencyMode()" title="눌러서 ${curKitaOn()?'현찰 살 때 → 매매기준율 → 현찰 팔 때':'현찰 살 때 ↔ 기준환율'} 순서로 전환" aria-label="환율 기준 전환: 지금 ${curModeName(curMode())}">${curModeName(curMode())} ⇄</button>`:''}</div>
       <div class="cur-head-btns">
         <button type="button" class="cur-set-btn" onclick="toggleCurrencyDetail('pick')" title="위젯에 표시할 통화 선택" aria-label="위젯에 표시할 통화 선택">⚙</button>
         <button type="button" class="cur-calc-btn gb-cream" onclick="toggleCurrencyDetail()">💱 환율 계산기</button>
@@ -11366,26 +11446,58 @@ function setCurrencyCalcCode(v){ currencyCalcCode = v; renderCurrencyDetail(); }
 // 외화→달러처럼 목록의 어떤 통화 조합이든 계산할 수 있게 한다
 // 선택한 기준(현찰 살 때 또는 기준환율)으로 계산한다 — 스프레드가 없는 통화는 기준환율과 같다
 function currencyConvert(amount, fromCode, toCode){
-  if (!currencyData || !currencyData.rates) return null;
+  if (!currencyData && !kitaData) return null;
   const pFrom = curRatePerUnit(fromCode), pTo = curRatePerUnit(toCode);
   if (!pFrom || !pTo) return null;
   return amount * (pFrom/pTo);
 }
+// [추가] 환율 계산기 창 — 달러(기축 통화)는 따로 크게, 나머지 통화는 매매기준율·현찰 살 때·현찰 팔 때를 한 표에서 같이 보여 준다
+function curTripleHead(){ return `<span class="cur-th-n"></span><span>${curKitaOn()?'매매기준율':'기준환율'}</span><span>현찰 살 때</span><span>현찰 팔 때</span>`; }
+function curUsdPanelHTML(){
+  if (!CURRENCY_LABELS.USD) return '';
+  const t = curTriple('USD'), l = CURRENCY_LABELS.USD;
+  return `<div class="cur-usd" id="curUsdBox"><div class="cur-usd-head"><b>${l.flag} 달러(USD)</b><span>기축 통화 · 1달러 = 몇 원</span></div>
+    <div class="cur-usd-grid">
+      <div><em>${curKitaOn()?'매매기준율':'기준환율'}</em>${curTripleCell('USD', t.base, false)}</div>
+      <div><em>현찰 살 때</em>${curTripleCell('USD', t.buy, true)}</div>
+      <div><em>현찰 팔 때</em>${curTripleCell('USD', t.sell, false)}</div>
+    </div></div>`;
+}
+function curFullTableHTML(codes){
+  return `<div class="cur-tbl" id="curFullTbl"><div class="cur-tr cur-th">${curTripleHead()}</div>${codes.map(code=>{
+    const l = CURRENCY_LABELS[code], t = curTriple(code);
+    const mark = curKitaOn() && !t.kita ? '<sup class="cur-mid" title="한국무역협회 환율에 없는 통화 — 은행 간 기준환율">기준</sup>' : '';
+    return `<div class="cur-tr" data-code="${code}"><span class="cur-tn"><span class="cur-flag">${l.flag}</span><span>${curDispName(code)}<small>${code}</small></span></span>${curTripleCell(code,t.base,false).replace('</span>',mark+'</span>')}${curTripleCell(code,t.buy,true)}${curTripleCell(code,t.sell,false)}</div>`;
+  }).join('')}</div>`;
+}
+function curDisclaimerText(updated){
+  const tail = '실제 환전 시 금융기관이 고시하는 환율·우대율과는 다를 수 있으니 환전 전 은행 앱에서 확인해 주세요.';
+  if (curKitaOn()){
+    const fb = Object.keys(CURRENCY_LABELS).filter(c=>!curKita(c)).map(c=>curDispName(c).replace(/^100/,''));
+    return `※ 한국무역협회 환율종합(${kitaData.bank||'KB국민은행'} 고시 · ${escapeAttr(curKitaDateText())})입니다. 엔화·루피아는 100단위 기준, 나머지는 1단위 기준이며 계산기도 위에서 고른 환율로 계산합니다.${fb.length?` ‘기준’ 표시 통화(${fb.join('·')})는 한국무역협회 목록에 없어 은행 간 기준환율${updated?`(${updated} 갱신)`:''}입니다.`:''}${kitaData.stale?' (원본 사이트를 새로 읽지 못해 직전 값을 보여 줍니다.)':''} ${tail}`;
+  }
+  return curAnySpread()
+    ? (curMode()==='cash'
+      ? `※ 은행 간 기준환율(${updated} 갱신)에 통화별 현찰 살 때 스프레드${curBankName()?`(${escapeAttr(curBankName())} 기준 참고값)`:''}를 더한 값입니다(‘-’ 표시는 정보 없음). 환율 계산기도 같은 환율로 계산하며, ${tail}`
+      : `※ 은행 간 기준환율(${updated} 갱신)입니다. ${tail}`)
+    : `※ 은행 간 기준환율(${updated} 갱신)이며, 실제 환전 시 금융기관이 고시하는 매매기준율(스프레드 포함)과는 다를 수 있습니다.`;
+}
 function renderCurrencyDetail(){
   const body = document.getElementById('currencyDetailBody');
   if (!body) return;
-  if (!currencyData){
-    body.innerHTML = `<div class="wgt-loading">${currencyFetchFailed?'환율 정보를 불러오지 못했습니다':'환율 정보를 불러오는 중…'}</div>`;
+  if (!currencyData && !kitaData){
+    body.innerHTML = `<div class="wgt-loading">${currencyFetchFailed&&kitaFailed?'환율 정보를 불러오지 못했습니다':'환율 정보를 불러오는 중…'}</div>`;
     return;
   }
   const allCodes = Object.keys(CURRENCY_LABELS);
   const calcCodes = Object.keys(CALC_CURRENCY_LABELS);
-  const updated = currencyData.time_last_update_utc ? new Date(currencyData.time_last_update_utc).toLocaleDateString('ko-KR') : '';
+  const updated = currencyData && currencyData.time_last_update_utc ? new Date(currencyData.time_last_update_utc).toLocaleDateString('ko-KR') : '';
   const calcOptions = (selected)=>calcCodes.map(c=>`<option value="${c}" ${c===selected?'selected':''}>${CALC_CURRENCY_LABELS[c].flag} ${CALC_CURRENCY_LABELS[c].name}(${c})</option>`).join('');
   // 다시 그리기 전에 금액 입력칸에 커서가 있었다면(설정 변경·시세 갱신으로 다시 그려지는 경우) 그대로 이어서 입력할 수 있게 되돌린다
   const _ca = document.activeElement, _keepAmt = !!(_ca && _ca.id==='curCalcAmt'), _caPos = _keepAmt ? _ca.selectionStart : null;
   body.innerHTML = `
-    ${curAnySpread() ? `<div class="cur-mode-row" role="group" aria-label="환율 기준"><span>환율 기준</span><button type="button" class="cur-chip${curMode()==='cash'?' on':''}" aria-pressed="${curMode()==='cash'}" onclick="setCurrencyMode('cash')">현찰 살 때${curBankName()?`(${escapeAttr(curBankName())})`:''}</button><button type="button" class="cur-chip${curMode()==='base'?' on':''}" aria-pressed="${curMode()==='base'}" onclick="setCurrencyMode('base')">기준환율</button></div>` : ''}
+    ${(curAnySpread()||curKitaOn()) ? `<div class="cur-mode-row" role="group" aria-label="계산에 쓸 환율"><span>계산에 쓸 환율</span>${(curKitaOn()?['cash','base','sell']:['cash','base']).map(m=>`<button type="button" class="cur-chip${curMode()===m?' on':''}" aria-pressed="${curMode()===m}" onclick="setCurrencyMode('${m}')">${curModeLabel(m)}</button>`).join('')}</div>` : ''}
+    ${(!curKitaOn() && kitaFailed) ? `<div class="cur-kita-warn" role="status">⚠ 한국무역협회 환율을 불러오지 못해 ${curAnySpread()?'은행 간 기준환율에 현찰 스프레드 참고값을 더한 값':'은행 간 기준환율'}으로 대신 보여 드립니다. 잠시 후 다시 시도합니다.</div>` : ''}
     <div class="cur-calc-row">
       <input type="number" id="curCalcAmt" inputmode="decimal" min="0" step="any" value="${currencyCalcAmount||''}" aria-label="환산할 금액" oninput="setCurrencyCalcAmount(this.value)">
       <select onchange="setCurrencyCalcFrom(this.value)" aria-label="바꿀 통화">${calcOptions(currencyCalcFrom)}</select>
@@ -11393,20 +11505,14 @@ function renderCurrencyDetail(){
       <select onchange="setCurrencyCalcCode(this.value)" aria-label="환산할 통화">${calcOptions(currencyCalcCode)}</select>
     </div>
     <div class="cur-calc-result" id="curCalcResult" aria-live="polite">${curCalcResultText()}</div>
+    ${curUsdPanelHTML()}
     <div class="cur-pick" id="curPickBox">
       <div class="cur-pick-head"><b>📌 위젯에 표시할 통화</b><span class="cur-pick-cnt">${currencyPick.length}/${CURRENCY_PICK_MAX}개 선택</span><button type="button" class="cur-pick-reset" onclick="resetCurrencyPick()">기본값(달러·엔화·위안·링깃)</button></div>
       <div class="cur-pick-chips">${allCodes.map(code=>{ const l=CURRENCY_LABELS[code]; return `<button type="button" class="cur-chip${currencyPick.includes(code)?' on':''}" aria-pressed="${currencyPick.includes(code)}" onclick="toggleCurrencyPick('${code}')">${l.flag} ${l.name}</button>`; }).join('')}</div>
       <div class="cur-pick-msg" role="status">${currencyPickMsg?escapeAttr(currencyPickMsg):'골라 둔 통화가 홈 화면 "실시간 환율"에 한 줄에 2개씩 보여요. 이 기기에 저장돼요.'}</div>
     </div>
-    <div class="cur-full-list">${allCodes.map(code=>{
-      const lbl=CURRENCY_LABELS[code];
-      return `<div class="cur-row"><span class="cur-flag">${lbl.flag}</span><span class="cur-name">${curDispName(code)}(${code})</span><span class="cur-rate">${curRateHTML(code)}</span></div>`;
-    }).join('')}</div>
-    <div class="cur-disclaimer">${curAnySpread()
-      ? (curMode()==='cash'
-        ? `※ 은행 간 기준환율(${updated} 갱신)에 통화별 현찰 살 때 스프레드${curBankName()?`(${escapeAttr(curBankName())} 기준 참고값)`:''}를 더한 값입니다(‘기준’ 표시 통화는 스프레드 정보가 없어 기준환율). 환율 계산기도 같은 환율로 계산하며, 실제 환전 시 금융기관이 고시하는 환율·우대율과는 다를 수 있으니 환전 전 은행 앱에서 확인해 주세요.`
-        : `※ 은행 간 기준환율(${updated} 갱신)입니다. 위 \'환율 기준\'에서 현찰 살 때로 바꿔 볼 수 있으며, 실제 환전 시 금융기관이 고시하는 환율과는 다를 수 있습니다.`)
-      : `※ 은행 간 기준환율(${updated} 갱신)이며, 실제 환전 시 금융기관이 고시하는 매매기준율(스프레드 포함)과는 다를 수 있습니다.`}</div>
+    ${curFullTableHTML(allCodes.filter(c=>c!=='USD'))}
+    <div class="cur-disclaimer">${curDisclaimerText(updated)}</div>
   `;
   if (_keepAmt){ const el=document.getElementById('curCalcAmt'); if (el){ el.focus(); try{ if (_caPos!=null) el.setSelectionRange(_caPos,_caPos); }catch(e){} } }
 }
@@ -11416,17 +11522,20 @@ function initWeatherCurrencyWidgets(){
   fetchWeatherData();
   fetchWeatherDataJapan();
   fetchCurrencyData();
+  fetchKitaData();
   setInterval(fetchWeatherData, WEATHER_REFRESH_MS);
   setInterval(fetchWeatherDataJapan, WEATHER_REFRESH_MS);
   ensureWidgetLocData(weatherWidgetLoc.main); ensureWidgetLocData(weatherWidgetLoc.japan);
   setInterval(refreshWidgetLocData, WEATHER_REFRESH_MS);
   setInterval(fetchCurrencyData, CURRENCY_REFRESH_MS);
+  setInterval(fetchKitaData, KITA_REFRESH_MS);
 }
 window.addEventListener('resize', ()=>{
   // 안전망 — 초기 로드 시 실패했거나 아직 못 가져왔다면 리사이즈 때마다 재시도
   if (!weatherData && !weatherFetchFailed) fetchWeatherData();
   if (!weatherLocData.japan && weatherLocData.japan!=='failed') fetchWeatherDataJapan();
   if (!currencyData && !currencyFetchFailed) fetchCurrencyData();
+  if (!kitaData && !kitaFailed) fetchKitaData();
 });
 // [추가] 화면 테마 — 탑바/내비게이션바 배경·폰트 색상, 사이트 전체 배경(색상 또는 이미지)
 function saveThemeOverride(){
@@ -12247,6 +12356,7 @@ function renderAdminWidgets(){
     <div class="ai-logo-xform" style="margin-top:16px">
       <span class="tc-label" style="display:block;font-weight:700;margin-bottom:4px">💱 현찰 살 때 스프레드 (환율 위젯·목록·계산기)</span>
       <span class="file-hint" style="display:block;margin-bottom:6px">위젯의 환율을 은행 간 기준환율이 아니라 <b>현찰 살 때</b> 환율로 표시합니다. 이용하는 은행이 고시하는 통화별 <b>현찰 살 때 스프레드(%)</b>를 입력하면 기준환율 × (1 + 스프레드)로 계산합니다. 입력하지 않은 통화는 기준환율 그대로 보이고(일부만 입력하면 "기준" 표시), 입력한 값만 쓰며 임의의 값을 넣지 않습니다. 모든 방문자에게 적용됩니다.</span>
+      <div class="cur-kita-note" style="margin:0 0 10px;padding:8px 10px;border-radius:8px;background:rgba(31,122,58,.08);font-size:.78rem;line-height:1.5">📡 <b>한국무역협회 환율</b>(매매기준율·현찰 살 때·현찰 팔 때): ${curKitaOn() ? `사용 중 — ${escapeAttr(curKitaDateText())}` : (kitaFailed ? '<b style="color:#a33">불러오지 못함</b> — 아래 스프레드 방식으로 대신 표시 중' : '불러오는 중…')}<br>한국무역협회 환율을 불러오면 위젯·환율 계산기·공휴일 추가요금 환산이 자동으로 그 값을 씁니다. <b>아래 스프레드는 한국무역협회 환율을 불러오지 못할 때와 목록에 없는 통화(동·투그릭·대만달러·킵·짯)에만</b> 쓰입니다.</div>
       <label class="cur-hana-use"><input type="checkbox" ${currencyUseHana?'checked':''} onchange="setCurrencyUseHana(this.checked)"> <b>하나은행 현찰 살 때 스프레드 참고값 사용</b> <span>달러·엔화 1.75% · 유로 1.99% · 위안·바트 5.00% · 싱가포르달러 1.99% · 홍콩달러·파운드·호주달러 1.97% (하나은행 고시를 정리한 제3자 자료, 2026년 8~10월 기준). 링깃·동·페소·루피아·대만달러·투그릭은 확인하지 못해 비워 두었고 "기준환율"로 표시됩니다. 아래 입력칸에 값을 적으면 그 통화는 입력값이 우선합니다.</span></label>
       <label class="cur-spread-row" style="margin-bottom:6px!important"><span class="cs-name">🏦 기준 은행 이름</span><span class="cs-in"><input type="text" maxlength="20" placeholder="예: 하나은행" value="${escapeAttr(currencyBank)}" onchange="setCurrencyBank(this.value)" style="width:150px"></span><span class="cs-prev">적으면 위젯에 "현찰 살 때(하나은행 기준)"으로 표시됩니다. 입력하는 스프레드는 이 은행의 고시값이어야 합니다.</span></label>
       <div class="cur-spread-grid">${Object.keys(CURRENCY_LABELS).map(code=>{ const l=CURRENCY_LABELS[code]; return `<label class="cur-spread-row"><span class="cs-name">${l.flag} ${escapeAttr(curDispName(code))}(${code})</span><span class="cs-in"><input type="number" min="0" max="30" step="0.01" inputmode="decimal" placeholder="${currencyUseHana && CUR_HANA_SPREAD[code] ? '하나 '+CUR_HANA_SPREAD[code] : '예: 1.75'}" value="${currencySpread[code]!==undefined?currencySpread[code]:''}" onchange="setCurrencySpread('${code}',this.value)"><em>%</em></span><span class="cs-prev" id="curSpreadPrev_${code}">${escapeAttr(curSpreadPreview(code))}</span></label>`; }).join('')}</div>
@@ -12697,7 +12807,7 @@ function holFxNoteHTML(amount, cur, show){
   const r = curCashPerUnit(cur);
   if (!r) return currencyFetchFailed ? '환율 정보를 불러오지 못했습니다 — 불러오면 원화로 표시됩니다' : '환율 정보를 불러오는 중…';
   const sp = curSpreadOf(cur);
-  return `→ +${fmtPrice(holFxKrw(a, cur))}원 <em>(${fmtMoney(a, cur)} × 현찰 살 때 ${r.toLocaleString('ko-KR',{maximumFractionDigits:4})}원, 천원 단위 반올림)</em>${sp ? '' : ' <b>⚠ 현찰 스프레드 미입력 — 기준환율로 계산됨(위젯 설정에서 입력)</b>'}`;
+  return `→ +${fmtPrice(holFxKrw(a, cur))}원 <em>(${fmtMoney(a, cur)} × ${curKita(cur)?'한국무역협회 ':''}현찰 살 때 ${r.toLocaleString('ko-KR',{maximumFractionDigits:4})}원, 천원 단위 반올림)</em>${(sp||curKita(cur)) ? '' : ' <b>⚠ 현찰 스프레드 미입력 — 기준환율로 계산됨(위젯 설정에서 입력)</b>'}`;
 }
 function holFxNoteSync(inp){
   const row = inp.closest('.dp-row, .dp-bulk'), n = row && row.querySelector('.dp-fxnote'); if (!n) return;

@@ -23331,6 +23331,14 @@ function glSimilarCandidates(file){
 function glUseTitles(path){
   const t = []; glEachProduct((p,cat)=>{ if (pdLocGuides(p).some(g=>guidePathOf(g.url)===path)) t.push(((findCat(cat)||{}).ko||cat)+' · '+(p.title||'(제목 없음)')); }); return t;
 }
+// 등록할 때의 파일명 — 보관함 항목 이름, 없으면 상품 가이드 줄에 적힌 이름(같은 파일을 여러 이름으로 올렸다면 모두)
+function glOrigNames(path){
+  const names = [];
+  const add = n=>{ n = String(n||'').trim(); if (n && !names.includes(n)) names.push(n); };
+  const lib = guideLibrary.find(x=>x.path===path); if (lib) add(lib.name);
+  glEachProduct(p=>pdLocGuides(p).forEach(g=>{ if (guidePathOf(g.url)===path) add(g.name); }));
+  return names;
+}
 function glModal(html){
   const back = document.createElement('div'); back.className = 'gl-modal';
   back.style.cssText = 'position:fixed;inset:0;z-index:'+GL_Z+';background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:14px';
@@ -23360,7 +23368,7 @@ async function glOpenBrowser(){
     const libByPath = new Map(guideLibrary.map(x=>[x.path,x])), sizeCnt = new Map();
     objs.forEach(o=>{ const z = Number(o.metadata && o.metadata.size)||0; sizeCnt.set(z, (sizeCnt.get(z)||0)+1); });
     const rows = objs.map(o=>{ const path = 'guide/'+o.name, size = Number(o.metadata && o.metadata.size)||0, lib = libByPath.get(path) || null, uses = glUseTitles(path);
-      return {path, size, at:o.created_at||'', lib, uses, state: uses.length ? 'used' : (lib ? 'lib' : 'orphan'), dup: (sizeCnt.get(size)||0)>1}; }).sort((a,b)=>String(b.at).localeCompare(String(a.at)));
+      return {path, size, at:o.created_at||'', lib, uses, names:glOrigNames(path), state: uses.length ? 'used' : (lib ? 'lib' : 'orphan'), dup: (sizeCnt.get(size)||0)>1}; }).sort((a,b)=>String(b.at).localeCompare(String(a.at)));
     const cnt = {all:rows.length, used:rows.filter(r=>r.state==='used').length, lib:rows.filter(r=>r.state==='lib').length, orphan:rows.filter(r=>r.state==='orphan').length, dup:rows.filter(r=>r.dup).length};
     const shown = rows.filter(r=>filter==='all' || (filter==='dup' ? r.dup : r.state===filter));
     const tag = (t,bg)=>`<span style="background:${bg};color:#fff;border-radius:999px;padding:1px 8px;font-size:.74rem;white-space:nowrap">${t}</span>`;
@@ -23369,7 +23377,7 @@ async function glOpenBrowser(){
     const body = `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div style="font-weight:700;font-size:1rem">📂 가이드 저장소 파일 (${cnt.all}개 · ${mb.toFixed(1)}MB)</div><button type="button" ${btn} data-a="close">닫기 ✕</button></div>
       <div style="color:#555;margin:6px 0 8px">사용 중 ${cnt.used}개 · 보관함에만 있음 ${cnt.lib}개 · <b>어디에도 연결 안 됨 ${cnt.orphan}개(${orphanMb.toFixed(1)}MB)</b> · 크기가 같은 파일 ${cnt.dup}개(내용이 같은 중복일 수 있음)</div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">${[['all','전체'],['used','사용 중'],['lib','보관함에만'],['orphan','연결 안 됨'],['dup','크기 같은 파일']].map(([k,t])=>`<button type="button" ${btn} data-a="filter" data-k="${k}" ${filter===k?'disabled':''}>${t} ${cnt[k]}</button>`).join('')}</div>
-      ${shown.length ? shown.map((r,i)=>`<div style="border:1px solid #d6d6d6;border-radius:10px;padding:8px 10px;margin-bottom:6px"><div><b>📄 ${escapeAttr((r.lib && r.lib.name) || r.path.replace(/^guide\//,''))}</b> <em style="color:#666">${glKb(r.size)} · ${escapeAttr(String(r.at).slice(0,10))}</em> ${r.state==='used'?tag('사용 중 '+r.uses.length+'개 상품','#1d6b3e'):r.state==='lib'?tag('보관함에만 있음','#5b6b7a'):tag('어디에도 연결 안 됨','#a33')}${r.lib?'':' '+tag('보관함 미등록','#7a5a12')}${r.dup?' '+tag('크기 같은 파일 있음','#a05a00'):''}</div>
+      ${shown.length ? shown.map((r,i)=>`<div style="border:1px solid #d6d6d6;border-radius:10px;padding:8px 10px;margin-bottom:6px"><div><b>📄 ${escapeAttr(r.names.length ? r.names.join(' / ') : r.path.replace(/^guide\//,''))}</b>${r.names.length?`<div style="font-size:.74rem;color:#777;word-break:break-all">저장소 파일명: ${escapeAttr(r.path.replace(/^guide\//,''))}</div>`:'<div style="font-size:.74rem;color:#a33">등록할 때의 파일명을 알 수 없는 파일입니다(저장소 파일명만 표시)</div>'}<em style="color:#666">${glKb(r.size)} · ${escapeAttr(String(r.at).slice(0,10))}</em> ${r.state==='used'?tag('사용 중 '+r.uses.length+'개 상품','#1d6b3e'):r.state==='lib'?tag('보관함에만 있음','#5b6b7a'):tag('어디에도 연결 안 됨','#a33')}${r.lib?'':' '+tag('보관함 미등록','#7a5a12')}${r.dup?' '+tag('크기 같은 파일 있음','#a05a00'):''}</div>
         ${r.uses.length?`<div style="color:#555;font-size:.8rem">${r.uses.slice(0,3).map(t=>'· '+escapeAttr(t)).join('<br>')}${r.uses.length>3?'<br>… 외 '+(r.uses.length-3)+'개':''}</div>`:''}
         <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button type="button" ${btn} data-a="preview" data-p="${escapeAttr(r.path)}">미리보기</button>${r.lib?'':`<button type="button" ${btn} data-a="register" data-p="${escapeAttr(r.path)}">보관함에 등록</button>`}<button type="button" ${btn} data-a="attach" data-p="${escapeAttr(r.path)}">현재 상품에 연결</button><button type="button" ${btn} data-a="delete" data-p="${escapeAttr(r.path)}" ${r.state==='used'?'disabled title="상품에서 쓰는 파일은 삭제할 수 없습니다"':''}>삭제</button></div></div>`).join('') : '<div style="color:#777;padding:10px">해당하는 파일이 없습니다.</div>'}
       <div style="color:#777;font-size:.8rem;margin-top:6px">교체는 상품의 가이드 줄 또는 보관함 목록의 [파일 교체]에서 합니다. 삭제는 되돌릴 수 없으니 미리보기로 내용을 확인한 뒤 지우세요.</div>`;
@@ -23381,11 +23389,11 @@ async function glOpenBrowser(){
       const pubUrl = path ? client.storage.from(LOC_GUIDE_BUCKET).getPublicUrl(path).data.publicUrl : '';
       if (a==='close'){ modal.remove(); modal = null; return; }
       if (a==='filter'){ filter = b.dataset.k; render(); return; }
-      if (a==='preview'){ const it = libByPathNow(path); openLocGuide({url:pubUrl, title:(it && it.name) || path.replace(/^guide\//,'')}, true); return; }
+      if (a==='preview'){ const it = libByPathNow(path); openLocGuide({url:pubUrl, title:(it && it.name) || glOrigNames(path)[0] || path.replace(/^guide\//,'')}, true); return; }
       if (a==='register' || a==='attach'){
         let it = libByPathNow(path);
         if (!it){ const o = (await client.storage.from(LOC_GUIDE_BUCKET).list('guide',{limit:1000})).data || []; const f = o.find(x=>'guide/'+x.name===path); const now = new Date().toISOString();
-          it = {id:glNewId(), path, url:pubUrl, name:path.replace(/^guide\//,''), size:Number(f && f.metadata && f.metadata.size)||0, hash:'', at:(f && f.created_at)||now, updatedAt:(f && f.created_at)||now}; guideLibrary.push(it); saveGuideLib(); }
+          it = {id:glNewId(), path, url:pubUrl, name:glOrigNames(path)[0] || path.replace(/^guide\//,''), size:Number(f && f.metadata && f.metadata.size)||0, hash:'', at:(f && f.created_at)||now, updatedAt:(f && f.created_at)||now}; guideLibrary.push(it); saveGuideLib(); }
         if (a==='attach'){ const p = getAdvProduct(); if (p){ const list = pdLocGuides(p); if (!list.some(g=>g.lib===it.id || g.url===it.url)){ list.push(glAttachEntry(it)); locGuidesSave(p, list); } } }
         render(); return;
       }

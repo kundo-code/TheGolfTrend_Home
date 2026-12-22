@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- 자동 생성: scripts/build-seo-pages.js — 직접 고치지 마세요(다음 실행 때 덮어씁니다) -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://thegolftrend.co.kr/</loc><lastmod>2026-12-22</lastmod></url>
-  <url><loc>https://thegolftrend.co.kr/golf/</loc><lastmod>2026-12-22</lastmod></url>
-  <url><loc>https://thegolftrend.co.kr/golf/domestic/</loc><lastmod>2026-12-13</lastmod></url>
+  <url><loc>https://thegolftrend.co.kr/</loc><lastmod>2026-12-23</lastmod></url>
+  <url><loc>https://thegolftrend.co.kr/golf/</loc><lastmod>2026-12-23</lastmod></url>
+  <url><loc>https://thegolftrend.co.kr/golf/domestic/</loc><lastmod>2026-12-23</lastmod></url>
   <url><loc>https://thegolftrend.co.kr/golf/overseas/</loc><lastmod>2026-12-22</lastmod></url>
   <url><loc>https://thegolftrend.co.kr/golf/china/</loc><lastmod>2026-12-13</lastmod></url>
   <url><loc>https://thegolftrend.co.kr/golf/gangwon/</loc><lastmod>2026-12-13</lastmod></url>
-  <url><loc>https://thegolftrend.co.kr/golf/honam/</loc><lastmod>2026-12-13</lastmod></url>
+  <url><loc>https://thegolftrend.co.kr/golf/honam/</loc><lastmod>2026-12-23</lastmod></url>
   <url><loc>https://thegolftrend.co.kr/golf/japan/</loc><lastmod>2026-12-13</lastmod></url>
   <url><loc>https://thegolftrend.co.kr/golf/malaysia/</loc><lastmod>2026-12-13</lastmod></url>
   <url><loc>https://thegolftrend.co.kr/golf/thailand/</loc><lastmod>2026-12-13</lastmod></url>
@@ -15,7 +15,7 @@
   <url><loc>https://thegolftrend.co.kr/golf/yeongnam/</loc><lastmod>2026-12-13</lastmod></url>
   <url><loc>https://thegolftrend.co.kr/golf/china/p-mvm8ojp6qbfinv/</loc><lastmod>2026-12-13</lastmod></url>
   <url><loc>https://thegolftrend.co.kr/golf/gangwon/p-mwj1elfa3aqh3z/</loc><lastmod>2026-12-13</lastmod></url>
-  <url><loc>https://thegolftrend.co.kr/golf/honam/p-mvm8ojp7cnp6yd/</loc><lastmod>2026-12-13</lastmod></url>
+  <url><loc>https://thegolftrend.co.kr/golf/honam/p-mvm8ojp7cnp6yd/</loc><lastmod>2026-12-23</lastmod></url>
   <url><loc>https://thegolftrend.co.kr/golf/honam/p-mvm8ojp7qclcpt/</loc><lastmod>2026-12-22</lastmod></url>
   <url><loc>https://thegolftrend.co.kr/golf/japan/p-mvm8ojp62o4pit/</loc><lastmod>2026-12-13</lastmod></url>
   <url><loc>https://thegolftrend.co.kr/golf/japan/p-mvm8ojp6hd5qmr/</loc><lastmod>2026-12-13</lastmod></url>

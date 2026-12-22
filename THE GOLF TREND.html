@@ -5237,6 +5237,9 @@ body.widgets-compact .widget-box{--widget-default-fc:#000}
 .ai-place-sumacts .ai-del{color:#b42318}
 .ai-legacy{margin:8px 0;padding:10px 12px;border-radius:10px;background:#fff6dc;border:1px solid #e3c383;font-size:.8rem}
 .ai-legacy p{margin:4px 0 8px;color:#5a4208}
+.ai-grp{margin-top:14px;padding-top:12px;border-top:1px dashed rgba(10,23,48,.15)}
+.ai-grp:first-of-type{margin-top:8px;padding-top:0;border-top:0}
+.ai-grp-h{font-size:.84rem;font-weight:700;color:var(--nm-text);margin-bottom:6px}
 .ai-sub-l{margin:14px 2px 0;font-size:.78rem;font-weight:700;color:var(--nm-text-soft,#667)}
 /* 카드 태그 ↔ 선호 스타일 카드 */
 .ctag-style-pal{margin:4px 0 10px;padding:10px 12px;border-radius:12px;background:rgba(201,150,43,.07);border:1px dashed rgba(201,150,43,.5)}
@@ -21672,6 +21675,8 @@ const AI_COURSE_FIELDS = [
 // 상품 구성 옵션 — VIP 전용은 예전 'VIP 전용' 예/아니오 칸을 옮긴 것(예전에 입력한 값은 지우지 않고 판정에 그대로 쓴다)
 const AI_PKG_OPTS = ['홀인원 플러스(항공, 그린피, 숙박, 식사, 카트, 캐디피 모두 포함)','올인원','올인원 구조(식사 일부 제외)','일반형','실속형','할인적용','VIP 전용'];
 function aiPkgIsAllIn(v){ return /^(올인원(?! 구조)|홀인원 플러스)/.test(String(v||'')); }   // '올인원 구조(식사 일부 제외)'는 별도 스타일(🎨 올인원 구조)로 본다
+// 관리자 화면에서 한 섹션(③)으로 묶어 보여 주는 묶음 — 데이터 키·판정은 그대로
+const AI_GROUPED_KEYS = ['meal','move','party','rec'];
 const AI_INFO_SCHEMA = [
   {key:'lodge', label:'① 숙박·객실', place:'lodge', fields:[
     {k:'sameLodge', label:'숙소 변경 없음(동일 숙소)', type:'yn', def:'y', help:'전 일정을 한 숙소에서 묵으면 \'예\'.'},
@@ -21681,7 +21686,6 @@ const AI_INFO_SCHEMA = [
     {k:'multiCourse', label:'다색 골프(여러 골프장)', type:'yn', help:'일정 중 2곳 이상 골프장을 돌면 \'예\'. 연결된 골프장이 2곳 이상이면 비워 둬도 자동으로 \'예\'로 판정.'}]},
   {key:'meal', label:'③ 식사·관광·쇼핑', note:'맛집·관광지·쇼핑몰·온천 등 주변 시설의 가까운 정도는 ① 숙소 등록부에서 입력합니다. 식사제공은 숙소가 아니라 상품 단위라서 여기에서 입력하며, 포함 식사·횟수는 일자별 상세 일정·기본 정보의 식사 문구에서도 자동으로 읽습니다(요금 항목별 예전 입력값은 판정에 그대로 쓰입니다).', fields:[
     {k:'mealB', label:'식사제공', type:'meals3', keys:['mealB','mealL','mealD'], names:['조식','중식','석식'], help:'이 상품 요금에 포함해 제공하는 식사를 끼니별로 선택(포함 / 호텔식 / 클럽식 / 자유식(불포함) / 불포함). 호텔식·클럽식은 식사가 제공되는 것으로, 자유식·불포함은 제공되지 않는 것으로 판정합니다. 확인 안 되면 미확인.'},
-    {k:'mealChoice', label:'식사 선택권', type:'yn', yes:'있음', no:'없음', help:'포함 식사의 메뉴·식당을 고를 수 있으면 \'있음\'.'},
     {k:'freeTime', label:'자유시간', type:'yn', yes:'있음', no:'없음', help:'골프·이동 외에 반나절 이상 자유 일정이 있으면 \'있음\'.'}]},
   {key:'move', label:'④ 이동·일정 편의', note:'숙소→골프장 시간(해외는 공항→숙소 포함)은 ① 숙소 등록부에서, 티오프 시간대(주중·주말)는 ② 골프장 등록부에서 입력합니다.', fields:[
     {k:'privateCar', label:'전용 차량', type:'yn', help:'일행만 타는 단독 차량이면 \'예\'(다른 팀과 합승이면 \'아니오\').'},
@@ -21689,7 +21693,6 @@ const AI_INFO_SCHEMA = [
     {k:'minWalk', label:'도보 이동 최소', type:'yn', help:'숙소↔골프장·식당 이동 시 도보로 10분이 넘으면 \'아니오\', 10분 이내면 \'예\'.'}]},
   {key:'party', label:'⑤ 동반자·서비스·가격', note:'최소 출발 인원과 포함·불포함 항목은 기존 입력값(상품 카드의 최소 인원 · 자세히 보기의 포함/불포함)을 그대로 씁니다.', fields:[
     {k:'paxOk', label:'출발 가능 인원', type:'multi', opts:['2인','3인','4인','8인','단체'], help:'추가요금이 있어도 출발 가능하면 체크. 8인: 8명 출발 가능 · 단체: 8인 이상.'},
-    {k:'singleSurcharge', label:'1인실 추가요금', type:'text', help:'1인실 사용 시 추가요금.'},
     {k:'packageType', label:'상품 구성', type:'select', opts:AI_PKG_OPTS, help:'홀인원 플러스: 항공·그린피·숙박·식사·카트·캐디피 모두 포함 · 올인원: 그린피·숙박·식사·카트·캐디피 포함 · 올인원 구조(식사 일부 제외): 올인원 구성이지만 식사 일부는 제외 · 일반형: 기본 패키지 · 실속형: 그린피·숙박·조식 중심 · 할인적용: 할인이 적용된 상품 · VIP 전용: 고급 숙박에 전담 가이드·의전 등이 포함된 상품(예전의 \'VIP 전용\' 예/아니오 칸을 이 옵션으로 옮겼습니다). \'특가\'는 상품 카드의 \'특가\' 레이블로 정하며(예전에 상품 구성 \'특가\'로 저장한 값은 \'(예전 값)\'으로 남아 판정에 그대로 쓰입니다).'},
     {k:'private', label:'프라이빗(단독 진행)', type:'yn', help:'다른 팀과 합류 없이 일행만 진행하면 \'예\'.'},
     {k:'optionalTour', label:'선택 관광', type:'yn', yes:'있음', no:'없음', help:'원하는 사람만 추가하는 관광이 있으면 \'있음\'.'},
@@ -22089,6 +22092,12 @@ function advAiInfoHTML(p){
   const filled = AI_INFO_SCHEMA.reduce((n,g)=>n+g.fields.filter(fd=>shown(fd) && aiFieldHas(fd, ai)).length, 0);
   const badge = (nL||nC||filled) ? advBadge(`숙소 ${nL} · 골프장 ${nC} · 항목 ${filled}`, 'ok') : (autoList.length ? advBadge(`🔄 자동 ${autoList.length}`, 'ok') : advBadge('비어 있음','empty'));
   const save = (k, expr) => `updateAiInfo('${k}',${expr})`, saveMulti = (k, o) => `updateAiInfoMulti('${k}','${escapeAttr(o)}',this.checked)`;
+  // 식사·이동·가격·추천(구 ③~⑥)은 한 섹션으로 묶어 보여 준다 — 저장 구조·판정은 그대로
+  const grouped = AI_INFO_SCHEMA.filter(g=>AI_GROUPED_KEYS.includes(g.key));
+  const nOf = g => g.fields.filter(fd=>shown(fd) && aiFieldHas(fd, ai)).length;
+  const autoCnt = g => g.fields.filter(fd=>shown(fd) && autoOnly(fd)).length;
+  const hdrBadge = (n, a) => n ? advBadge(`✓ ${n}`, 'ok') : (a ? advBadge(`🔄 자동 ${a}`, 'ok') : advBadge('비어 있음','empty'));
+  const gridField = fd => aiFieldHTML(withDef(fd), ai[fd.k], save, saveMulti, '', autoHint(fd) || (fd.type==='meals3' ? aiLodgeMealHint(p, ai) : ''), ai);
   return `
     <!-- ═══ 🤖 AI 추천 정보 ═══ -->
     <details class="adv-group" ${advDetailsAttrs('g-ai', false)}>
@@ -22096,33 +22105,42 @@ function advAiInfoHTML(p){
       <div class="adv-group-body">
         ${autoList.length ? `<div class="ai-auto-banner">🔄 <b>이미 입력된 상품 정보로 자동 판정 중</b> — ${autoList.join(' · ')}. 이 항목들은 따로 입력하지 않아도 되며, 실제와 다를 때만 입력하세요.${vis.length>1 ? ' 요금 항목별 값은 각 요금 항목의 "🤖 AI 추천 정보"에서 확인할 수 있습니다.' : ''}</div>` : ''}
         <div class="pe-inh-banner"><div class="pe-inh-banner-text"><b>💡 숙소·골프장은 등록부에 한 번만 등록하고, 상품에서는 골라서 연결만 하세요.</b><br>${dom ? '이 상품은 <b>국내 상품</b>이라 공항 이동·한식당·관광 송영처럼 해외에만 해당하는 항목은 숨기고, 장박 대신 <b>연박(2박 이상)</b>을 받습니다.' : '이 상품은 <b>해외 상품</b> 기준 항목으로 표시합니다.'}<br>등록부 정보를 고치면 연결된 모든 상품에 반영됩니다. 모든 항목은 선택 입력이며, 비워 둔 항목은 '미확인'으로 처리돼 감점되지 않습니다. 각 항목의 ⓘ를 누르면 판단 기준이 보입니다. <b>요금 항목마다 식사·상품 구성·인원·숙소가 다르면</b> 여기에는 공통값만 두고, 각 요금 항목의 "🤖 AI 추천 정보"에 그 항목 값을 입력하세요(추천은 항목별로 판정해 가장 잘 맞는 항목을 안내). 입력한 값은 추천 근거로 고객에게 그대로 안내되므로 확인된 정보만 넣어 주세요.</div></div>
-        ${AI_INFO_SCHEMA.map(g=>{
-          const n = g.fields.filter(fd=>shown(fd) && aiFieldHas(fd, ai)).length + (g.place ? (g.place==='lodge' ? nL : nC) : 0);
+        ${AI_INFO_SCHEMA.filter(g=>!AI_GROUPED_KEYS.includes(g.key)).map(g=>{
+          const n = nOf(g) + (g.place ? (g.place==='lodge' ? nL : nC) : 0);
           return `<details class="pe-labels" ${advDetailsAttrs('ai-'+g.key, false)}>
-            <summary>${g.label} ${n ? advBadge(`✓ ${n}`, 'ok') : (g.fields.some(fd=>shown(fd) && autoOnly(fd)) ? advBadge(`🔄 자동 ${g.fields.filter(fd=>shown(fd) && autoOnly(fd)).length}`, 'ok') : advBadge('비어 있음','empty'))}</summary>
+            <summary>${g.label} ${hdrBadge(n, autoCnt(g))}</summary>
             ${g.place ? aiPlaceLinkHTML(p, g.place) + aiLegacyBoxHTML(p, g.place) : ''}
             ${g.note ? `<p class="ai-info-note">${escapeAttr(g.note)}</p>` : ''}
             ${g.place ? `<div class="ai-sub-l">이 상품의 일정 정보</div>` : ''}
-            <div class="ai-info-grid">${g.fields.filter(shown).map(fd=>aiFieldHTML(withDef(fd), ai[fd.k], save, saveMulti, '', autoHint(fd) || (fd.type==='meals3' ? aiLodgeMealHint(p, ai) : ''), ai)).join('')}</div>
+            <div class="ai-info-grid">${g.fields.filter(shown).map(gridField).join('')}</div>
             ${aiRetiredNoteHTML(g.key, ai)}
           </details>`;
         }).join('')}
+        <details class="pe-labels" ${advDetailsAttrs('ai-info', false)}>
+          <summary>③ 식사·이동·가격·추천 정보 ${hdrBadge(grouped.reduce((t,g)=>t+nOf(g),0), grouped.reduce((t,g)=>t+autoCnt(g),0))}<span class="adv-where"> 식사·관광·쇼핑 · 이동·일정 편의 · 동반자·서비스·가격 · 추천 대상·장단점·규정</span></summary>
+          ${grouped.map(g=>`<div class="ai-grp">
+            <div class="ai-grp-h">${escapeAttr(g.label.replace(/^[①-⑥]\s*/,''))} ${hdrBadge(nOf(g), autoCnt(g))}</div>
+            ${g.note ? `<p class="ai-info-note">${escapeAttr(g.note)}</p>` : ''}
+            <div class="ai-info-grid">${g.fields.filter(shown).map(gridField).join('')}</div>
+            ${aiRetiredNoteHTML(g.key, ai)}
+          </div>`).join('')}
+        </details>
       </div>
     </details>`;
 }
 // 정리되어 입력칸에서 빠진 예전 항목(숙소 변경 횟수·포함 식사·포함 식사 횟수·관광 포함 여부·현지 추가 비용·공항 픽업시간·날짜별 골프장 이동시간·티오프 시간대·이동 지원 범위) — 이미 입력해 둔 값은 지우지 않고 참고용으로 보여 준다
-const AI_RETIRED = {lodge:[['lodgeChanges','숙소 변경 횟수']], meal:[['mealsIncl','포함 식사'],['mealCount','포함 식사 횟수'],['tourIncluded','관광 포함 여부'],['localExtra','현지 추가 비용']], party:[['vip','VIP 전용(상품 구성으로 이동)'],['paxSurcharge','인원별 추가요금'],['dealPeriod','특가 기간']], move:[['pickupTime','공항 픽업시간'],['dailyMove','날짜별 골프장 이동시간'],['teeOff','티오프 시간대'],['moveSupport','이동 지원 범위']]};
+const AI_RETIRED = {lodge:[['lodgeChanges','숙소 변경 횟수']], meal:[['mealsIncl','포함 식사'],['mealCount','포함 식사 횟수'],['tourIncluded','관광 포함 여부'],['localExtra','현지 추가 비용'],['mealChoice','식사 선택권']], party:[['vip','VIP 전용(상품 구성으로 이동)'],['paxSurcharge','인원별 추가요금'],['dealPeriod','특가 기간'],['singleSurcharge','1인실 추가요금']], move:[['pickupTime','공항 픽업시간'],['dailyMove','날짜별 골프장 이동시간'],['teeOff','티오프 시간대'],['moveSupport','이동 지원 범위']]};
 // 숙소 등록부에서 정리된 항목(셔틀) — 이미 입력한 값은 참고용으로 보여 준다
 function aiPlaceRetiredNote(kind, x){
   if (kind!=='lodge' || !x) return '';
   const items = [];
   if (aiInfoFilled(x.shuttle)) items.push(`셔틀: ${x.shuttle==='y' ? '있음' : (x.shuttle==='n' ? '없음' : escapeAttr(aiPlainText(x.shuttle)))}`);
   if (aiInfoFilled(x.elevator)) items.push(`엘리베이터: ${x.elevator==='y' ? '있음' : (x.elevator==='n' ? '없음' : escapeAttr(aiPlainText(x.elevator)))}`);
-  const meals = aiMealsLegacyTxt(x); if (meals) items.push(`식사제공: ${escapeAttr(meals)} (식사제공은 상품의 "③ 식사·관광·쇼핑"에서 입력 — 이 값은 상품 쪽에 입력하기 전까지 판정에 쓰입니다)`);
+  const meals = aiMealsLegacyTxt(x); if (meals) items.push(`식사제공: ${escapeAttr(meals)} (식사제공은 상품의 "③ 식사·이동·가격·추천 정보"에서 입력 — 이 값은 상품 쪽에 입력하기 전까지 판정에 쓰입니다)`);
   return items.length ? `<small class="ai-inh ai-legacy-val">예전 입력값(참고 · 입력칸에서 정리된 항목): ${items.join(' · ')}</small>` : '';
 }
 function aiRetiredNoteHTML(gKey, ai){
-  const items = (AI_RETIRED[gKey]||[]).filter(([k])=>aiInfoFilled(ai[k])).map(([k,l])=>`${l}: ${escapeAttr(Array.isArray(ai[k]) ? ai[k].join('·') : (k==='vip' ? (ai[k]==='y' ? '예' : (ai[k]==='n' ? '아니오' : aiPlainText(ai[k]))) : aiPlainText(ai[k])))}`);
+  const items = (AI_RETIRED[gKey]||[]).filter(([k])=>aiInfoFilled(ai[k])).map(([k,l])=>`${l}: ${escapeAttr(Array.isArray(ai[k]) ? ai[k].join('·') : (k==='vip' ? (ai[k]==='y' ? '예' : (ai[k]==='n' ? '아니오' : aiPlainText(ai[k]))) : (k==='mealChoice' ? (ai[k]==='y' ? '있음' : (ai[k]==='n' ? '없음' : aiPlainText(ai[k]))) : aiPlainText(ai[k]))))}`);
   return items.length ? `<small class="ai-inh ai-legacy-val">예전 입력값(참고 · 입력칸에서 정리된 항목): ${items.join(' · ')}</small>` : '';
 }
 // 칸 하나에 값이 있는지 — 식사제공처럼 여러 키(조·중·석)를 쓰는 칸은 하나라도 있으면 입력된 것
@@ -24049,7 +24067,7 @@ function peAiInfoHTML(p, pe, i){
   const allFields = [].concat(...AI_INFO_SCHEMA.map(g=>g.fields));
   const defs = AI_PE_KEYS.filter(k=>k!=='lodgeIds' && k!=='courseIds').map(k=>allFields.find(fd=>fd.k===k)).filter(fd=>fd && aiFieldShown(fd, dom));
   const n = defs.filter(fd=>aiInfoFilled(own[fd.k])).length;
-  const retiredTxt = [['mealsIncl','포함 식사'],['mealCount','포함 식사 횟수'],['paxSurcharge','인원별 추가요금'],['dealPeriod','특가 기간']].filter(([k])=>aiInfoFilled(own[k])).map(([k,l])=>`${l}: ${escapeAttr(Array.isArray(own[k]) ? own[k].join('·') : aiPlainText(own[k]))}`).join(' · ');
+  const retiredTxt = [['mealsIncl','포함 식사'],['mealCount','포함 식사 횟수'],['paxSurcharge','인원별 추가요금'],['dealPeriod','특가 기간'],['singleSurcharge','1인실 추가요금']].filter(([k])=>aiInfoFilled(own[k])).map(([k,l])=>`${l}: ${escapeAttr(Array.isArray(own[k]) ? own[k].join('·') : aiPlainText(own[k]))}`).join(' · ');
   const valTxt = (fd, v) => Array.isArray(v) ? v.join('·') : (fd.type==='yn' ? (v==='y' ? (fd.yes||'예') : (fd.no||'아니오')) : aiPlainText(v));
   const auto = aiAutoInfo(p, pe, dom);
   const hint = fd => aiInfoFilled(base[fd.k]) ? `비우면 상품 공통값: ${escapeAttr(valTxt(fd, base[fd.k]))}`

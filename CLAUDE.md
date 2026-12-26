@@ -58,6 +58,7 @@
 ## 7. 자주 만나는 함정
 - 같은 상품에 연결된 블로그가 여러 개면 여행 이야기 카드가 종류별(블로그·유튜브)로 하나만 보이게 처리돼 있습니다(`buildAutoPosts`). 연결 설정은 `kundo_site_state.data.channelPostOverrides`.
 - 상품 상세 주소는 `/?p=<권역>:<번호>` 딥링크입니다. 정적 SEO 페이지의 상담 버튼은 이 주소를 **링크 주소로 노출하지 않고** 클릭 시에만 이동합니다(Search Console 중복 주소 방지). 되돌리지 않습니다.
+- 상품의 일부 항목(가격·이름 등)은 TGT_Management가 맡을 수 있습니다. 그 값은 `kundo_site_state`가 아니라 `tgt_site_publish`에 있고, 홈페이지가 읽어서 겹칩니다(`tgtPub*` 함수, `docs/tgt-publish-overlay.md`). 상품 가격을 조사할 때는 두 곳을 함께 봅니다.
 - 매일 새벽 자동 작업이 `main`에 커밋하므로 PR 병합 전 `main`이 앞서 있을 수 있습니다.
 - `gh` 명령은 `gh api`(REST)만 사용합니다(PR 생성·병합·상태 조회). 일부 GitHub API 경로(Pages 설정, Environments 등)는 이 환경에서 막혀 있습니다.
 - Supabase MCP가 `Bad Gateway`로 실패하면 결과가 불확실하므로, 읽기 전용 호출은 재시도하고 쓰기 호출은 상태를 먼저 확인합니다.

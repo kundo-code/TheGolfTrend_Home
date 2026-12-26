@@ -55,6 +55,10 @@ async function loadSiteState() {
   if (!res.ok) throw new Error(`Supabase 응답 오류 ${res.status}`);
   const rows = await res.json();
   if (!rows.length || !rows[0].data) throw new Error('kundo_site_state에 데이터가 없습니다');
+  // TGT_Management에서 홈페이지로 보낸 값(가격 등). 홈페이지 코드가 상품 위에 겹치므로 여기서는 받아서 넘겨주기만 한다.
+  // 테이블이 아직 없으면(연결 전) 빈 목록이고, 그 밖의 실패는 예전 가격으로 페이지를 만들지 않도록 멈춘다.
+  const pub = await fetch(`${url}/rest/v1/tgt_site_publish?select=site_uid,payload`, { headers: { apikey: key, Authorization: `Bearer ${key}` } });
+  if (pub.ok) rows[0].publish = await pub.json(); else if (pub.status === 404) rows[0].publish = []; else throw new Error('tgt_site_publish 읽기 실패: ' + pub.status);
   return rows[0];
 }
 
@@ -73,15 +77,15 @@ async function extract(state) {
   try {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
     await ctx.route(u => !/^http:\/\/127\.0\.0\.1/.test(u.href), r => r.abort());   // 외부 요청 차단(글꼴·CDN 등) — 데이터는 아래에서 주입
-    await ctx.addInitScript(({ data, updated }) => {
+    await ctx.addInitScript(({ data, updated, publish }) => {
       const mk = table => { const q = { select() { return q; }, order() { return q; }, limit() { return q; }, eq() { return q; }, gt() { return q; }, gte() { return q; }, in() { return q; }, range() { return q; },
         upsert() { return Promise.resolve({ error: null }); }, insert() { return Promise.resolve({ error: null }); },
         maybeSingle() { return Promise.resolve(table === 'kundo_site_state' ? { data: { data, updated_at: updated }, error: null } : { data: null, error: null }); },
-        then(res) { return Promise.resolve(table === 'kundo_site_state' ? { data: [{ data }], error: null } : { data: [], error: null }).then(res); } }; return q; };
+        then(res) { return Promise.resolve(table === 'kundo_site_state' ? { data: [{ data }], error: null } : { data: table === 'tgt_site_publish' ? publish : [], error: null }).then(res); } }; return q; };
       window.supabase = { createClient: () => ({ from: mk, rpc: () => Promise.resolve({ data: null, error: null }),
         auth: { getSession: () => Promise.resolve({ data: { session: null } }), onAuthStateChange() { return { data: { subscription: { unsubscribe() {} } } }; } },
         storage: { from: () => ({}) }, channel: () => ({ on() { return this; }, subscribe() { return this; } }) }) };
-    }, { data: state.data, updated: state.updated_at });
+    }, { data: state.data, updated: state.updated_at, publish: state.publish || [] });
     const page = await ctx.newPage();
     page.on('pageerror', e => console.warn('[홈페이지 오류]', e.message));
     await page.goto(`http://127.0.0.1:${port}/${SOURCE_HTML}`, { waitUntil: 'load' });

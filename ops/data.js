@@ -49,6 +49,7 @@ export const saveRules = r => call('saveRules', { ...r, ...Object.fromEntries(['
 
 // 상품 등록: 초안은 상품 하나씩 저장하므로 다른 상품과 섞이지 않는다.
 export const openProduct = uid => call('openProduct', { uid });
+export const countPopups = async uid => (await call('countPopups', { uid: uid ?? null })).n;   // 다른 상품에서 첫 화면 팝업을 켠 요금 항목의 수
 export const saveDraft = (uid, draft, seen, tab) => call('saveDraft', { uid, draft, seen: seen ?? null, tab });
 export const copyProduct = (uid, to) => call('copyProduct', { uid, to });
 export const orderProducts = ids => call('orderProducts', { ids });
@@ -67,6 +68,7 @@ export const saveBase = o => call('saveBase', Object.fromEntries(['deposit_domes
 // 홈페이지 상품과 맞추기
 export const homeSyncNow = () => call('homeSync');
 export const homeResolve = (uid, key, use) => call('homeResolve', { uid, key, use });
+export const homeReview = uid => call('homeReview', { uid });
 export const homePublish = (uid, rev) => call('homePublish', { uid, rev });
 export const homeUndo = (uid, log) => call('homeUndo', { uid, log });
 export const homeRelease = uid => call('homeRelease', { uid });

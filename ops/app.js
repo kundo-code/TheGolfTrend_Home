@@ -1,5 +1,5 @@
-import * as db from './data.js?v=69b14fd447';
-import { goods, money, extraQty, EXTRA } from './goods.js?v=69b14fd447';
+import * as db from './data.js?v=e4962c7473';
+import { goods, money, extraQty, EXTRA } from './goods.js?v=e4962c7473';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');

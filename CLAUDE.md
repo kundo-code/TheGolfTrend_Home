@@ -9,6 +9,7 @@
 - 기능 코드 일부는 `assets/*.js`(live-chat, admin-chat, admin-crm, admin-cust-tools, admin-pin)로 나뉘어 필요할 때만 불러옵니다.
 - 데이터는 Supabase 프로젝트 `zjanojlayndtgmzohpyb`(서울, Pro)에 있습니다. 상품·사이트 설정은 `kundo_site_state` 한 행, 고객·상담·예약 등은 `tgt_*` 테이블이며 모두 RLS가 켜져 있습니다.
 - `golf/**`, `sitemap.xml`, `llms.txt`는 **자동 생성 파일**입니다(매일 새벽 4시 KST GitHub Action이 `scripts/build-seo-pages.js`로 만들어 `main`에 커밋). 직접 고치지 말고 생성기(`scripts/build-seo-pages.js`)를 고칩니다. 생성기를 고치면 현재 `golf/` 페이지도 같은 결과가 되도록 함께 반영합니다.
+- `ops/**`는 **운영 화면(TGT_Management)의 배포용 파일**입니다. 여기서 고치지 않고 TGT_Management 저장소의 `app/`을 고친 뒤 `scripts/build-live.sh`로 다시 만들어 올립니다. 주소는 `thegolftrend.co.kr/ops/`, 로그인은 홈페이지 관리자 로그인(2단계 인증)을 함께 씁니다.
 - 수집 서버(블로그·유튜브)는 저장소 밖 Cloudflare Worker입니다. 코드 사본은 `docs/worker/collector-worker.js`.
 
 ## 2. 반드시 지키는 원칙

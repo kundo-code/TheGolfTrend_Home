@@ -5237,8 +5237,12 @@ body.widgets-compact .widget-box{--widget-default-fc:#000}
 .ai-place-sumacts .ai-del{color:#b42318}
 .ai-legacy{margin:8px 0;padding:10px 12px;border-radius:10px;background:#fff6dc;border:1px solid #e3c383;font-size:.8rem}
 .ai-legacy p{margin:4px 0 8px;color:#5a4208}
-.ai-grp{margin-top:14px;padding-top:12px;border-top:1px dashed rgba(10,23,48,.15)}
-.ai-grp:first-of-type{margin-top:8px;padding-top:0;border-top:0}
+.pib-box{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.pib-box.has-new{outline:2px solid #1d6b3e}
+.pib-acts{display:flex;gap:6px;margin-left:auto}
+.pib-preview{max-width:360px;margin:10px auto 0;pointer-events:none}
+.pib-preview .product-expand,.pib-preview .save-btn{display:none}
+.ai-grp.ai-sec{margin-top:14px}
 .ai-grp-h{font-size:.84rem;font-weight:700;color:var(--nm-text);margin-bottom:6px}
 .ai-sub-l{margin:14px 2px 0;font-size:.78rem;font-weight:700;color:var(--nm-text-soft,#667)}
 /* 카드 태그 ↔ 선호 스타일 카드 */
@@ -7036,7 +7040,7 @@ button.spot-region-tag:active{filter:brightness(.95);transform:translateY(1px)}
   <div id="adminAuthedArea">
   <div class="admin-tabs">
     <button class="active" data-tab="images" onclick="switchTab('images')">이미지</button>
-    <button data-tab="products" onclick="switchTab('products')">상품</button>
+    <button data-tab="products" onclick="switchTab('products')">상품 <span class="tgt-chat-badge" id="pibTabBadge" hidden style="position:static;margin-left:4px"></span></button>
     <button data-tab="crm" onclick="switchTab('crm')">상담·예약</button>
     <button data-tab="chat" onclick="switchTab('chat')">💬 고객・실시간 상담 <span class="tgt-chat-badge" id="chatTabBadge" hidden style="position:static;margin-left:4px"></span></button>
     <button data-tab="notices" onclick="switchTab('notices')">전체 공지</button>
@@ -7126,6 +7130,7 @@ button.spot-region-tag:active{filter:brightness(.95);transform:translateY(1px)}
     </div>
     <div id="tabProducts" style="display:none">
       <div class="admin-info-box"><b>💡</b> 편집할 여행지를 먼저 선택하세요. 기본 정보는 자동 저장됩니다. <b>"고급 편집"</b> 버튼으로 미디어·요금표·레이블·연락처를 관리할 수 있습니다.</div>
+      <div id="pibPanel"></div>
       <div id="epOrderPanel"></div>
       <select class="product-cat-select" id="productCatSelect" onchange="onProductCatChange(this.value)"></select>
       <div class="product-toolbar">
@@ -18865,6 +18870,7 @@ function renderAdminAuthGate(){
   const mfaToggleBtn=document.getElementById('adminMfaToggle');
   if (!gate||!area) return;
   const loggedIn=!!adminSession;
+  if (loggedIn) try{ renderPibPanel(); }catch(e){}   // 상품 탭 배지(수신함에 확인할 상품 수)
   if (loggedIn && _ssDirty) queueSiteStateSync();   // 로그인이 풀려 저장하지 못한 변경이 있으면 다시 로그인한 즉시 저장
   gate.classList.toggle('mfa-step', !loggedIn && adminMfaPending);   // 비밀번호는 맞고 2단계 코드만 남은 상태
   if (mfaToggleBtn) mfaToggleBtn.style.display=loggedIn?'inline-block':'none';
@@ -20341,6 +20347,7 @@ function moveProduct(idx, targetCatId){
   saveProducts();renderProductAdmin();renderCategoryGrid();
 }
 function renderProductAdmin(catId){
+  try{ renderPibPanel(); }catch(e){} // [추가] 📥 TGT_MANAGEMENT 상품 수신함
   try{ renderEpOrderPanel(); }catch(e){} // [추가] EDITOR'S PICK 팝업 노출 순서 패널
   if (catId) adminProductViewAll = false;
   // [추가] 전체 보기 모드에서는 추가·초기화 버튼을 숨기고 전체 목록을 그린다
@@ -22127,7 +22134,7 @@ function advAiInfoHTML(p){
         }).join('')}
         <details class="pe-labels" ${advDetailsAttrs('ai-info', false)}>
           <summary>③ 식사·이동·가격·추천 정보 ${hdrBadge(grouped.reduce((t,g)=>t+nOf(g),0), grouped.reduce((t,g)=>t+autoCnt(g),0))}<span class="adv-where"> 식사·관광·쇼핑 · 이동·일정 편의 · 동반자·서비스·가격 · 추천 대상·장단점·규정</span></summary>
-          ${grouped.map(g=>`<div class="ai-grp">
+          ${grouped.map(g=>`<div class="ai-grp ai-sec">
             <div class="ai-grp-h">${escapeAttr(g.label.replace(/^[①-⑥]\s*/,''))} ${hdrBadge(nOf(g), autoCnt(g))}</div>
             ${g.note ? `<p class="ai-info-note">${escapeAttr(g.note)}</p>` : ''}
             <div class="ai-info-grid">${g.fields.filter(shown).map(gridField).join('')}</div>
@@ -24222,6 +24229,315 @@ const STAY_OPTS=[['none','없음'],['1박','1박'],['2박','2박'],['3박','3박
 const DAY_OPTS=[['월','월'],['화','화'],['수','수'],['목','목'],['금','금'],['토','토'],['일','일'],['월~화','월~화'],['월~수','월~수'],['월~목','월~목'],['화~목','화~목'],['일~화','일~화'],['금~토','금~토'],['매일출발','매일출발']];
 // 출발 요일 칩(복수 선택) 전용 — 요금 선택용 DAY_OPTS에 "공휴일"을 더한 목록(공휴일은 카드·상세에서 빨간색)
 const DEP_DAY_OPTS=DAY_OPTS.concat([['공휴일','공휴일']]);
+
+// ═══ 📥 상품 수신함 — TGT_MANAGEMENT에서 보낸 상품을 확인하고 가져온다 ═══════════════════════════════════
+// TGT_MANAGEMENT는 관리자 전용 테이블 tgt_product_inbox에 상품을 넣기만 하고(고객 화면에는 영향 없음), 여기서 미리보기·확인 후 [가져오기]를 눌러야
+// 상품 목록(productOverrides)에 들어간다. 보내는 형식: docs/product-inbox-contract.md
+//  · 새 상품은 항상 '비노출'로 등록한다 — 상품 목록의 "상품 노출"을 켜야 고객에게 보인다
+//  · 정해진 항목(PIB_UNITS)만 받는다 — 원가·마진·메모처럼 모르는 항목은 버리고 화면에 알린다(kundo_site_state는 누구나 읽을 수 있어 그대로 넣으면 공개된다)
+//  · 다시 보낸 상품은 바뀐 항목만 골라서 반영한다. 홈페이지에서 따로 고친 항목은 기본으로 체크하지 않는다. AI 추천 정보·레이블 위치·연락처 등 받지 않는 항목은 그대로 둔다
+//  · 상품 고유번호는 수신함 행 번호로 정해지므로(pibUid) 같은 상품을 두 번 가져와도 중복 등록되지 않는다
+const PIB_TABLE = 'tgt_product_inbox';
+let _pibRows = null, _pibErr = '', _pibAt = 0, _pibLoading = null;
+function pibUid(row){ return 'p_m' + String(row.id).replace(/[^0-9a-z]/gi,'').toLowerCase(); }
+function pibFind(uid){
+  for (const c of Object.keys(productOverrides||{})){ const i = (productOverrides[c]||[]).findIndex(p=>p && p.uid===uid); if (i>=0) return {cat:c, idx:i, p:productOverrides[c][i]}; }
+  return null;
+}
+// ── 값 정리(형식이 맞는 값만 통과, 나머지는 w(경고)에 적고 버린다 — 값을 추측해서 채우지 않는다) ──
+const PIB_MAX = 20000;
+function pibText(v){   // 일반 글자 — 태그는 글자만 남기고, < > 는 지운다(카드에서 글자 그대로 그리는 칸이 있어 안전하게)
+  if (typeof v==='number' && isFinite(v)) v = String(v);
+  if (typeof v!=='string') return undefined;
+  return (v.indexOf('<')>=0 ? richToPlain(v) : v).replace(/[<>]/g,'').trim().slice(0,500);
+}
+function pibRich(v){ if (typeof v==='number' && isFinite(v)) v = String(v); if (typeof v!=='string') return undefined; v = v.slice(0,PIB_MAX); return v.indexOf('<')>=0 ? sanitizeRichHTML(v) : v.trim(); }
+function pibNum(v){ const n = typeof v==='number' ? v : (typeof v==='string' && /^\d+(\.\d+)?$/.test(v.trim()) ? Number(v) : NaN); return isFinite(n) && n>=0 ? n : undefined; }
+function pibBool(v){ return typeof v==='boolean' ? v : undefined; }
+function pibUrl(v){ return typeof v==='string' && (v.trim()==='' || /^https:\/\/[^\s"'()<>\\]+$/.test(v.trim())) ? v.trim() : undefined; }
+function pibColor(v){ return typeof v==='string' && (v==='' || /^#[0-9a-f]{6}$/i.test(v)) ? v : undefined; }
+function pibDate(v){ if (typeof v!=='string') return undefined; if (v==='') return ''; const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v); if (!m) return undefined; const d = new Date(Date.UTC(+m[1], +m[2]-1, +m[3])); return d.getUTCMonth()===+m[2]-1 && d.getUTCDate()===+m[3] ? v : undefined; }
+function pibCur(v){ return CURRENCIES.some(c=>c[0]===v) ? v : undefined; }
+function pibOneOf(list){ return v=>list.includes(v) ? v : undefined; }
+function pibListOf(list){ return (v, w)=>{ if (!Array.isArray(v)) return undefined; const bad = v.filter(x=>!list.includes(x)); if (bad.length) w('쓸 수 없는 값: '+bad.map(String).join(', ').slice(0,80)); return [...new Set(v.filter(x=>list.includes(x)))]; }; }
+function pibMonths(v){ if (typeof v==='string') v = v.split(','); if (!Array.isArray(v)) return undefined; return [...new Set(v.map(Number).filter(n=>Number.isInteger(n) && n>=1 && n<=12))].sort((a,b)=>a-b); }
+function pibDays(v, w){   // 출발 요일 — "월~목" 또는 ["금","토"] → "금,토"
+  const a = Array.isArray(v) ? v : (typeof v==='string' ? v.split(',') : null); if (!a) return undefined;
+  const ok = DEP_DAY_OPTS.map(o=>o[0]), t = a.map(x=>String(x).trim()).filter(Boolean), bad = t.filter(x=>!ok.includes(x));
+  if (bad.length) w('쓸 수 없는 요일: '+bad.join(', ').slice(0,60)); return t.filter(x=>ok.includes(x)).join(',');
+}
+function pibNights(v, w){ if (!Array.isArray(v)) return undefined; const t = v.map(x=>pibText(x && typeof x==='object' ? x.n : x)).filter(Boolean), ok = t.filter(x=>/^(\d{1,3}박|장박)$/.test(x)); if (ok.length<t.length) w('박수는 "3박"·"장박" 형식만 됩니다'); return normStay(ok); }
+// 객체에서 정해진 칸만 뽑는다 — spec: {칸:[정리함수, 이름]}
+function pibPick(o, spec, w){
+  const out = {};
+  Object.keys(o||{}).forEach(k=>{
+    if (o[k]===null || o[k]===undefined) return;
+    if (!spec[k]){ w('받지 않는 항목: '+k.slice(0,40)); return; }
+    const v = spec[k][0](o[k], m=>w(spec[k][1]+' — '+m));
+    if (v===undefined) w(spec[k][1]+' — 형식이 맞지 않아 뺐습니다'); else out[k] = v;
+  });
+  return out;
+}
+const PIB_MARK = {kind:[pibOneOf(['divider','group']),'구분'], title:[pibRich,'부제목'], showLine:[pibBool,'선 표시']};
+const PIB_PERIOD = {ptype:[pibOneOf(['range','single']),'기간 방식'], start:[pibDate,'시작일'], end:[pibDate,'종료일']};
+const PIB_MONEY = {price:[pibNum,'금액'], original:[pibNum,'정가'], currency:[pibCur,'화폐']};
+function pibPeriodFix(o){ if (o.ptype==='single') o.end = o.start||''; else delete o.ptype; return o; }
+function pibRows(rowSpec, fix, need){ return (v, w)=>{
+  if (!Array.isArray(v)) return undefined;
+  return v.slice(0,200).map((r,i)=>{
+    const ww = m=>w((i+1)+'번째 줄: '+m); if (!r || typeof r!=='object'){ ww('형식이 맞지 않아 뺐습니다'); return null; }
+    if (r.kind==='divider' || r.kind==='group'){ const mk = pibPick(r, PIB_MARK, ww); return mk.kind==='group' ? {kind:'group', title:mk.title||''} : {kind:'divider', showLine:!!mk.showLine}; }
+    const o = pibPick(r, rowSpec, ww); const miss = need(o); if (miss){ ww(miss+' 없어 뺐습니다'); return null; }
+    return fix ? fix(o) : o;
+  }).filter(Boolean);
+}; }
+const pibDayPrices = pibRows(Object.assign({day:[pibDays,'출발 요일'], months:[(v)=>{ const m = pibMonths(v); return m && m.join(','); },'표시할 월']}, PIB_MONEY, PIB_PERIOD), o=>pibPeriodFix(Object.assign({day:''}, o)), o=>o.price>0 ? '' : '금액이');
+const pibHolidays = pibRows(Object.assign({type:[pibOneOf(['single','range']),'날짜 방식'], date:[pibDate,'날짜'], endDate:[pibDate,'종료일'], show:[pibOneOf(['','local']),'표시 방식']}, PIB_MONEY),
+  o=>Object.assign({type:'single', endDate:''}, o), o=>!o.date ? '날짜가' : (o.type==='range' && !o.endDate ? '종료일이' : (o.price>0 ? '' : '금액이')));
+function pibDayDates(v, w){
+  if (!v || typeof v!=='object' || Array.isArray(v)) return undefined;
+  const dates = a=>(Array.isArray(a)?a:[]).filter(x=>{ const ok = !!pibDate(x); if (!ok) w('날짜 형식이 아님: '+String(x).slice(0,20)); return ok; });
+  const o = pibPick(v, {dates:[a=>dates(a),'날짜'], sep:[pibOneOf(['none','br','line','month']),'줄 나눔'],
+    groups:[pibRows(Object.assign({title:[pibRich,'제목'], dates:[a=>dates(a),'날짜'], months:[x=>{ const m = pibMonths(x); return m && m.join(','); },'표시할 월'], days:[pibDays,'출발 요일']}, PIB_MONEY, PIB_PERIOD), pibPeriodFix, r=>r.price>0 ? '' : '금액이'),'특정일 그룹']}, w);
+  return normDayDates(o);
+}
+function pibSchedule(v, w){
+  if (!v || typeof v!=='object' || !Array.isArray(v.days)) return undefined;
+  const S = x=>pibRich(x)||'';
+  return ensureSchedule({enabled: v.enabled!==false && v.days.length>0, days: v.days.slice(0,40).filter(d=>d && typeof d==='object').map(d=>({
+    dayLabel:S(d.dayLabel), route:S(d.route), options:(Array.isArray(d.options)?d.options:[]).filter(x=>x && typeof x==='object').map(x=>({tag:S(x.tag), flight:S(x.flight), activity:S(x.activity)})),
+    meals:{breakfast:S(d.meals && d.meals.breakfast), lunch:S(d.meals && d.meals.lunch), dinner:S(d.meals && d.meals.dinner)} }))});
+}
+function pibTee(v){ if (!v || typeof v!=='object') return undefined; const o = {}; ['day1','day2','day3','day4'].forEach(k=>{ o[k] = pibText(v[k]===undefined ? '' : v[k])||''; }); return o; }
+const PIB_AIR = {airPattern:[pibListOf(PATTERN_OPTS.map(o=>o[0])),'항공 패턴'], departureAirport:[pibListOf(AIRPORT_OPTS.map(o=>o[0])),'출발 공항'], arrAirport:[pibText,'도착 공항'], flightNo:[pibText,'항공편']};
+const PIB_LABELS = Object.assign({stayNights:[pibNights,'박수'], departureDay:[(v,w)=>{ const d = pibDays(v,w); return d===undefined ? undefined : d.split(',').filter(Boolean); },'출발 요일'], teeOffTimes:[pibTee,'티오프 시간']}, PIB_AIR);
+const PIB_PE = Object.assign({ extId:[pibText,'항목 번호'], hidden:[pibBool,'숨김'], dividerBefore:[pibBool,'위 구분선'], headline:[pibRich,'대표 문구'], headlineBg:[pibColor,'대표 문구 색'],
+  showMonths:[v=>{ const m = pibMonths(v); return m && m.join(','); },'표시할 월'], emphasis:[pibListOf(['일반','실속','특가 (기간한정)','특가 (하계)','특가 (동계)','특가 (긴급)']),'강조 태그'],
+  salePrice:[pibNum,'판매가'], saleCurrency:[pibCur,'판매가 화폐'], saleFromLabel:[pibBool,'판매가 ~부터'], originalPrice:[pibNum,'정가'], originalCurrency:[pibCur,'정가 화폐'], originalFromLabel:[pibBool,'정가 ~부터'],
+  minPeople:[pibText,'최소 인원'], rounds:[pibText,'라운드'], stay:[pibText,'숙박'], meals:[pibText,'식사'], included:[pibRich,'포함사항'], notIncluded:[pibRich,'불포함사항'], precautions:[pibRich,'참고사항'],
+  dayPrices:[pibDayPrices,'요일별 요금'], dayDates:[pibDayDates,'특정일 지정'], holidayPrices:[pibHolidays,'공휴일 요금'], schedule:[pibSchedule,'일정'], airfare:[pibOneOf(['none','included','excluded']),'항공 포함 여부'] }, PIB_LABELS);
+const PIB_PE_LABEL_KEYS = Object.keys(PIB_LABELS).concat('airfare');
+function pibEntries(v, w, dom){
+  if (!Array.isArray(v)) return undefined;
+  const seen = new Set();
+  return v.slice(0,60).filter(e=>e && typeof e==='object').map((e,i)=>{
+    const ww = m=>w('항목 '+(i+1)+' › '+m), o = pibPick(e, PIB_PE, ww);
+    if (dom) ['airfare'].concat(Object.keys(PIB_AIR)).forEach(k=>{ if (o[k]!==undefined){ delete o[k]; ww('국내 상품이라 항공 정보는 뺐습니다'); } });
+    if (!o.extId || seen.has(o.extId)){ ww(o.extId ? '항목 번호(extId)가 겹쳐 순서로 대신했습니다' : '항목 번호(extId)가 없어 순서로 대신했습니다'); o.extId = '#'+(i+1); }
+    seen.add(o.extId); return o;
+  });
+}
+// 요금 항목은 항목 번호(extId)로 짝을 맞춘다 — 홈페이지에서만 넣은 값(팝업 노출·연결 링크·AI 값)과 홈페이지에서 직접 추가한 항목은 남긴다
+function pibApplyEntries(p, v){
+  const old = p.priceEntries||[];
+  p.priceEntries = v.map(n=>{
+    const o = old.find(e=>e && e.extId===n.extId), e = o ? _ssClone(o) : newPriceEntry();
+    e.labels = ensureLabels(e.labels);
+    Object.keys(n).forEach(k=>{ if (PIB_PE_LABEL_KEYS.includes(k)) e.labels[k] = _ssClone(n[k]); else e[k] = _ssClone(n[k]); });
+    return e;
+  }).concat(old.filter(e=>e && !e.extId));
+}
+function pibEntriesView(p){ return (p.priceEntries||[]).filter(e=>e && e.extId).map(e=>{ const o = {}; Object.keys(PIB_PE).forEach(k=>{ o[k] = PIB_PE_LABEL_KEYS.includes(k) ? (e.labels||{})[k] : e[k]; }); return o; }); }
+function pibTags(v, w){ if (!Array.isArray(v)) return undefined; if (v.length>CARD_TAG_MAX) w('카드 태그는 최대 '+CARD_TAG_MAX+'개까지입니다'); return v.map(t=>t && typeof t==='object' ? {t:pibRich(t.text)||'', bg:pibColor(t.bg)||''} : {t:pibRich(t)||'', bg:''}).filter(x=>richToPlain(x.t)).slice(0,CARD_TAG_MAX); }
+function pibLabelKeys(v, w){
+  const all = Object.values(CARD_LABEL_META), got = pibListOf(all.map(m=>m.key))(v, w); if (!got) return undefined;
+  const used = new Set(); return got.filter(k=>{ const m = all.find(x=>x.key===k), g = m.type==='grade' ? 'grade' : (m.group||k); if (used.has(g)){ w('같은 종류의 레이블은 하나만 됩니다: '+m.name); return false; } used.add(g); return true; }).sort();
+}
+function pibFees(v, w){ if (!Array.isArray(v)) return undefined; return v.slice(0,80).filter(f=>f && typeof f==='object').map(f=>f.kind==='divider' ? {kind:'divider', showLine:!!f.showLine} : (f.kind==='group' ? {kind:'group', title:pibRich(f.title)||''} : {kind:'item', label:pibRich(f.label)||'', amount:pibRich(f.amount)||''})); }
+function pibMedia(v){ if (!v || typeof v!=='object') return undefined; const u = pibUrl(v.url), t = v.type==='video' ? 'video' : (v.type==='image' || v.type===undefined ? 'image' : ''); return u && t ? {type:t, url:u} : undefined; }
+function pibGallery(v, w){ if (!Array.isArray(v)) return undefined; const out = v.map(g=>pibUrl(g && typeof g==='object' ? g.url : g)).filter(Boolean); if (out.length<v.length) w('https 주소가 아닌 이미지 '+(v.length-out.length)+'개를 뺐습니다'); return out.slice(0,60).map(url=>({url})); }
+// 받는 항목 — [칸, 화면 이름, 정리 함수, {get,set}(단순 칸이 아니면), {ov:해외 전용}]
+const pibLab = k=>({get:p=>(p.labels||{})[k], set:(p,v)=>{ p.labels[k] = v; }});
+const PIB_UNITS = [
+  ['titleRegion','지역명',pibText], ['title','제목',pibText], ['titleSub','제목보조',pibText], ['metaDesc','요약 설명',pibRich],
+  ['titleMedia','대표 이미지·영상',pibMedia,{get:p=>p.titleMedia ? {type:p.titleMedia.type, url:p.titleMedia.url} : '', set:(p,v)=>{ p.titleMedia = v; }}], ['minPeople','최소 인원',pibText], ['airfareIncluded','항공 포함 여부',pibOneOf(['','included','excluded']),null,{ov:1}],
+  ['nights','기간',pibText], ['stayNights','박수',pibNights,pibLab('stayNights')], ['depRegion','출발 지역',pibText], ['lodgeLocation','숙소 위치',pibOneOf(LODGE_OPTS.map(o=>o[0]))],
+  ['ticketService','항공 발권 서비스',pibOneOf(TICKET_OPTS.map(o=>o[0])),null,{ov:1}], ['rounds','라운드',pibText], ['stay','숙박',pibText], ['meals','식사',pibText],
+  ['flightTime','비행시간',pibText,null,{ov:1}], ['transferTime','공항→호텔(국내: 숙소→골프장)',pibText], ['hotelToGolfTime','호텔→골프장',pibText],
+  ['checkpoint1','체크포인트1 - 주의사항',pibRich], ['checkpoint1Bg','체크포인트1 박스 색',pibColor],
+  ['checkpoint2','체크포인트2 - 참고사항',pibRich,{get:p=>p.checkpoint2||p.commonPrecautions||'', set:(p,v)=>{ p.checkpoint2 = v; p.commonPrecautions = v; }}], ['checkpoint2Bg','체크포인트2 박스 색',pibColor],
+  ['cardTags','카드 태그',pibTags,{get:p=>cardTagEntries(p).map(t=>({t:p['cardTag'+t.n], bg:t.bg})), set:(p,v)=>{ const st = {}; for (let n=1;n<=CARD_TAG_MAX;n++){ if (p['cardTagStyle'+n]) st[richToPlain(p['cardTag'+n])] = p['cardTagStyle'+n]; delete p['cardTag'+n]; delete p['cardTagBg'+n]; delete p['cardTagStyle'+n]; }
+    v.forEach((x,i)=>{ p['cardTag'+(i+1)] = x.t; if (x.bg) p['cardTagBg'+(i+1)] = x.bg; const s = st[richToPlain(x.t)]; if (s) p['cardTagStyle'+(i+1)] = s; }); }}],
+  ['labelKeys','카드 레이블',pibLabelKeys,{get:p=>(p.cardLabels||[]).filter(l=>l.active && cardLabelMeta(l)).map(l=>cardLabelMeta(l).key).sort(), set:(p,v)=>{ (p.cardLabels||[]).forEach(l=>{ const m = cardLabelMeta(l); if (m) l.active = v.includes(m.key); }); }}],
+  ['from','카드 표시 최저가',pibNum], ['fromCurrency','카드 가격 화폐',pibCur], ['fromLabel','카드 가격 ~부터',pibBool], ['fromOriginal','카드 정가',pibNum], ['fromDay','카드 가격 출발 요일',pibDays], ['fromStart','카드 가격 적용 시작일',pibDate], ['fromEnd','카드 가격 적용 종료일',pibDate],
+  ['priceInquiry','별도 문의',pibBool], ['priceInquiryText','별도 문의 문구',pibRich], ['months','추천 판매 시기',pibMonths], ['seasonTags','시즌',pibListOf(SEASON_TAGS.map(t=>t.key))],
+  ['departureAirport','출발 공항',PIB_AIR.departureAirport[0],pibLab('departureAirport'),{ov:1}], ['airPattern','항공 패턴',PIB_AIR.airPattern[0],pibLab('airPattern'),{ov:1}], ['arrAirport','도착 공항',pibText,pibLab('arrAirport'),{ov:1}], ['flightNo','항공편',pibText,pibLab('flightNo'),{ov:1}],
+  ['departureDay','출발 요일',PIB_LABELS.departureDay[0],pibLab('departureDay')], ['teeOffTimes','티오프 시간',pibTee,pibLab('teeOffTimes')],
+  ['commonDayPrices','공통 요일별 요금',pibDayPrices], ['commonDayDates','공통 특정일 지정',pibDayDates], ['commonHolidayPrices','공통 공휴일 요금',pibHolidays], ['commonIncluded','포함사항',pibRich], ['commonNotIncluded','불포함사항',pibRich],
+  ['notes','공통 안내',pibRich], ['bookingPolicy','예약·결제·취소 규정',pibRich], ['extraFees','추가 요금 안내',pibFees], ['scheduleOverview','상단 개요 문구',pibRich],
+  ['scheduleNote','안내 박스',pibRich,{get:p=>p.scheduleNote||'', set:(p,v)=>{ p.scheduleNote = v; p.scheduleNoteCommon = !richToPlain(v); }}], ['schedule','일정 요약 타임라인',pibSchedule], ['gallery','이미지 갤러리',pibGallery,{get:p=>(p.gallery||[]).map(g=>({url:g && g.url})), set:(p,v)=>{ const o = p.gallery||[]; p.gallery = v.map(g=>o.find(x=>x && x.url===g.url)||g); }}],
+  ['priceEntries','요금 항목',null,{get:pibEntriesView, set:pibApplyEntries}]
+].map(([k,label,norm,acc,opt])=>({k, label, norm, get:acc ? acc.get : (p=>p[k]), set:acc ? acc.set : ((p,v)=>{ p[k] = v; }), ov:!!(opt && opt.ov)}));
+// 보낸 내용(payload) → {vals:{칸:정리된 값}, warns:[...], err:''}
+function pibNormalize(payload, cat){
+  const vals = {}, warns = [], dom = isDomesticCat(cat), src = (payload && typeof payload==='object') ? payload : {};
+  Object.keys(src).forEach(k=>{
+    if (src[k]===null || src[k]===undefined) return;
+    const u = PIB_UNITS.find(x=>x.k===k); if (!u){ warns.push('받지 않는 항목이라 뺐습니다: '+k.slice(0,40)); return; }
+    if (dom && u.ov){ warns.push(u.label+' — 국내 상품에는 쓰지 않아 뺐습니다'); return; }
+    const w = m=>warns.push(u.label+' — '+m), v = k==='priceEntries' ? pibEntries(src[k], w, dom) : u.norm(src[k], w);
+    if (v===undefined) warns.push(u.label+' — 형식이 맞지 않아 뺐습니다'); else vals[k] = v;
+  });
+  return {vals, warns:[...new Set(warns)], err: !findCat(cat) ? '권역 값('+String(cat).slice(0,30)+')이 홈페이지에 없습니다' : ''};
+}
+// vals를 적용한 복제본 — 기본값 보강(ensureExtended)까지 끝난 상태라 앞뒤를 그대로 비교할 수 있다
+function pibApplied(base, vals, cat, keys){ const p = ensureExtended(_ssClone(base), cat); PIB_UNITS.forEach(u=>{ if (vals[u.k]!==undefined && (!keys || keys.includes(u.k))) u.set(p, _ssClone(vals[u.k])); }); return ensureExtended(p, cat); }
+// 새 상품의 뼈대 — 관리자 패널 "+ 새 상품 추가"와 같지만, 보내지 않은 금액(추가 요금의 캐디피·카트비 기본값, 카드 가격)은 임의로 채우지 않는다
+function pibBlank(uid){ return Object.assign({uid, from:0, nights:'', rounds:''}, newExtendedFields(), {extraFees:[]}); }
+function pibView(u, p){ const v = u.get(p); return _ssJson(v===undefined || v===null ? '' : v); }
+// 이미 가져온 상품과 비교 — changes: 반영할 후보(mine: 홈페이지에서 따로 고친 항목이라 기본 해제), kept: TGT_MANAGEMENT에서는 그대로인데 홈페이지에서 고친 항목(건드리지 않음)
+function pibDiff(row, cur){
+  const now = pibNormalize(row.payload, row.category_id), last = row.imported_payload ? pibNormalize(row.imported_payload, row.category_id).vals : {};
+  const P = ensureExtended(_ssClone(cur.p), cur.cat), N = pibApplied(cur.p, now.vals, cur.cat), L = pibApplied(cur.p, last, cur.cat), changes = [], kept = [];
+  PIB_UNITS.forEach(u=>{
+    if (now.vals[u.k]===undefined || pibView(u,P)===pibView(u,N)) return;
+    const mine = last[u.k]!==undefined && pibView(u,P)!==pibView(u,L);
+    if (mine && pibView(u,L)===pibView(u,N)){ kept.push(u); return; }
+    changes.push({u, mine, from:u.get(P), to:u.get(N)});
+  });
+  return {changes, kept, warns:now.warns, vals:now.vals, err:now.err, move: row.category_id!==cur.cat && !!findCat(row.category_id)};
+}
+function pibShort(u, v){
+  if (v===undefined || v===null || v==='' || (Array.isArray(v) && !v.length)) return '(비어 있음)';
+  if (u.k==='priceEntries') return v.length+'개 — '+v.map(e=>(richToPlain(e.headline||'')||'(제목 없음)')+(e.salePrice ? ' '+fmtMoney(e.salePrice, e.saleCurrency) : '')).join(' / ');
+  if (u.k==='cardTags') return v.map(t=>richToPlain(t.t)).join(', ');
+  if (u.k==='labelKeys') return v.map(k=>(Object.values(CARD_LABEL_META).find(m=>m.key===k)||{}).name||k).join(', ');
+  if (u.k==='stayNights') return stayNightsText(v);
+  if (u.k==='gallery') return '이미지 '+v.length+'장';
+  if (u.k==='titleMedia') return (v.type==='video'?'영상 ':'이미지 ')+v.url;
+  if (typeof v==='boolean') return v ? '예' : '아니오';
+  if (typeof v==='number') return fmtPrice(v);
+  if (Array.isArray(v) && v.every(x=>typeof x!=='object')) return v.join(', ');
+  if (typeof v==='object') return richToPlain(JSON.stringify(v).replace(/<[^>]*>/g,' ')).slice(0,300);
+  return richToPlain(String(v));
+}
+// ── 불러오기·패널 ──
+function pibLoad(force){
+  const client = getSupabaseClient(); if (!client || !adminSession) return Promise.resolve(false);
+  if (_pibLoading) return _pibLoading;
+  if (!force && _pibAt && Date.now()-_pibAt < 60000) return Promise.resolve(!_pibErr);
+  _pibLoading = (async ()=>{
+    try{
+      const { data, error } = await client.from(PIB_TABLE).select('*').order('updated_at',{ascending:false}).limit(300);
+      if (error) throw error; _pibRows = data||[]; _pibErr = '';
+    }catch(e){ _pibErr = (e && e.message) || '알 수 없는 오류'; }
+    _pibAt = Date.now(); _pibLoading = null; renderPibPanel(true); return !_pibErr;
+  })();
+  return _pibLoading;
+}
+function renderPibPanel(noLoad){
+  const el = document.getElementById('pibPanel'), badge = document.getElementById('pibTabBadge'), n = (_pibRows||[]).filter(r=>r.status==='pending').length;
+  if (badge){ badge.hidden = !n; badge.textContent = n ? String(n) : ''; }
+  if (el){
+    if (!adminSession){ el.innerHTML = ''; return; }
+    el.innerHTML = `<div class="admin-info-box pib-box${n?' has-new':''}"><b>📥 상품 수신함</b> <span>TGT_MANAGEMENT에서 보낸 상품 — ${_pibErr ? '<b style="color:#a33">불러오지 못했습니다</b> ('+escapeAttr(_pibErr)+')' : (_pibRows===null ? '확인하는 중…' : (n ? `<b>확인할 상품 ${n}건</b>` : '새로 들어온 상품이 없습니다'))}</span>
+      <span class="pib-acts"><button type="button" class="apc-btn-sm" onclick="pibOpen()">수신함 열기</button><button type="button" class="apc-btn-sm" onclick="pibLoad(true)">새로고침</button></span></div>`;
+  }
+  if (!noLoad) pibLoad(false);
+}
+// 이 탭이 서버 최신 상태인지 — 오래된 탭에서 가져오면 다른 곳에서 고친 내용을 덮어쓸 수 있어, 다르면 새로고침부터 하게 한다
+async function pibFresh(){
+  const client = getSupabaseClient(); if (!client || !adminSession) throw new Error('관리자 로그인이 필요합니다');
+  for (let i=0; i<60 && _ssPushing; i++) await new Promise(r=>setTimeout(r,250));
+  if (_ssVer && _ssBase && !_ssSame(collectSiteState(), _ssBase)) await pibSave();   // 저장 대기 중인 변경이 있으면 먼저 저장한다
+  const { data, error } = await client.from(SITE_STATE_TABLE).select('updated_at').eq('id',1).maybeSingle(); if (error) throw error;
+  return !!(_ssVer && _ssBase && !_ssNeedMerge && data && Date.parse(data.updated_at)===Date.parse(_ssVer));
+}
+// 지금 상태를 서버에 저장하고 끝날 때까지 기다린다 — 성공 여부를 돌려준다
+async function pibSave(){
+  clearTimeout(_siteStateSyncTimer);
+  for (let i=0; i<60 && (_ssPushing || _siteStateLocalPending>0); i++) await new Promise(r=>setTimeout(r,250));
+  _ssDirty = true; await pushSiteState(); return !_ssDirty;
+}
+async function pibImport(row, keys, doMove){
+  const n = pibNormalize(row.payload, row.category_id); if (n.err) throw new Error(n.err);
+  if (!(await pibFresh())) throw Object.assign(new Error('다른 탭·기기에서 저장된 내용이 있어 새로고침한 뒤 가져와야 합니다'), {stale:true});
+  const uid = pibUid(row), cur = pibFind(uid); let cat = row.category_id, p;
+  if (cur){
+    cat = cur.cat; p = pibApplied(cur.p, n.vals, cat, keys);
+    if (doMove && row.category_id!==cur.cat){
+      productOverrides[cur.cat].splice(cur.idx,1); cat = row.category_id;
+      if (productOverrides[cat]===undefined) productOverrides[cat] = tgtMaterializeDefaults(cat);
+      productOverrides[cat].push(p);
+    } else productOverrides[cat][cur.idx] = p;
+  } else {
+    if (!n.vals.title) throw new Error('제목이 없어 가져올 수 없습니다. TGT_MANAGEMENT에서 제목을 넣어 다시 보내 주세요');
+    if (productOverrides[cat]===undefined) productOverrides[cat] = tgtMaterializeDefaults(cat);
+    p = pibApplied(pibBlank(uid), n.vals, cat);
+    p.visible = false;   // 새 상품은 항상 비노출로 시작 — 관리자가 확인하고 직접 켠다
+    productOverrides[cat].push(p);
+  }
+  try{ localStorage.setItem(PROD_KEY, JSON.stringify(productOverrides)); }catch(e){}
+  const saved = await pibSave();
+  try{ renderProductAdmin(); renderCategoryGrid(); }catch(e){}
+  if (!saved) throw new Error('상품은 이 화면에 들어왔지만 서버 저장에 실패했습니다. 자동으로 다시 저장을 시도하며, 수신함에는 대기 상태로 남겨 두었습니다');
+  await pibMark(row, {status:'imported', imported_revision:row.revision, imported_payload:row.payload, imported_uid:uid, imported_at:new Date().toISOString()});
+  return {cat, uid};
+}
+// 그 사이 TGT_MANAGEMENT가 다시 보냈으면(버전이 다르면) 표시하지 않고 대기로 남겨 다시 확인하게 한다
+async function pibMark(row, patch){
+  const { data, error } = await getSupabaseClient().from(PIB_TABLE).update(patch).eq('id',row.id).eq('revision',row.revision).select('id');
+  if (error) throw error; await pibLoad(true); return !!(data && data.length);
+}
+function pibOpen(){
+  let modal = null, filter = 'pending', openId = null, busy = false, msg = '';
+  const btn = 'style="padding:6px 10px;border-radius:8px;border:1px solid #999;background:#f5f5f5;cursor:pointer;font-size:.82rem"', main = 'style="padding:6px 12px;border-radius:8px;border:1px solid #1d6b3e;background:#1d6b3e;color:#fff;font-weight:700;cursor:pointer;font-size:.82rem"';
+  const tag = (t,bg)=>`<span style="background:${bg};color:#fff;border-radius:999px;padding:1px 8px;font-size:.74rem;white-space:nowrap">${t}</span>`;
+  const warnHTML = w=>w.length ? `<details style="margin-top:8px;color:#7a4a00;font-size:.8rem"${w.length<=4?' open':''}><summary style="cursor:pointer">⚠ 반영하지 않는 값 ${w.length}개</summary>${w.map(x=>'· '+escapeAttr(x)).join('<br>')}</details>` : '';
+  const detail = r=>{
+    const cur = pibFind(pibUid(r)), n = pibNormalize(r.payload, r.category_id);
+    if (n.err) return `<div style="color:#a33;margin-top:8px">${escapeAttr(n.err)} — 가져올 수 없습니다.</div>`;
+    if (!cur){
+      const p = pibApplied(pibBlank(pibUid(r)), n.vals, r.category_id);
+      return `<div class="pib-preview" inert>${productCardHTML(p, r.category_id, 0).replace('<article class="product','<article class="product expanded')}</div>
+        <div style="font-size:.84rem;margin-top:8px"><b>요금 항목 ${(p.priceEntries||[]).length}개</b>${(p.priceEntries||[]).map(e=>`<br>· ${escapeAttr(richToPlain(e.headline||'')||'(제목 없음)')} ${e.salePrice?'— '+escapeAttr(fmtMoney(e.salePrice, e.saleCurrency)):'— 판매가 없음'}`).join('')}</div>${warnHTML(n.warns)}
+        ${!p.from && !p.priceInquiry ? '<div style="color:#7a4a00;margin-top:8px;font-size:.84rem">⚠ 카드 표시 최저가를 보내지 않아 카드에 0원으로 보입니다. 노출하기 전에 입력해 주세요.</div>' : ''}${n.vals.title ? '' : '<div style="color:#a33;margin-top:8px">제목이 없어 가져올 수 없습니다.</div>'}
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px"><button type="button" ${main} data-a="import" ${n.vals.title?'':'disabled'}>가져오기 (비노출로 등록)</button><button type="button" ${btn} data-a="dismiss">무시하기</button></div>`;
+    }
+    const d = pibDiff(r, cur);
+    return `<div style="font-size:.84rem;margin-top:8px">이미 가져온 상품입니다. 반영할 항목만 체크하세요.</div>
+      ${d.changes.length ? d.changes.map(c=>`<label style="display:block;border:1px solid ${c.mine?'#d98b00':'#d6d6d6'};border-radius:8px;padding:6px 8px;margin-top:6px;font-size:.82rem"><input type="checkbox" data-u="${c.u.k}" ${c.mine?'':'checked'}> <b>${escapeAttr(c.u.label)}</b>${c.mine?' '+tag('홈페이지에서 고친 값','#d98b00'):''}<br><span style="color:#888">지금: ${escapeAttr(pibShort(c.u,c.from).slice(0,220))}</span><br>보낸 값: ${escapeAttr(pibShort(c.u,c.to).slice(0,220))}</label>`).join('') : '<div style="color:#555;margin-top:6px;font-size:.84rem">홈페이지 상품과 다른 항목이 없습니다.</div>'}
+      ${d.move?`<label style="display:block;border:1px solid #d6d6d6;border-radius:8px;padding:6px 8px;margin-top:6px;font-size:.82rem"><input type="checkbox" data-move checked> <b>권역 이동</b><br>${escapeAttr(aiCatName(cur.cat))} → ${escapeAttr(aiCatName(r.category_id))}</label>`:''}
+      ${d.kept.length?`<div style="color:#555;font-size:.8rem;margin-top:8px">홈페이지에서 따로 고쳤고 이번에 보낸 값은 그대로인 항목은 건드리지 않습니다: ${d.kept.map(u=>escapeAttr(u.label)).join(', ')}</div>`:''}${warnHTML(d.warns)}
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px"><button type="button" ${main} data-a="import">${d.changes.length||d.move?'체크한 항목 반영':'확인 완료로 표시'}</button><button type="button" ${btn} data-a="dismiss">이번 변경 무시</button></div>`;
+  };
+  const render = ()=>{
+    const rows = _pibRows||[], cnt = {pending:rows.filter(r=>r.status==='pending').length, imported:rows.filter(r=>r.status==='imported').length, dismissed:rows.filter(r=>r.status==='dismissed').length}, shown = rows.filter(r=>r.status===filter);
+    const html = `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div style="font-weight:700;font-size:1rem">📥 상품 수신함</div><button type="button" ${btn} data-a="close">닫기 ✕</button></div>
+      <div style="color:#555;margin:6px 0 8px;font-size:.84rem">TGT_MANAGEMENT에서 보낸 상품입니다. 가져오기 전에는 고객 화면에 나타나지 않고, 새 상품은 <b>비노출</b>로 등록됩니다. 상품 목록에서 "상품 노출"을 켜야 고객에게 보입니다.</div>
+      ${msg?`<div style="padding:8px 10px;border-radius:8px;background:#eef6f0;margin-bottom:8px;font-size:.84rem">${msg}</div>`:''}${_pibErr?`<div style="color:#a33;margin-bottom:8px">불러오지 못했습니다: ${escapeAttr(_pibErr)}</div>`:''}
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">${[['pending','확인할 상품'],['imported','가져온 상품'],['dismissed','무시한 상품']].map(([k,t])=>`<button type="button" ${btn} data-a="filter" data-k="${k}" ${filter===k?'disabled':''}>${t} ${cnt[k]}</button>`).join('')}<button type="button" ${btn} data-a="reload">새로고침</button></div>
+      ${shown.length ? shown.map(r=>{ const c = pibFind(pibUid(r)), t = pibText((r.payload||{}).title)||'(제목 없음)';
+        return `<div data-row="${r.id}" style="border:1px solid #d6d6d6;border-radius:10px;padding:8px 10px;margin-bottom:6px"><div><b>${escapeAttr(t)}</b> <em style="color:#666">${escapeAttr(aiCatName(r.category_id)||r.category_id)} · ${escapeAttr(String(r.updated_at||'').slice(0,10))}</em> ${c?tag('기존 상품 수정','#2a5d9f'):(r.imported_at?tag('목록에서 삭제된 상품','#7a5a12'):tag('새 상품','#1d6b3e'))}</div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${r.status==='pending'?`<button type="button" ${btn} data-a="toggle">${openId===r.id?'접기':'확인하기'}</button>`:''}${c?`<button type="button" ${btn} data-a="edit">고급 편집 열기</button>`:''}${r.status==='dismissed'?`<button type="button" ${btn} data-a="restore">다시 확인하기</button>`:''}</div>
+          ${openId===r.id && r.status==='pending' ? detail(r) : ''}</div>`; }).join('') : '<div style="color:#777;padding:10px">해당하는 상품이 없습니다.</div>'}`;
+    if (modal) modal.firstElementChild.innerHTML = html; else { modal = glModal(html); modal.addEventListener('click', onClick); }
+  };
+  const onClick = async e=>{
+    const b = e.target.closest && e.target.closest('button[data-a]'); if (!b || b.disabled || busy) return;
+    const a = b.dataset.a, box = b.closest('[data-row]'), r = box && (_pibRows||[]).find(x=>x.id===box.dataset.row);
+    if (a==='close'){ modal.remove(); return; }
+    if (a==='page'){ location.reload(); return; }
+    if (a==='filter'){ filter = b.dataset.k; openId = null; msg = ''; render(); return; }
+    if (a==='reload'){ msg = ''; await pibLoad(true); render(); return; }
+    if (!r) return;
+    if (a==='toggle'){ openId = openId===r.id ? null : r.id; msg = ''; render(); return; }
+    if (a==='edit'){ const c = pibFind(pibUid(r)); if (c){ modal.remove(); openAdvEditor(c.cat, c.idx); } return; }
+    busy = true; b.disabled = true; b.textContent = '처리 중…';
+    try{
+      if (a==='import'){
+        const boxes = [...box.querySelectorAll('input[data-u]')], isNew = !pibFind(pibUid(r)), mv = box.querySelector('input[data-move]');
+        const done = await pibImport(r, isNew ? null : boxes.filter(x=>x.checked).map(x=>x.dataset.u), !!(mv && mv.checked));
+        const c = pibFind(done.uid); openId = null;
+        msg = isNew ? `가져왔습니다 — ${escapeAttr(aiCatName(done.cat))} 목록 맨 끝에 <b>비노출</b>로 등록했습니다.` : '선택한 항목을 반영했습니다.'; if (c && isNew) filter = 'imported';
+      } else if (a==='dismiss'){ await pibMark(r, {status:'dismissed'}); openId = null; msg = '무시한 상품으로 옮겼습니다. 다시 보내거나 "무시한 상품"에서 되돌릴 수 있습니다.'; }
+      else if (a==='restore'){ await pibMark(r, {status:'pending'}); msg = ''; filter = 'pending'; }
+    }catch(err){ msg = '<b style="color:#a33">'+escapeAttr((err && err.message) || '처리하지 못했습니다')+'</b>'+(err && err.stale ? ` <button type="button" ${btn} data-a="page">지금 새로고침</button>` : ''); }
+    busy = false; if (modal.isConnected) render();
+  };
+  pibLoad(true).then(()=>{ if (modal && modal.isConnected && !busy) render(); }); render();
+}
+
 
 // ===== 요금 항목에 종속된 레이블 UI =====
 // [Phase 3 상품등록 개선] 출발/도착 공항·항공편은 여기(요금표 항목)에서만 입력하도록 통합.

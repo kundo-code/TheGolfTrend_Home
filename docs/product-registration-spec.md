@@ -42,12 +42,12 @@ THE GOLF TREND 관리자 패널(`index.html`)의 **상품 카드에 노출되는
 | 19 | 🚌 공항→호텔(국내: 숙소→골프장) | `transferTime` | 문자열 | `metaWide.transferTime` |
 | 20 | ⛳ 호텔→골프장 | `hotelToGolfTime` | 문자열 | `metaWide.hotelToGolf` |
 | 21 | 요약 설명(✓ 목록) | `metaDesc` | 서식 HTML 또는 일반 글, 줄마다 1줄, 들여쓰기 0~2단계 | 카드 접힘 상태에선 아래쪽, 펼치면 이동 정보 위 |
-| 22 | 체크포인트1 박스 | `checkpoint2`(우선) 또는 `commonPrecautions`, 박스색 `checkpoint2Bg` | 서식 HTML | **이름과 저장 필드가 서로 바뀌어 있음**: 화면의 "체크포인트1 = 참고사항 = 저장 `checkpoint2`" |
+| 22 | 체크포인트2 - 참고사항 박스(카드에서 **위쪽**) | `checkpoint2`(= `commonPrecautions`, 두 값은 항상 같게 저장), 박스색 `checkpoint2Bg` | 서식 HTML | 카드에는 제목 없이 내용만 회색 박스로. 자세히 보기의 "참고사항"과 같은 값 |
 | 23 | 카드 태그(최대 10) | `cardTag1`~`cardTag10`, 박스색 `cardTagBg1`~`10`, 선호 스타일 연동 `cardTagStyle1`~`10` | 서식 HTML, `#rrggbb`, 스타일 값 | 비어 있으면 저장하지 않음 |
-| 24 | 체크포인트2 박스 | `checkpoint1`, 박스색 `checkpoint1Bg` | 서식 HTML | 화면의 "체크포인트2 = 주의사항 = 저장 `checkpoint1`" |
+| 24 | 체크포인트1 - 주의사항 박스(카드에서 **아래쪽**, 태그 다음) | `checkpoint1`, 박스색 `checkpoint1Bg` | 서식 HTML | 빨간 글자. 자세히 보기의 "추가 요금 안내" 아래에도 노출 |
 | 25 | 가격 | `from`(숫자), `fromCurrency`, `fromLabel`(false면 "~부터" 숨김), `fromOriginal`(정가) | 숫자·통화코드·bool | 정가>가격이면 취소선+할인율(%↓) 표시. **카드 가격은 요금 항목 판매가와 별개로 직접 입력** |
 | 26 | 별도 문의 | `priceInquiry`(bool), `priceInquiryText` | bool, 서식 HTML | 켜면 가격 대신 문구(기본 "별도 문의") |
-| 27 | 최저가 부가 정보 | `fromDay`, `fromStart`, `fromEnd` | 문자열 | 카드 가격의 출발 요일·적용 기간(상세·팝업에서 사용). 카드 본문 노출 위치는 확인 필요 |
+| 27 | (카드에는 안 보임) 최저가 조건 | `fromDay`, `fromStart`, `fromEnd` | 요일(쉼표), 날짜 | 카드 가격의 출발 요일·적용 기간. 카드가 아니라 **자세히 보기의 요금표**에 표시됨 |
 | 28 | "펼쳐보기"·"자세히 →" | (자동) | — | 요약 설명·체크포인트·태그 중 하나라도 있으면 펼쳐보기 생김 |
 
 카드 노출 여부를 정하는 상품 단위 값: `visible`(`true` 항상 노출 / `false` 숨김 / 미지정이면 추천 시기가 지난 상품은 자동 숨김), `months`(추천 판매 시기, 1~12 복수), `seasonTags`(`spring`·`summer`·`fall`·`winter`·`hasummer`·`dongwinter` 복수).
@@ -61,7 +61,7 @@ THE GOLF TREND 관리자 패널(`index.html`)의 **상품 카드에 노출되는
 | 식별 | `uid` | `p_<시간36진수><랜덤>` 형태의 숨은 고유번호. 상담·예약·행동 기록이 이 값으로 상품에 연결됨. **한 번 붙으면 바꾸지 않음** |
 | 노출 | `editorsPick`, `editorsPickPopup`, `linkUrl` | EDITOR'S PICK 노출, 홈 진입 팝업 노출, 연결 링크 |
 | 공통 가격 안내 | `commonDayPrices[]`, `commonDayDates`, `commonHolidayPrices[]` | 요금 항목이 비워 두면 쓰는 "공통" 출발 요일별·특정일·공휴일 요금(구조는 §4.5) |
-| 공통 문구 | `commonIncluded`, `commonNotIncluded`, `commonPrecautions`, `notes`(공통 안내), `scheduleOverview`(상단 개요), `scheduleNote`(안내 박스), `scheduleNoteCommon`(bool, 안내 박스에 체크포인트2 값 사용) | 서식 HTML |
+| 공통 문구 | `commonIncluded`, `commonNotIncluded`, `commonPrecautions`, `notes`(공통 안내), `scheduleOverview`(상단 개요), `scheduleNote`(안내 박스), `scheduleNoteCommon`(bool, 켜면 안내 박스에 `checkpoint1`(주의사항) 값을 사용) | 서식 HTML |
 | 추가 요금 안내 | `extraFees[]` | `{kind:'item', label, amount}` / `{kind:'group', title}` / `{kind:'divider', showLine}`. 기본값: ⛳️ [골프관련] 캐디피 150,000원/팀 · 카트비 100,000원/팀, 🏨 [숙박 선택 옵션] |
 | 예약·결제·취소 규정 | `bookingPolicy` | 서식 HTML. 비어 있으면 국내/해외 기본 문구로 채움(국내에는 항공 표현 없음) |
 | 일정 요약 타임라인 | `schedule`, `scheduleTitle`, `extraSchedules[]`, `schedGroupOrder`, `labels.teeOffTimes` | §4.6 |
@@ -92,7 +92,7 @@ THE GOLF TREND 관리자 패널(`index.html`)의 **상품 카드에 노출되는
 | `originalPrice`, `originalCurrency`, `originalFromLabel` | 숫자, 통화코드, bool | 정가(할인 전) |
 | `popup` | bool | 홈 진입 팝업 노출(상품 전체에서 최대 `POPUP_MAX`=6개) |
 
-통화코드: `KRW USD SGD THB VND PHP MYR IDR KHR LAK MMK BND`(+ 코드에 `JPY EUR CNY` 기호). 값이 없으면 `KRW`. **환율 환산 없이 입력한 금액에 단위만 붙입니다.**
+통화코드: `KRW USD SGD THB VND PHP MYR IDR KHR LAK MMK BND JPY EUR CNY`. 값이 없으면 `KRW`. **환율 환산 없이 입력한 금액에 단위만 붙입니다.**
 
 ### 4.2 접이식: 인원 · 라운드 · 숙박 · 식사
 
@@ -195,10 +195,14 @@ THE GOLF TREND 관리자 패널(`index.html`)의 **상품 카드에 노출되는
 ## 8. 새 시스템으로 옮길 때 결정이 필요한 점 (현재 구조의 특징)
 
 1. **카드 가격 vs 요금 항목 판매가**: 현재는 완전히 별개 입력(자동 동기화 없음).
-2. **필드 이름과 화면 이름이 뒤바뀐 곳**: 체크포인트1 ↔ `checkpoint2`, 체크포인트2 ↔ `checkpoint1`. 새 시스템은 의미 있는 이름(예: `cardNoteTop`, `cardNoteBottom`)으로 바꾸고 이관 매핑을 둘 것.
+2. **체크포인트 1·2의 순서**: 이름과 저장 필드는 일치한다(체크포인트1-주의사항=`checkpoint1`, 체크포인트2-참고사항=`checkpoint2`). 다만 카드에서는 2가 위, 1이 아래에 나온다. (이 문서의 첫 판은 오래된 코드 주석을 옮겨 "이름이 뒤바뀌어 있다"고 잘못 적었다 — 2026-12-26 정정)
 3. **상속**: 요금 항목의 빈 칸 = 공통값 참조(복사 아님). 정규화 테이블 구조에서는 "항목 값이 NULL이면 상품 값 사용" 규칙으로 구현.
 4. **서식 HTML 저장**: 소독 규칙·허용 태그 목록 필요.
 5. **다형 배열**: `dayPrices`·`holidayPrices`·`dayDates.groups`는 행과 표시용 마커(구분선·부제목)가 섞여 있음. 정규화하면 `kind` 컬럼으로 구분.
 6. **환산 규칙**: 공휴일 외화 추가요금의 원화 환산(현찰 살 때 환율, 천원 단위 반올림)은 표시 계산이며 저장값은 외화 금액 그대로.
 7. **카드 노출 규칙**: `visible` + 추천 시기 만료 자동 숨김, `months` 기반 색.
 8. **uid 불변**, 배열 순서 = 표시 순서(순번 컬럼 필요).
+
+## 9. TGT_MANAGEMENT에서 홈페이지로 보내기
+
+상품 수신함(`tgt_product_inbox`)으로 보내고 관리자가 승인해 가져온다. 받는 항목·형식은 `docs/product-inbox-contract.md`.

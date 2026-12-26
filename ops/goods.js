@@ -1,8 +1,8 @@
 // 상품과 요금 화면. app.js가 목록 자리(#list)를 넘겨주면 상품 목록, 원가와 수수료, 추가 요금표, 환율을 그린다. 홈페이지에 보일 내용은 product.js가 맡는다.
-import * as db from './data.js?v=69b14fd447';
-import { CATS, DOMESTIC, OVERSEAS, SYMBOL, catOf } from './card.js?v=69b14fd447';
-import { product } from './product.js?v=69b14fd447';
-import { homeSync } from './homesync.js?v=69b14fd447';
+import * as db from './data.js?v=a1e44f01b0';
+import { CATS, DOMESTIC, OVERSEAS, SYMBOL, catOf } from './card.js?v=a1e44f01b0';
+import { product } from './product.js?v=a1e44f01b0';
+import { homeSync } from './homesync.js?v=a1e44f01b0';
 
 const SUPPLY = ['자체 개발', '랜드사', '에이전시'], KINDS = ['라운드', '외부라운드', '관광', '이동', '휴식'], MEALS = ['조식', '중식', '석식'], CUR = ['KRW', 'USD', 'JPY', 'EUR', 'CNY', 'THB', 'VND', 'MYR', 'PHP', 'IDR', 'TWD'];
 const UNITS = [['인박', '1인 1박'], ['방박', '방 1개 1박 (2인 1실)'], ['라운드', '1인 1라운드'], ['인식', '1인 1끼'], ['인회', '1인 한 번'], ['팀', '팀 전체 한 번']], INCLUDE = [['포함', '포함'], ['선택', '선택 (고르면 더함)'], ['현지 지불', '현지 지불'], ['불포함', '불포함']];
@@ -14,8 +14,8 @@ export const extraQty = (unit, b) => unit === '1인' ? b.people : unit === '1인
 
 export function goods({ D, S, esc, won, day, opt, toast, refresh, failText, list }) {
   let E = null, G = null, X = null, off = false, busy = false, seq = 0, timer, pick = false, del = null;   // E: 열어 둔 상품 { uid, tab }, G: 고치는 중인 원가, X: 고치는 중인 추가 요금표, pick: 새 상품의 권역 고르기, del: 삭제를 확인하는 중인 상품
-  const W = product({ S, esc, opt, toast, failText, entered: () => [...new Set(D().products.map(p => p.place).filter(Boolean))] });
-  const HS = homeSync({ D, esc, toast, refresh, failText, list });
+  const W = product({ S, esc, opt, toast, failText, entered: () => [...new Set(D().products.map(p => p.place).filter(Boolean))], onStatus: n => HS.draw(n) });
+  const HS = homeSync({ D, esc, toast, refresh, failText, list, editor: () => ({ now: E?.tab === 'web' ? W.now : null, flush: W.flush, reload: () => W.start(E.uid) }) });
   const $ = s => document.querySelector(s), plus = (s, n) => new Date(Date.parse(s) + n * 864e5).toISOString().slice(0, 10), booked = id => D().bookings.filter(b => b.product_uid === id && b.booking_status !== '예약취소').length;
   const priced = i => !i.bundled && ['포함', '선택'].includes(i.include), rateOf = c => c === 'KRW' ? 1 : D().fx.find(x => x.currency === c)?.rate;
   const go = id => { const t = document.getElementById(id); t?.focus(); return t; };

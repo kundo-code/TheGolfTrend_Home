@@ -1,7 +1,7 @@
 // 상품 등록: 홈페이지에 보일 내용을 카드 순서대로 고치고, 오른쪽에 카드를 바로 보여 준다. 고치면 초안으로 자동 저장한다.
-import * as db from './data.js?v=e4962c7473';
-import { DOMESTIC, OVERSEAS, RIBBONS, MONTHS, SEASONS, AIRPORTS, LODGES, SYMBOL, BLANK, ribbonUrl, ribbonNo, ribbonSort, same, catOf, isDomestic, nightsSort, discount, monthsLabel, cardHTML, clean, plain, filled, toStore, toEdit } from './card.js?v=e4962c7473';
-import { fares, newFares, fillFares, lowest } from './fares.js?v=e4962c7473';
+import * as db from './data.js?v=e3227b08dd';
+import { DOMESTIC, OVERSEAS, RIBBONS, MONTHS, SEASONS, AIRPORTS, LODGES, SYMBOL, BLANK, ribbonUrl, ribbonNo, ribbonSort, same, catOf, isDomestic, nightsSort, discount, monthsLabel, cardHTML, clean, plain, filled, toStore, toEdit } from './card.js?v=e3227b08dd';
+import { fares, newFares, fillFares, lowest } from './fares.js?v=e3227b08dd';
 
 const TAB = crypto.randomUUID(), NIGHTS = ['1박', '2박', '3박', '4박', '5박', '6박', '장박'], PATTERN = ['조조', '조석', '석석'], DAYS = ['월', '화', '수', '목', '금', '토', '일', '월~화', '월~수', '월~목', '화~목', '일~화', '금~토', '매일출발', '공휴일'];
 const PLACES = [['golf', '골프장'], ['stay', '숙소'], ['food', '맛집'], ['sight', '관광, 쇼핑']], PARTS = ['이미지', '제목', '기본 정보', '라운드·이동', '체크포인트', '가격', '노출', '상세 정보', '요금 항목'];

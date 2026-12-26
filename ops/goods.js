@@ -1,8 +1,8 @@
 // 상품과 요금 화면. app.js가 목록 자리(#list)를 넘겨주면 상품 목록, 원가와 수수료, 추가 요금표, 환율을 그린다. 홈페이지에 보일 내용은 product.js가 맡는다.
-import * as db from './data.js?v=e4962c7473';
-import { CATS, DOMESTIC, OVERSEAS, SYMBOL, catOf } from './card.js?v=e4962c7473';
-import { product } from './product.js?v=e4962c7473';
-import { homeSync } from './homesync.js?v=e4962c7473';
+import * as db from './data.js?v=e3227b08dd';
+import { CATS, DOMESTIC, OVERSEAS, SYMBOL, catOf } from './card.js?v=e3227b08dd';
+import { product } from './product.js?v=e3227b08dd';
+import { homeSync } from './homesync.js?v=e3227b08dd';
 
 const SUPPLY = ['자체 개발', '랜드사', '에이전시'], KINDS = ['라운드', '외부라운드', '관광', '이동', '휴식'], MEALS = ['조식', '중식', '석식'], CUR = ['KRW', 'USD', 'JPY', 'EUR', 'CNY', 'THB', 'VND', 'MYR', 'PHP', 'IDR', 'TWD'];
 const UNITS = [['인박', '1인 1박'], ['방박', '방 1개 1박 (2인 1실)'], ['라운드', '1인 1라운드'], ['인식', '1인 1끼'], ['인회', '1인 한 번'], ['팀', '팀 전체 한 번']], INCLUDE = [['포함', '포함'], ['선택', '선택 (고르면 더함)'], ['현지 지불', '현지 지불'], ['불포함', '불포함']];

@@ -58,6 +58,15 @@ export const removeProduct = (uid, on) => call('removeProduct', { uid, on: !!on 
 export const putImage = async data => globalThis.TGT_LIVE ? globalThis.TGT_LIVE.putImage(data) : 'practice:' + await call('putImage', { data });
 export const images = ids => call('images', { ids });
 
+// 정산. 저장하면 {"ok":true}, 저장하지 않았으면 {"why":"이유"}를 받는다.
+const dec = v => { const n = Number(String(v ?? '').replace(/[,\s]/g, '')); if (!Number.isFinite(n)) throw new Error('숫자를 확인해 주세요.'); return n; };
+export const books = o => call('books', o);
+export const saveEntry = f => { const mv = f.kind === '옮김'; return call('saveEntry', { kind: f.kind, date: f.date, booking: !mv && f.booking ? int(f.booking) : null, category: f.category, payee: mv ? '' : f.payee, amount: dec(f.amount), currency: f.currency, krw: !mv && f.currency !== 'KRW' && f.krw ? dec(f.krw) : null, wallet: f.wallet, memo: f.memo, twice: !!f.twice, requestId: f.requestId, ...mv && { to_wallet: f.to_wallet, to_currency: f.to_currency, to_amount: dec(f.to_amount) } }); };
+export const setConfirmed = (id, on) => call('setConfirmed', { id: int(id), on: !!on });
+export const saveBill = b => call('saveBill', b);
+export const closeTeam = (booking, on, profit) => call('closeTeam', { booking: int(booking), on: !!on, profit: profit ?? null });
+export const saveOpening = opening => call('saveOpening', { opening });
+
 // 원가와 요금
 export const saveProduct = p => call('saveProduct', p);
 export const previewProduct = (product, o) => call('previewProduct', { product, day: o.day, people: int(o.people), options: o.options, tee: o.tee ? int(o.tee) : null });

@@ -1,5 +1,6 @@
-import * as db from './data.js?v=e4962c7473';
-import { goods, money, extraQty, EXTRA } from './goods.js?v=e4962c7473';
+import * as db from './data.js?v=e3227b08dd';
+import { goods, money, extraQty, EXTRA } from './goods.js?v=e3227b08dd';
+import { settle } from './settle.js?v=e3227b08dd';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -11,7 +12,7 @@ const gap = (a, b) => Math.round((Date.parse(a) - Date.parse(b)) / 864e5);
 const FILTERS = [
   ['all', '전체', () => true], ['late', '잔금 지남', b => b.overdue], ['dep', '예약금 대기', b => b.booking_status === '예약대기'],
   ['ok', '확정', b => b.booking_status === '예약확정'], ['end', '완료·취소', b => ['출발완료', '예약취소'].includes(b.booking_status)]];
-const VIEWS = { list: ['RESERVATIONS', '예약 목록'], sheet: ['EVENT SHEET', '행사표'], plan: ['SCHEDULE', '일정과 인원'], move: ['TRANSPORT', '배차'], goods: ['PRODUCTS & RATES', '상품과 요금'] };
+const VIEWS = { list: ['RESERVATIONS', '예약 목록'], sheet: ['EVENT SHEET', '행사표'], plan: ['SCHEDULE', '일정과 인원'], move: ['TRANSPORT', '배차'], goods: ['PRODUCTS & RATES', '상품과 요금'], settle: ['SETTLEMENT', '정산'] };
 const ICONS = { // 네이비 윤곽선에 골드 포인트
   all: '<ellipse cx="12" cy="19" rx="9" ry="2.6"/><path d="M10 19V3"/><path class="g" d="M10 3.4l7 2.8-7 2.8"/><circle class="g" cx="15.6" cy="17" r="1.5"/>', late: '<circle cx="12" cy="12.5" r="8.5"/><path class="g" d="M12 7.5v5l3.4 2"/>', dep: '<rect x="3" y="6" width="18" height="13" rx="2.4"/><path d="M3 10.2h18"/><path class="g" d="M6.5 15h4"/>',
   ok: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.4"/><path d="M8 3v4M16 3v4M3.5 9.6h17"/><path class="g" d="M8.6 14.8l2.4 2.3 4.4-4.6"/>', end: '<rect x="3.5" y="8" width="17" height="12" rx="2.4"/><path d="M9 8V5.6A1.6 1.6 0 0 1 10.6 4h2.8A1.6 1.6 0 0 1 15 5.6V8"/><path class="g" d="M3.5 13.4h17"/>' };
@@ -46,8 +47,8 @@ function list() {
   const rows = D.bookings.filter(b => f(b) && (!q || hay(b).includes(q)));
   document.querySelectorAll('[data-v]').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === S.view));
   document.body.dataset.view = S.view; $('#eye').textContent = VIEWS[S.view][0]; $('h1').textContent = VIEWS[S.view][1];
-  $('#filters').hidden = ['move', 'goods'].includes(S.view); $('#q').hidden = S.view === 'move'; $('#q').placeholder = S.view === 'goods' ? '상품, 지역 찾기' : '팀, 상품, 예약번호 찾기';
-  if (S.view === 'goods') return GV.view();
+  $('#filters').hidden = ['move', 'goods'].includes(S.view); $('#q').hidden = S.view === 'move'; $('#q').placeholder = S.view === 'goods' ? '상품, 지역 찾기' : S.view === 'settle' ? '팀, 거래처, 내용 찾기' : '팀, 상품, 예약번호 찾기';
+  if (S.view === 'goods') return GV.view(); if (S.view === 'settle') return SV.view();
   if (S.view === 'move') return board();
   if (S.view === 'plan') return plan(rows);
   if (S.view === 'sheet') return sheet(rows);
@@ -385,7 +386,7 @@ function headSum() {
 }
 
 function panel() {
-  const b = cur(), el = $('#panel'), on = !!(b || F || C || R); document.body.classList.toggle('open', on); el.hidden = !on; $('#new').disabled = !D; if (F) return form(); if (C) return headForm(); if (R) return sheetForm(); if (!b) return;
+  const b = cur(), el = $('#panel'), on = !!(b || F || C || R); document.body.classList.toggle('open', on); el.hidden = !on; $('#new').disabled = !D; if (F) return form(); if (C) return headForm(); if (R) return sheetForm(); if (S.view === 'settle') return SV.panel(); if (!b) return;
   const short = Math.max(0, Math.min(b.deposit_total, b.total) - b.paid), off = b.booking_status === '예약취소', dis = busy ? 'disabled' : '';
   el.innerHTML = `<div class="ph"><div><strong>${esc(b.customer_name)}</strong><span class="mute">${esc(b.booking_no)}, ${esc(b.booking_status)}</span></div><button data-close>닫기</button></div>
   <p style="margin-top:10px">${esc(b.product_title)}<br><span class="mute">${day(b.departure_date)} 출발, ${b.people}명, ${b.nights == null ? '' : b.nights + '박'}${b.partner_name ? ', ' + esc(b.partner_name) : ''}</span>${b.customer_phone ? `<br><span class="mute">${esc(b.customer_phone)}</span>` : ''}${b.memo ? `<br><span class="mute">${esc(b.memo)}</span>` : ''}</p>
@@ -398,7 +399,7 @@ function panel() {
     ${b.extras.filter(x => x.pay === '잔금').map(x => `<dt>${esc(x.name)} × ${x.qty}</dt><dd>${won(x.krw)}</dd>`).join('')}
     ${b.adjustment ? `<dt>조정: ${esc(b.adjustment_note)}</dt><dd>${won(b.adjustment)}</dd>` : ''}<dt class="t">판매 총액</dt><dd class="t">${won(b.total)}</dd><dt>1인당</dt><dd>${won(b.per_person)}</dd>${b.extras.filter(x => x.pay === '현지').map((x, i) => `<dt ${i ? '' : 'class="t"'}>현지에서 받기: ${esc(x.name)} × ${x.qty}</dt><dd ${i ? '' : 'class="t"'}>${won(x.krw)}</dd>`).join('')}</dl>
   ${off || b.booking_status === '출발완료' ? '' : `<details id="adj" ${draft.adjOpen ? 'open' : ''}><summary>할인이나 추가 요금 넣기</summary><form id="fa"><label>금액 (할인은 -)<input id="adjv" inputmode="text" value="${esc(draft.adj)}" placeholder="-50,000"></label><label>사유<input id="adjn" maxlength="100" value="${esc(draft.adjNote)}" placeholder="재방문 할인"></label><button class="w" ${dis}>조정 저장</button>${b.adjustment ? '<small class="w mute">새로 저장하면 지금 조정을 대신합니다. 0을 넣으면 없앱니다.</small>' : ''}</form></details>`}
-  <h2>입금과 환불</h2><ul class="pay">${b.ledger.map(l => `<li><span class="${l.voided ? 'void' : ''}">${day(l.date)} ${l.kind === '지출' ? '환불' : '입금'}${l.memo ? `<br><small class="mute">${esc(l.memo)}</small>` : ''}</span><b class="n ${l.voided ? 'void' : ''}">${l.kind === '지출' ? '-' : ''}${won(l.amount)}</b><button data-void="${l.id}" data-on="${l.voided ? 0 : 1}" ${dis}>${l.voided ? '되살리기' : '취소'}</button></li>`).join('') || '<li class="mute">아직 입금이 없습니다.</li>'}</ul>
+  <h2>입금과 환불</h2><ul class="pay">${b.ledger.filter(l => ['여행 대금', '취소 환불'].includes(l.category)).map(l => `<li><span class="${l.voided ? 'void' : ''}">${day(l.date)} ${l.kind === '지출' ? '환불' : '입금'}${l.confirmed || l.voided ? '' : ' <b class="warn">확인 전</b>'}${l.memo ? `<br><small class="mute">${esc(l.memo)}</small>` : ''}</span><b class="n ${l.voided ? 'void' : ''}">${l.kind === '지출' ? '-' : ''}${won(l.amount)}</b><button data-void="${l.id}" data-on="${l.voided ? 0 : 1}" ${dis}>${l.voided ? '되살리기' : '취소'}</button></li>`).join('') || '<li class="mute">아직 입금이 없습니다.</li>'}</ul>
   <h2>새로 적기</h2><form id="fp"><label>구분<select id="pk"><option value="in">입금</option><option value="out" ${draft.kind === 'out' ? 'selected' : ''}>환불</option></select></label><label>날짜<input id="pd" type="date" required max="${D.today}" value="${esc(draft.date)}"></label>
     <label class="w">금액 (원)<input id="pa" inputmode="numeric" autocomplete="off" value="${esc(draft.amount)}" placeholder="0"></label>
     <div class="w quick">${!off && b.balance > 0 ? `${short ? `<button type="button" data-amt="${short}">예약금 ${won(short)}</button>` : ''}<button type="button" data-amt="${b.balance}">남은 금액 전부</button>` : ''}${off && b.paid > 0 ? `<button type="button" data-amt="${b.paid}" data-out>전액 환불</button>` : ''}</div>
@@ -419,7 +420,7 @@ function failText(e) {
 }
 
 async function refresh() {
-  try { const d = await db.load(); D = d; draft ??= newDraft(); if (S.sel && !cur()) S.sel = null; if (F) { list(); $('#new').disabled = false; } else draw(); return true; }
+  try { const [d] = await Promise.all([db.load(), S.view === 'settle' ? SV.load() : null]); D = d; draft ??= newDraft(); if (S.sel && !cur()) S.sel = null; if (F) { list(); $('#new').disabled = false; } else draw(); return true; }
   catch (e) {
     if (D) { toast('새로 불러오지 못했습니다. 화면의 숫자는 이전 값일 수 있습니다.'); return false; }
     $('#sum').textContent = '예약을 불러오지 못했습니다.';
@@ -461,7 +462,7 @@ document.addEventListener('click', e => {
   else if ('requote' in d) requote(true);
   else if ('edit' in d) openForm(cur());
   else if ('askcancel' in d) { draft.cancelOpen = !draft.cancelOpen; panel(); $('#cr')?.focus(); }
-  else if (d.v) { S.view = d.v; if (C || R) { C = R = null; panel(); } if (D) list(); }
+  else if (d.v) { const was = S.view; S.view = d.v; if (C || R) { C = R = null; panel(); } if (D) { list(); if (was !== S.view && [was, S.view].includes('settle')) { panel(); if (S.view === 'settle') SV.start(); } } }
   else if (d.ce) { if (busy) return; F = R = null; S.sel = null; C = { item: d.ce === 'tbd' ? 'am' : d.ce, date: d.d, vals: null }; draw(); $('#panel').scrollTop = 0; $('#panel').focus(); }
   else if (d.step) { C.vals[d.id] = Math.min(999, Math.max(0, (headVal(C.vals[d.id]) ?? 0) + +d.step)); $('#h' + d.id).value = C.vals[d.id]; headSum(); }
   else if (d.all) { C.vals[d.all] = +d.n; $('#h' + d.all).value = d.n; headSum(); }
@@ -488,8 +489,8 @@ document.addEventListener('click', e => {
   else if (d.void) { const id = +d.void, on = d.on === '1'; act(() => db.setVoid(id, on), { msg: on ? '취소했습니다. 줄은 기록으로 남습니다.' : '되살렸습니다.' }, () => act(() => db.setVoid(id, !on), { msg: '되돌렸습니다.' })); }
   else if ('confirm' in d) { const b = cur(); act(() => db.confirmBooking(b.booking_id), { msg: `${b.customer_name} 예약을 확정했습니다.`, none: '확정하지 못했습니다. 예약금과 상태를 확인하세요.' }); }
 });
-function close() { if (busy) return; if (R) { const id = R.id; R = null; draw(); document.querySelector(`.sh .lk[data-r="${id}"]`)?.focus(); return; } if (C) { const c = C; C = null; draw(); document.querySelector(`[data-ce="${c.item}"][data-d="${c.date}"]`)?.focus(); return; } if (F) { const back = F.booking; F = null; qSeq++; draw(); (back ? $('#panel') : $('#new')).focus(); return; } const id = S.sel; S.sel = null; draw(); document.querySelector(`[data-b="${id}"]`)?.focus(); }
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && (S.sel || F || C || R)) close(); });
+function close() { if (busy) return; if (R) { const id = R.id; R = null; draw(); document.querySelector(`.sh .lk[data-r="${id}"]`)?.focus(); return; } if (C) { const c = C; C = null; draw(); document.querySelector(`[data-ce="${c.item}"][data-d="${c.date}"]`)?.focus(); return; } if (F) { const back = F.booking; F = null; qSeq++; draw(); (back ? $('#panel') : $('#new')).focus(); return; } if (S.view === 'settle') return SV.close(); const id = S.sel; S.sel = null; draw(); document.querySelector(`[data-b="${id}"]`)?.focus(); }
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && (S.sel || F || C || R || S.view === 'settle' && SV.open())) close(); });
 document.addEventListener('input', e => {
   const t = e.target;
   if (t.id === 'q') { S.q = t.value; if (C) { C = null; panel(); } if (D) list(); return; }
@@ -555,8 +556,8 @@ document.addEventListener('submit', e => {
   }
 });
 
-const GV = goods({ D: () => D, S, esc, won, day, opt, toast, refresh, failText, list });
+const GV = goods({ D: () => D, S, esc, won, day, opt, toast, refresh, failText, list }), SV = settle({ D: () => D, S, esc, won, day, opt, toast, refresh, failText, draw, endOf });
 const hot = window.claude?.hot;
-hot?.snapshot?.(() => ({ S, draft, F, goods: GV.keep() }));
-const start = d => { if (d?.S) { Object.assign(S, d.S); GV.restore(d.goods); draft = d.draft; F = d.F || null; $('#q').value = S.q; } refresh().then(ok => { if (ok) GV.start(); if (ok && F) { draw(); requote(true); } }); };
+hot?.snapshot?.(() => ({ S, draft, F, goods: GV.keep(), settle: SV.keep() }));
+const start = d => { if (d?.S) { Object.assign(S, d.S); GV.restore(d.goods); SV.restore(d.settle); draft = d.draft; F = d.F || null; $('#q').value = S.q; } refresh().then(ok => { if (ok) GV.start(); if (ok && F) { draw(); requote(true); } }); };
 hot?.ready ? hot.ready(start) : start(hot?.data);

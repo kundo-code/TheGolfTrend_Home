@@ -1,8 +1,8 @@
 // 홈페이지 상품과 맞추기: 상품 목록 위의 안내 줄, 아직 홈페이지에 없는 변경 목록과 내보내기, 상품마다 붙는 표시.
 // 값을 맞추고 내보내는 일은 데이터베이스(db/20, 22번)가 하고, 여기서는 보여 주고 고르기만 한다.
-import * as db from './data.js?v=e4962c7473';
-import { catOf, LODGES, SEASONS, SYMBOL, plain } from './card.js?v=e4962c7473';
-import { cautions, entriesText, faresText } from './fares.js?v=e4962c7473';
+import * as db from './data.js?v=e3227b08dd';
+import { catOf, LODGES, SEASONS, SYMBOL, plain } from './card.js?v=e3227b08dd';
+import { cautions, entriesText, faresText } from './fares.js?v=e3227b08dd';
 
 const NAMES = { category_id: '권역', title: '제목', place: '지역명', title_sub: '제목 보조', meta_desc: '요약 설명', card_media: '카드 사진', card_labels: '리본', prep_text: '사진 위 문구', min_people: '최소 인원', airfare: '항공 포함 여부', period: '기간', stay_nights: '박수', dep_region: '출발 지역', dep_airports: '출발 공항', lodge: '숙소 위치', ticket_service: '항공 발권 서비스',
   rounds: '라운드', stay: '숙박', meals: '식사', flight_time: '비행시간', transfer_time: '이동 시간', hotel_golf_time: '호텔→골프장', meta_wide: '한 줄로 표시', checkpoint_top: '참고사항', checkpoint_top_bg: '참고사항 박스 색', checkpoint_bottom: '주의사항', checkpoint_bottom_bg: '주의사항 박스 색', card_tags: '카드 태그', price_mode: '카드 가격 방식', card_price: '카드 가격', card_price_original: '정가', card_currency: '통화', card_price_from: '"~부터" 표시', price_inquiry: '별도 문의', price_inquiry_text: '문의 문구',

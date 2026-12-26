@@ -1,6 +1,6 @@
 // 상품 등록: 홈페이지에 보일 내용을 카드 순서대로 고치고, 오른쪽에 카드를 바로 보여 준다. 고치면 초안으로 자동 저장한다.
-import * as db from './data.js?v=a1e44f01b0';
-import { DOMESTIC, OVERSEAS, RIBBONS, MONTHS, SEASONS, AIRPORTS, LODGES, SYMBOL, BLANK, ribbonUrl, ribbonNo, ribbonSort, same, catOf, isDomestic, nightsSort, discount, monthsLabel, cardHTML, clean, plain, filled, toStore, toEdit } from './card.js?v=a1e44f01b0';
+import * as db from './data.js?v=69b14fd447';
+import { DOMESTIC, OVERSEAS, RIBBONS, MONTHS, SEASONS, AIRPORTS, LODGES, SYMBOL, BLANK, ribbonUrl, ribbonNo, ribbonSort, same, catOf, isDomestic, nightsSort, discount, monthsLabel, cardHTML, clean, plain, filled, toStore, toEdit } from './card.js?v=69b14fd447';
 
 const TAB = crypto.randomUUID(), NIGHTS = ['1박', '2박', '3박', '4박', '5박', '6박', '장박'], PATTERN = ['조조', '조석', '석석'], DAYS = ['월', '화', '수', '목', '금', '토', '일', '월~화', '월~수', '월~목', '화~목', '일~화', '금~토', '매일출발', '공휴일'];
 const PLACES = [['golf', '골프장'], ['stay', '숙소'], ['food', '맛집'], ['sight', '관광, 쇼핑']], PARTS = ['이미지', '제목', '기본 정보', '라운드·이동', '체크포인트', '가격', '노출', '상세 정보'];
@@ -13,7 +13,7 @@ const diff = (d, b) => { const o = {}; for (const k of Object.keys(BLANK)) if (k
 const over = (b, o) => ({ ...b, ...o, detail: { ...b.detail, ...o?.detail } });
 const num = v => { const s = String(v).replace(/[,\s]/g, ''); return /^\d+(\.\d{1,2})?$/.test(s) ? Number(s) : null; };
 
-export function product({ S, esc, opt, toast, failText, entered, onStatus }) {
+export function product({ S, esc, opt, toast, failText, entered }) {
   let W = null, timer, open = false, sheet = false;   // W: 고치는 중인 상품 { uid, d, rev, n(고친 횟수), dirty, … }
   const $ = s => document.querySelector(s), pics = {}, src = u => pics[u] || (/^(https:|data:image\/)/.test(u || '') ? u : ''), key = () => 'tgt-draft-' + W.uid, id = p => 'p-' + p.replaceAll('.', '-');
   const at = (p, set) => { const k = p.split('.'), l = k.pop(), o = k.reduce((x, y) => x[y], W.d); if (set !== undefined) o[l] = set; return o[l]; };
@@ -48,7 +48,7 @@ export function product({ S, esc, opt, toast, failText, entered, onStatus }) {
   function status() {
     const el = $('#pst'); if (!el) return; const t = W.at?.toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' });
     el.innerHTML = W.fails ? `<span class="warn">저장 실패. 입력한 내용은 그대로 있습니다.</span> <button type="button" data-psave>다시 저장</button>` : W.run ? '저장 중' : W.dirty ? '저장 대기' : W.rev == null ? '아직 저장할 내용이 없습니다.' : !W.base ? `초안 저장됨${t ? ' ' + t : ''}` : count() ? `초안 저장됨${t ? ' ' + t : ''}, 고친 항목 ${count()}개` : '홈페이지와 같습니다.'; el.title = W.fails ? W.err : '';
-    const c = $('#pclash'); if (c) c.hidden = !W.clash; $('#gtitle').textContent = W.d.title.trim() || '새 상품'; onStatus(W.base ? count() : 0);
+    const c = $('#pclash'); if (c) c.hidden = !W.clash; $('#gtitle').textContent = W.d.title.trim() || '새 상품';
   }
 
   /* 화면 */
@@ -64,7 +64,7 @@ export function product({ S, esc, opt, toast, failText, entered, onStatus }) {
   function form() {
     const el = $('#gbody'); if (!el || !W) return; const { d } = W, home = isDomestic(d.category_id), dt = d.detail, rib = d.card_labels, on = n => rib.some(l => ribbonNo(l.url) === n), nights = nightsSort([...NIGHTS, ...d.stay_nights]);
     const manual = d.price_mode === 'manual', best = auto(), cur = Object.keys(SYMBOL).map(c => [c, c]);
-    el.innerHTML = `<div class="pn"><nav aria-label="입력 순서">${PARTS.map((t, i) => `<button type="button" data-pj="${i + 1}">${t}</button>`).join('')}</nav><div class="pr"><span id="pst" role="status"></span><button type="button" class="go" id="hgo" data-hgo hidden>홈페이지에 반영</button></div></div><div id="hpub"></div>
+    el.innerHTML = `<div class="pn"><nav aria-label="입력 순서">${PARTS.map((t, i) => `<button type="button" data-pj="${i + 1}">${t}</button>`).join('')}</nav><span id="pst" role="status"></span></div>
     <p class="note" id="pclash" hidden>다른 창에서도 이 상품을 고치고 있습니다. 나중에 저장한 내용이 남습니다. <button type="button" data-preload>저장된 내용 다시 불러오기</button></p>
     <div class="ed"><div id="pw">
     ${sec(1, `<div class="fd w9"><div class="fl"><span>카드 사진</span></div><div class="acts" style="margin-top:0"><button type="button" data-pfile="card_media">${d.card_media ? '사진 바꾸기' : '사진 고르기'}</button>${d.card_media ? '<button type="button" data-pnull="card_media">사진 빼기</button>' : ''}</div><small>가로 4 대 세로 3이 알맞습니다. 비우면 홈페이지의 권역 대표 사진이 나옵니다.</small></div>

@@ -10394,7 +10394,7 @@ function tgtPubLockUI(){
   lock(document.getElementById('productList'), v=>{ const m = /\((\d+)/.exec(v); return m && (productOverrides[activeProductCat]||[])[+m[1]]; });
   const adv = document.getElementById('advBody'), p = adv && adv.childElementCount ? getAdvProduct() : null; if (!p) return;
   lock(adv, ()=>p); const keys = tgtPubLocked(p); let bar = document.getElementById('tgtPubBar'); if (bar) bar.remove(); if (!keys.length) return;
-  bar = document.createElement('div'); bar.id = 'tgtPubBar'; bar.className = 'admin-info-box'; bar.style.margin = '0 0 12px';
+  bar = document.createElement('div'); bar.id = 'tgtPubBar'; bar.className = 'admin-info-box'; bar.style.margin = '0 0 28px';
   bar.textContent = '🔒 TGT_Management에서 관리하는 항목: '+keys.map(k=>(PIB_UNITS.find(u=>u.k===k)||{}).label||k).join(', ')+'. 이 항목은 TGT_Management에서 고치고, 나머지는 여기서 고칩니다.'; adv.prepend(bar);
 }
 async function pullSiteState(){

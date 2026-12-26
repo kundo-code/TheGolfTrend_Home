@@ -5237,6 +5237,7 @@ body.widgets-compact .widget-box{--widget-default-fc:#000}
 .ai-place-sumacts .ai-del{color:#b42318}
 .ai-legacy{margin:8px 0;padding:10px 12px;border-radius:10px;background:#fff6dc;border:1px solid #e3c383;font-size:.8rem}
 .ai-legacy p{margin:4px 0 8px;color:#5a4208}
+.tgt-locked{opacity:.55;cursor:not-allowed!important;background:repeating-linear-gradient(135deg,rgba(20,37,65,.06) 0 6px,transparent 6px 12px)!important}
 .pib-box{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
 .pib-box.has-new{outline:2px solid #1d6b3e}
 .pib-acts{display:flex;gap:6px;margin-left:auto}
@@ -7445,7 +7446,7 @@ function tgtMaterializeDefaults(catId){ return JSON.parse(JSON.stringify(DEFAULT
 function tgtPersistProductUids(){
   if (!adminSession) return;
   Object.keys(productOverrides||{}).forEach(c=>{ try{ getProducts(c); }catch(e){} });
-  if (_tgtUidDirty){ _tgtUidDirty = false; saveProducts(); }
+  if (_tgtUidDirty || _tgtPubDirty){ _tgtUidDirty = false; _tgtPubDirty = false; saveProducts(); }   // _tgtPubDirty: TGT_Management에서 보낸 값을 저장본에도 남긴다
 }
 const _HTML_TAGS = new Set(['b','i','u','s','em','strong','span','font','br','div','p','a','sub','sup','small','big','mark','strike','ul','ol','li','table','tr','td','th','img']);
 function splitLegacyTitle(t){
@@ -10238,9 +10239,11 @@ function tgtSyncNotice(msg, level){
   }catch(e){}
 }
 function _ssAdminBrowser(){ try{ return localStorage.getItem('kundo_admin_ui')==='1'; }catch(e){ return false; } }
-function _ssRebase(){ try{ _ssBase = _ssClone(collectSiteState()); }catch(e){} }
+function _ssRebase(){ try{ _ssBase = _ssClone(collectSiteState()); }catch(e){}
+  try{ _tgtPubRaw.forEach(([cat, uid, raw])=>{ const l = _ssBase.productOverrides[cat]||[], i = l.findIndex(x=>x && x.uid===uid); if (i>=0) l[i] = raw; }); if (_tgtPubRaw.length) _tgtPubDirty = true; _tgtPubRaw = []; }catch(e){} }
 async function pushSiteState(){
   if (_ssPushing){ _ssPushAgain = true; return; }
+  if (_tgtPubMasked){ if (adminSession) tgtSyncNotice('TGT_Management에서 보낸 값을 받지 못한 상태라 저장하지 않았습니다. 새로고침한 뒤 다시 시도해 주세요.', 'error'); return; }
   const client = getSupabaseClient();
   if (!client) return;
   if (!adminSession){ if (!_ssAdminBrowser()) return;   // 방문자 화면에서는 예전처럼 조용히 넘어간다(관리자 브라우저에서만 알림)
@@ -10329,13 +10332,79 @@ async function pushPlaceMemos(){
     if (del.length){ const { error } = await client.from(PLACE_MEMO_TABLE).delete().in('id', del); if (error) throw error; del.forEach(id=>{ delete _placeMemos[id]; }); }
   }catch(e){ console.error('place memos sync failed', e); }
 }
+// ══ TGT_Management가 맡은 항목 겹쳐 보여 주기 ══════════════════════════════════════════════════════
+// TGT_Management(운영 화면)에서 "홈페이지에 반영"한 값은 kundo_site_state가 아니라 tgt_site_publish 테이블에 따로 들어온다(정해 둔 항목만, 원가·수수료는 없음).
+// 홈페이지는 그 값을 읽어 상품 위에 겹친다. 그래서 오래 열어 둔 관리자 탭이 저장해도 가격이 예전 값으로 되돌아가지 않는다.
+//  · 보낸 항목은 상품마다 p.tgtKeys(홈페이지 항목 이름 목록)로 표시하고 관리자 화면에서 잠근다. 보내지 않은 항목은 지금처럼 홈페이지에서 고친다.
+//  · 관리자가 로그인하면 겹친 값을 홈페이지 저장본에도 한 번 저장해 둔다(연결을 풀어도 같은 값이 남게).
+//  · 테이블이 없으면(연결 전) 아무 일도 하지 않는다. 읽기에 실패하면 두 번 더 시도하고, 그래도 안 되면 이 브라우저가 마지막으로 받은 값을 쓰고, 그것도 없으면 가격 대신 "별도 문의"를 보여 준다.
+const TGT_PUB_TABLE = 'tgt_site_publish', TGT_PUB_KEY = 'kundo_tgt_pub_v1';
+let _tgtPub = null, _tgtPubRaw = [], _tgtPubDirty = false, _tgtPubMasked = false;
+async function tgtPubFetch(client){
+  for (let i=0; i<3; i++){
+    if (i) await new Promise(r=>setTimeout(r, 350*i));
+    try{
+      const { data, error } = await client.from(TGT_PUB_TABLE).select('site_uid,payload');
+      if (!error && Array.isArray(data)) return {ok:true, rows:data};
+      if (error && /PGRST205|42P01|does not exist|schema cache/i.test(String(error.code||'')+' '+String(error.message||''))) return {ok:true, rows:[]};
+    }catch(e){}
+  }
+  return {ok:false, rows:[]};
+}
+function tgtPubMerge(p, pay, cat){ const a = pibApplied(p, pibNormalize(pay, cat).vals, cat); a.tgtKeys = Object.keys(pay).sort(); return a; }
+function tgtPubApply(res){
+  let map = {};
+  if (res && res.ok){ (res.rows||[]).forEach(r=>{ if (r && r.site_uid && r.payload && typeof r.payload==='object') map[r.site_uid] = r.payload; }); try{ localStorage.setItem(TGT_PUB_KEY, JSON.stringify(map)); }catch(e){} }
+  else { try{ map = JSON.parse(localStorage.getItem(TGT_PUB_KEY)||'{}') || {}; }catch(e){ map = {}; } }
+  _tgtPub = map; _tgtPubRaw = []; const failed = !(res && res.ok);
+  try{
+    Object.keys(productOverrides||{}).forEach(cat=>(Array.isArray(productOverrides[cat]) ? productOverrides[cat] : []).forEach((p,i)=>{
+      if (!p || !p.uid) return; let a = p;
+      if (map[p.uid]) a = tgtPubMerge(p, map[p.uid], cat);
+      else if (p.tgtKeys && !failed){ a = _ssClone(p); delete a.tgtKeys; }
+      else if (p.tgtKeys && p.tgtKeys.includes('from') && !p.priceInquiry){ a = _ssClone(p); a.priceInquiry = true; _tgtPubMasked = true; }
+      if (a!==p && !_ssSameProduct(a, p, cat)){ productOverrides[cat][i] = a; if (!_tgtPubMasked) _tgtPubRaw.push([cat, p.uid, p]); }
+    }));
+    localStorage.setItem(PROD_KEY, JSON.stringify(productOverrides));
+  }catch(e){ console.error('tgt publish overlay failed', e); }
+}
+function tgtPubLocked(p){ return (p && _tgtPub && _tgtPub[p.uid]) ? Object.keys(_tgtPub[p.uid]) : []; }
+// 저장하기 직전에 잠긴 항목을 보낸 값으로 맞춘다 — 어떤 입력칸으로 고쳤든 잠긴 항목은 여기서 바뀌지 않는다. 복제본처럼 연결되지 않은 상품의 표시는 지운다
+function tgtPubEnforce(){
+  if (!_tgtPub) return; const hit = [];
+  Object.keys(productOverrides||{}).forEach(cat=>(Array.isArray(productOverrides[cat]) ? productOverrides[cat] : []).forEach(p=>{
+    if (!p) return; const pay = _tgtPub[p.uid];
+    if (!pay){ if (p.tgtKeys && !_tgtPubMasked) delete p.tgtKeys; return; }
+    const a = tgtPubMerge(p, pay, cat); if (_ssSameProduct(a, p, cat)) return;
+    Object.keys(p).forEach(k=>{ if (!(k in a)) delete p[k]; }); Object.assign(p, a); hit.push(p.title||'상품');
+  }));
+  if (hit.length){ tgtSyncNotice('"'+hit[0]+'"의 이 항목은 TGT_Management에서 관리합니다. 여기서 고친 값은 적용하지 않았습니다.', 'warn'); setTimeout(()=>{ try{ if (document.getElementById('advOverlay').classList.contains('show')) renderAdvBody(); }catch(e){} try{ renderProductAdmin(); }catch(e){} }, 0); }
+}
+// 관리자 화면에서 잠긴 항목의 입력칸을 끄고 이유를 보여 준다(기본 목록·고급 편집). 입력칸은 안에 적힌 처리 함수 이름으로 찾는다
+const TGT_PUB_HANDLERS = [
+  [/^updateAdvField\('(\w+)'/, m=>m[1]], [/^updateProduct\(\d+,\s*'(\w+)'/, m=>m[1]], [/^toggleProductMonths(Basic|Multi)\(/, ()=>'months'], [/^toggleProductSeason(Basic|Tag)\(/, ()=>'seasonTags'],
+  [/^(toggle|add)StayNight\(-1\b/, ()=>'stayNights'], [/^toggleLabelMulti\(-1,\s*'(\w+)'/, m=>m[1]], [/^updatePriceEntryLabel\(-1,\s*'(arrAirport|flightNo)'/, m=>m[1]], [/^toggleFromDay\(/, ()=>'fromDay']
+];
+function tgtPubLockUI(){
+  if (!_tgtPub || !adminSession) return;
+  const lock = (root, productOf)=>{ if (!root) return; root.querySelectorAll('[onchange],[oninput],[onclick],[onblur]').forEach(el=>{
+    for (const a of ['onchange','oninput','onclick','onblur']){ const v = (el.getAttribute(a)||'').trim(); if (!v) continue;
+      for (const [re, key] of TGT_PUB_HANDLERS){ const m = re.exec(v); if (!m) continue; if (!tgtPubLocked(productOf(v)).includes(key(m))) continue;
+        el.classList.add('tgt-locked'); el.title = 'TGT_Management에서 관리하는 항목입니다'; if ('disabled' in el) el.disabled = true; else { el.setAttribute('contenteditable','false'); el.style.pointerEvents = 'none'; } } } }); };
+  lock(document.getElementById('productList'), v=>{ const m = /\((\d+)/.exec(v); return m && (productOverrides[activeProductCat]||[])[+m[1]]; });
+  const adv = document.getElementById('advBody'), p = adv && adv.childElementCount ? getAdvProduct() : null; if (!p) return;
+  lock(adv, ()=>p); const keys = tgtPubLocked(p); let bar = document.getElementById('tgtPubBar'); if (bar) bar.remove(); if (!keys.length) return;
+  bar = document.createElement('div'); bar.id = 'tgtPubBar'; bar.className = 'admin-info-box'; bar.style.margin = '0 0 12px';
+  bar.textContent = '🔒 TGT_Management에서 관리하는 항목: '+keys.map(k=>(PIB_UNITS.find(u=>u.k===k)||{}).label||k).join(', ')+'. 이 항목은 TGT_Management에서 고치고, 나머지는 여기서 고칩니다.'; adv.prepend(bar);
+}
 async function pullSiteState(){
   const client=getSupabaseClient();
   if (!client) return false;
   try{
-    const { data, error } = await client.from(SITE_STATE_TABLE).select('data,updated_at').eq('id',1).maybeSingle();
+    const [{ data, error }, pub] = await Promise.all([client.from(SITE_STATE_TABLE).select('data,updated_at').eq('id',1).maybeSingle(), tgtPubFetch(client)]);
     if (error || !data) return false;
     applySiteState(data.data);
+    tgtPubApply(pub);
     _ssVer = data.updated_at || null;
     return true;
   }catch(e){ console.error('site state pull failed', e); return false; }
@@ -12677,7 +12746,7 @@ function saveAiPlaces(){try{localStorage.setItem(AI_PLACES_KEY,JSON.stringify(ai
 function saveImages(){try{localStorage.setItem(IMG_KEY,JSON.stringify(imageOverrides))}catch(e){alert('저장 공간 부족')}queueSiteStateSync();}
 function saveCalHidden(){try{localStorage.setItem(CAL_HIDDEN_KEY,JSON.stringify(calHiddenOverrides))}catch(e){alert('저장 공간 부족')}queueSiteStateSync();}
 function saveImageHidden(){try{localStorage.setItem(IMG_HIDDEN_KEY,JSON.stringify(imageHiddenOverrides))}catch(e){alert('저장 공간 부족')}queueSiteStateSync();}
-function saveProducts(){try{localStorage.setItem(PROD_KEY,JSON.stringify(productOverrides))}catch(e){alert('저장 공간 부족')}queueSiteStateSync();}
+function saveProducts(){try{tgtPubEnforce()}catch(e){console.error(e)}try{localStorage.setItem(PROD_KEY,JSON.stringify(productOverrides))}catch(e){alert('저장 공간 부족')}queueSiteStateSync();}
 function saveLinks(){try{localStorage.setItem(LINK_KEY,JSON.stringify(linkOverrides))}catch(e){alert('저장 공간 부족')}queueSiteStateSync();}
 function saveLinkActive(){try{localStorage.setItem(LINK_ACTIVE_KEY,JSON.stringify(linkActiveOverrides))}catch(e){alert('저장 공간 부족')}queueSiteStateSync();}
 function saveCustomLinks(){try{localStorage.setItem(CUSTOM_LINKS_KEY,JSON.stringify(customLinkItems))}catch(e){alert('저장 공간 부족')}queueSiteStateSync();}
@@ -20629,7 +20698,7 @@ function duplicateProduct(idx){
   }
   const clone = JSON.parse(JSON.stringify(productOverrides[activeProductCat][idx]));
   clone.title = (clone.title||'') + ' (복제)';
-  delete clone.uid; // 복제본은 새 상품 — 고유번호를 새로 받는다
+  delete clone.tgtKeys; delete clone.uid; // 복제본은 새 상품 — 고유번호를 새로 받는다
   clone.editorsPick = false; // 복제본이 원본과 함께 EDITOR'S PICK에 중복 노출되지 않도록 기본값으로 되돌림
   clone.editorsPickPopup = false;
   delete clone.editorsPickPopupOrder; // 복제본은 순서 번호를 이어받지 않는다
@@ -24343,7 +24412,7 @@ function pibLabelKeys(v, w){
   const all = Object.values(CARD_LABEL_META), got = pibListOf(all.map(m=>m.key))(v, w); if (!got) return undefined;
   const used = new Set(); return got.filter(k=>{ const m = all.find(x=>x.key===k), g = m.type==='grade' ? 'grade' : (m.group||k); if (used.has(g)){ w('같은 종류의 레이블은 하나만 됩니다: '+m.name); return false; } used.add(g); return true; }).sort();
 }
-function pibFees(v, w){ if (!Array.isArray(v)) return undefined; return v.slice(0,80).filter(f=>f && typeof f==='object').map(f=>f.kind==='divider' ? {kind:'divider', showLine:!!f.showLine} : (f.kind==='group' ? {kind:'group', title:pibRich(f.title)||''} : {kind:'item', label:pibRich(f.label)||'', amount:pibRich(f.amount)||''})); }
+function pibFees(v, w){ if (!Array.isArray(v)) return undefined; return v.slice(0,80).filter(f=>f && typeof f==='object').map(f=>f.kind==='divider' ? {kind:'divider', showLine:!!f.showLine} : (f.kind==='group' ? {kind:'group', title:pibRich(f.title)||''} : Object.assign({kind:'item', label:pibRich(f.label)||'', amount:pibRich(f.amount)||''}, Number(f.indent)>0 ? {indent:Math.min(3, Number(f.indent))} : {}))); }
 function pibMedia(v){ if (!v || typeof v!=='object') return undefined; const u = pibUrl(v.url), t = v.type==='video' ? 'video' : (v.type==='image' || v.type===undefined ? 'image' : ''); return u && t ? {type:t, url:u} : undefined; }
 function pibGallery(v, w){ if (!Array.isArray(v)) return undefined; const out = v.map(g=>pibUrl(g && typeof g==='object' ? g.url : g)).filter(Boolean); if (out.length<v.length) w('https 주소가 아닌 이미지 '+(v.length-out.length)+'개를 뺐습니다'); return out.slice(0,60).map(url=>({url})); }
 // 받는 항목 — [칸, 화면 이름, 정리 함수, {get,set}(단순 칸이 아니면), {ov:해외 전용}]
@@ -24425,6 +24494,8 @@ function pibLoad(force){
   })();
   return _pibLoading;
 }
+// 상품 목록·고급 편집을 다시 그릴 때마다 TGT_Management가 맡은 항목을 잠근다
+['renderProductAdmin','renderAdvBody'].forEach(n=>{ const draw = window[n]; window[n] = function(){ const r = draw.apply(this, arguments); try{ tgtPubLockUI(); }catch(e){ console.error(e); } return r; }; });
 function renderPibPanel(noLoad){
   const el = document.getElementById('pibPanel'), badge = document.getElementById('pibTabBadge'), n = (_pibRows||[]).filter(r=>r.status==='pending').length;
   if (badge){ badge.hidden = !n; badge.textContent = n ? String(n) : ''; }

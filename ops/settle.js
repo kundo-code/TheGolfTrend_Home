@@ -1,5 +1,5 @@
 // 정산 화면: 팀별 정산, 입출금 장부, 월별 합계와 팀 하나의 정산 칸. 계산은 모두 데이터베이스(db/25_settlement.sql)가 하고 여기서는 보여 주고 적기만 한다.
-import * as db from './data.js?v=e3227b08dd';
+import * as db from './data.js?v=0a5f4135fe';
 
 const LABEL = { KRW: '원', MYR: 'RM', USD: '달러' }, HQ = '본사 통장', SITE = '현지 현금';
 const CATS = { 수입: ['여행 대금', '거래처 환불 받음', '송영비', '현장 판매', '기타 수입'], 지출: ['거래처 송금', '취소 환불', '여행사 수수료', '여행자보험', '식대·식료품', '차량·주유', '현지 수당', '소모품·사무용품', '교통비', '수수료·구독료', '세금·보험료', '기타 지출'] };
@@ -11,13 +11,14 @@ const uuid = () => crypto.randomUUID(), nextM = (m, n) => { const [y, k] = m.spl
 
 export function settle({ D, S, esc, won, day, opt, toast, failText, refresh, draw, endOf }) {
   const $ = s => document.querySelector(s), cash = (n, c) => c === 'KRW' ? won(Math.round(n)) : `${fmt(n)} ${curName(c)}`;
-  let B = null, busy = false, F = null, N = null;   // B: 데이터베이스가 계산한 내용, F: 새로 적는 거래, N: 새로 적는 청구액
+  let B = null, busy = false, F = null, N = null, H = null;   // B: 데이터베이스가 계산한 내용, F: 새로 적는 거래, N: 새로 적는 청구액, H: 여권번호 지우기를 미루는 이유
   let T = { tab: 'team', f: 'all', team: null, doc: false, month: null, w: '', un: false, cur: '', quarter: null, open: false, closed: true };
   const blank = (kind = '수입') => ({ kind, date: D().today, booking: '', category: { 수입: '여행 대금', 지출: '거래처 송금', 옮김: '' }[kind], payee: '', amount: '', krw: '', currency: 'KRW', wallet: HQ, memo: '', to_wallet: SITE, to_currency: 'MYR', to_amount: '', twice: false, requestId: uuid() });
   const curs = () => ['KRW', ...new Set(['MYR', 'USD', ...D().fx.map(f => f.currency)])], rate = c => c === 'KRW' ? 1 : D().fx.find(f => f.currency === c)?.rate || null;
   async function load() { T.month ??= D()?.today.slice(0, 7) ?? new Date(Date.now() + 324e5).toISOString().slice(0, 7); B = await db.books({ month: T.month, team: T.doc ? T.team : null }); }
   const teams = () => B.teams.map(t => { const b = D().bookings.find(x => x.booking_id === t.booking_id); if (!b) return null; const end = endOf(b), off = t.booking_status === '예약취소', stage = t.closed ? 3 : off ? 5 : t.booking_status === '예약대기' ? 4 : end < D().today ? 2 : b.departure_date <= D().today ? 1 : 0; return { ...t, b, end, off, stage, id: t.booking_id, ask: t.balance - t.wait_in, name: b.customer_name }; }).filter(Boolean);
-  const listed = () => teams().filter(c => c.stage !== 4 && (!c.off || c.revenue || c.owe || c.cost || c.extra || c.held || c.wait_n)), team = id => teams().find(c => c.id === Number(id));
+  const pass = c => D().pass?.[c.id] || { n: 0, names: 0, rows: [] };   // 여권번호의 상태(26번). 번호 자체는 여기로 오지 않는다
+  const listed = () => teams().filter(c => c.stage !== 4 && (!c.off || c.revenue || c.owe || c.cost || c.extra || c.held || c.wait_n || pass(c).n)), team = id => teams().find(c => c.id === Number(id));
   const sum = (a, k) => a.reduce((s, x) => s + Math.max(0, x[k]), 0), flow = m => B.months.filter(r => r.m === m && !HELD.includes(r.category)).reduce((s, r) => s + (r.kind === '수입' ? 1 : -1) * r.krw, 0);
 
   function cards() {
@@ -85,7 +86,7 @@ export function settle({ D, S, esc, won, day, opt, toast, failText, refresh, dra
   // 팀 하나의 정산
   function panel() {
     const el = $('#panel'), c = B && T.team && team(T.team); document.body.classList.toggle('open', !!c); el.hidden = !c; if (!c) return;
-    const off = !!c.closed, dis = busy ? 'disabled' : '', y = el.scrollTop, done = [['받을 돈이 없음', c.balance === 0], ['보낼 돈이나 돌려받을 돈이 없음', !c.no_rate && c.owe === 0 && c.bill_refund === 0], ['확인할 거래가 없음', !c.wait_n], c.off ? ['취소한 예약임', true] : ['여행이 끝남', c.stage >= 2 && c.stage < 4]], W = B.waiting.filter(r => r.booking === c.id);
+    const off = !!c.closed, dis = busy ? 'disabled' : '', y = el.scrollTop, done = [['받을 돈이 없음', c.balance === 0], ['보낼 돈이나 돌려받을 돈이 없음', !c.no_rate && c.owe === 0 && c.bill_refund === 0], ['확인할 거래가 없음', !c.wait_n], c.off ? ['취소한 예약임', true] : ['여행이 끝남', c.stage >= 2 && c.stage < 4], ...pass(c).had ? [[pass(c).hold ? '여권번호 지우기를 미룸' : '여권 사진과 사본을 지움', !!(pass(c).hold || pass(c).copies)]] : []], W = B.waiting.filter(r => r.booking === c.id);
     el.innerHTML = `<div class="ph"><div><strong>${esc(c.name)}</strong><span class="mute">${esc(c.b.product_title)}, ${c.b.people}명<br>${day(c.b.departure_date)} ~ ${day(c.end)}, ${STAGE[c.stage]}</span></div><button data-close>닫기</button></div>
     <div class="due"><span>${off ? '확정한 이익' : '예상 이익'}</span><strong>${c.no_rate ? '미정' : won(c.profit)}</strong><span class="mute">${c.no_rate ? '상품·요금 화면에서 환율을 넣어 주세요.' : `1인당 ${won(Math.round(c.profit / c.b.people))}${c.revenue ? `, 판매액의 ${(c.profit / c.revenue * 100).toFixed(1)}%` : ''}`}</span></div>
     <h2>받을 돈</h2><dl><dt>${c.off ? '취소 뒤 돌려주지 않은 돈' : '판매 총액'}</dt><dd>${won(c.revenue)}</dd>${c.b.adjustment && !c.off ? `<dt>그 가운데 조정: ${esc(c.b.adjustment_note)}</dt><dd>${won(c.b.adjustment)}</dd>` : ''}<dt>받은 돈 (환불 뺌)</dt><dd>${won(c.paid)}</dd><dt class="t">${c.balance < 0 ? '더 받은 금액' : '남은 금액'}</dt><dd class="t ${c.b.overdue || c.balance < 0 ? 'warn' : ''}">${won(Math.abs(c.balance))}</dd></dl>
@@ -94,8 +95,15 @@ export function settle({ D, S, esc, won, day, opt, toast, failText, refresh, dra
     ${c.open_lines.length ? `<div class="bill"><div><b>${c.bills.length ? '청구액을 안 적은 원가' : '견적 원가'}</b><b>${won(c.est)}</b></div><dl>${c.open_lines.map(l => `<dt>${esc(l.name)}</dt><dd>${won(l.amount)}</dd>`).join('')}</dl><p class="mute"><small>거래처가 청구한 금액을 적기 전까지는 견적 금액으로 계산합니다.</small></p></div>` : !c.bills.length ? '<p class="mute">적힌 원가가 없습니다.</p>' : ''}${c.loose ? `<p class="mute">청구액 없이 보낸 돈 ${won(c.loose)}</p>` : ''}
     ${off ? '' : N ? billForm(c) : `<div class="acts"><button data-s="nbill" ${dis}>거래처 청구액 적기</button><button data-s="goto" data-x="지출" ${dis}>보낸 돈 적기</button></div>`}
     <h2>이익 계산</h2><dl><dt>판매 총액</dt><dd>${won(c.revenue)}</dd><dt>거래처와 여행사에 줄 돈</dt><dd>${c.no_rate ? '미정' : `−${won(c.cost)}`}</dd><dt>현장 수입과 비용</dt><dd>${c.extra >= 0 ? '+' : '−'}${won(Math.abs(c.extra))}</dd><dt class="t">이익</dt><dd class="t">${c.no_rate ? '미정' : won(c.profit)}</dd></dl>${c.held ? `<p class="mute sp"><small>${c.held > 0 ? `맡은 돈 ${won(c.held)}은 골프장 등에 전달할 돈이라` : `대신 내준 돈 ${won(-c.held)}은 돌려받을 돈이라`} 이익에 넣지 않았습니다.</small></p>` : ''}
-    <h2>정산 마감</h2>${off ? `<p>${day(c.closed)}에 마감했습니다. 이 팀의 거래와 금액은 바뀌지 않습니다.</p><div class="acts"><button data-s="open" ${dis}>다시 열기</button></div>` : `<ul class="chk">${done.map(([n, ok]) => `<li><span class="${ok ? 'yes' : 'no'}">${ok ? '✓' : ''}</span>${n}</li>`).join('')}</ul><button class="go" data-s="shut" ${done.every(x => x[1]) && !busy ? '' : 'disabled'}>이익 ${won(c.profit)}으로 마감</button>`}
+    ${passBox(c, off, dis)}<h2>정산 마감</h2>${off ? `<p>${day(c.closed)}에 마감했습니다. 이 팀의 거래와 금액은 바뀌지 않습니다.</p><div class="acts"><button data-s="open" ${dis}>다시 열기</button></div>` : `<ul class="chk">${done.map(([n, ok]) => `<li><span class="${ok ? 'yes' : 'no'}">${ok ? '✓' : ''}</span>${n}</li>`).join('')}</ul><button class="go" data-s="shut" ${done.every(x => x[1]) && !busy ? '' : 'disabled'}>이익 ${won(c.profit)}으로 마감</button>${!pass(c).hold && gone(c) ? `<p class="warn sp"><small>마감하면 ${gone(c)}이 지워지고 되돌릴 수 없습니다.</small></p>` : ''}`}
     <h2>정산서</h2><button data-s="doc" aria-expanded="${T.doc}">${T.doc ? '접기' : '미리보기'}</button>${T.doc ? doc(c) : ''}`; el.scrollTop = y;
+  }
+  const gone = c => [pass(c).n ? `여권번호 ${pass(c).n}명분` : '', pass(c).names ? `영문 이름 ${pass(c).names}명분` : ''].filter(Boolean).join('과 ');
+  function passBox(c, off, dis) {
+    const a = pass(c); if (!a.had && !a.names) return '';
+    return `<h2>여권번호</h2>${gone(c) ? `<p>${gone(c)} 보관 중입니다. ${a.hold ? '' : `정산을 마감하면 지우고, 마감하지 않아도 ${day(a.due)}에 자동으로 지웁니다.`}</p>` : a.erased ? `<p>${day(a.erased)}에 번호를 지웠습니다.</p>` : ''}
+      ${a.had ? `<label class="ck"><input type="checkbox" id="s-copies" ${a.copies ? 'checked' : ''} ${dis}>카카오톡, 사진첩, PC, 메일의 여권 사진을 지웠고 업체에 보낸 사본도 확인했음</label>` : ''}
+      ${a.hold ? `<p class="warn">지우기를 미룬 이유: ${esc(a.hold)}</p><div class="acts"><button data-s="unhold" ${dis}>${a.shut ? '이유가 끝나 지금 지우기' : '미루기 끝내기'}</button></div>` : gone(c) ? `<details id="s-hd" ${H != null ? 'open' : ''}><summary>분쟁이나 사고로 더 보관해야 하면</summary><form id="s-fh"><label>이유<input id="s-hold" maxlength="200" autocomplete="off" value="${esc(H || '')}"></label><button ${dis}>지우기 미루기</button></form></details>` : ''}`;
   }
   function billForm(c) {
     return `<form id="s-fb" class="nb">${c.open_lines.length ? `<fieldset class="w"><legend>이 청구서에 들어 있는 원가</legend>${c.open_lines.map((l, i) => `<label class="ck"><input type="checkbox" data-cv="${i}" ${N.covers.includes(l.name) ? 'checked' : ''}>${esc(l.name)} ${won(l.amount)}</label>`).join('')}</fieldset>` : ''}<label class="w">거래처<input id="n-payee" data-n="payee" list="s-who2" maxlength="60" autocomplete="off" value="${esc(N.payee)}"></label><datalist id="s-who2">${B.payees.map(x => `<option value="${esc(x)}">`).join('')}</datalist>
@@ -132,7 +140,7 @@ export function settle({ D, S, esc, won, day, opt, toast, failText, refresh, dra
     const again = () => document.querySelector(`[data-s="${b.dataset.s}"]${x == null ? '' : `[data-x="${x}"]`}`)?.focus();
     ({ tab: () => { T.tab = x; T.f = 'all'; T.un = false; draw(); again(); }, all: () => { T.f = 'all'; draw(); },
       card: () => { if (x === 'wait') { T.un = !(T.tab === 'led' && T.un); T.tab = 'led'; } else if (x === 'diff') T.tab = 'mon'; else { T.f = T.tab === 'team' && T.f === x ? 'all' : x; T.tab = 'team'; } draw(); again(); },
-      team: () => { const was = T.doc; T.team = +x; T.doc = false; N = null; draw(); $('#panel').scrollTop = 0; $('#panel').focus({ preventScroll: true }); if (was) B.team_rows = []; },
+      team: () => { const was = T.doc; T.team = +x; T.doc = false; N = H = null; draw(); $('#panel').scrollTop = 0; $('#panel').focus({ preventScroll: true }); if (was) B.team_rows = []; },
       mon: () => { T.month = nextM(T.month, +x); reread(again); }, q: () => { T.quarter = nextM(T.quarter, +x); draw(); again(); }, w: () => { T.w = x; draw(); again(); }, cur: () => { T.cur = x; draw(); again(); },
       kind: () => { F = { ...blank(x), date: F.date, booking: x === '옮김' ? '' : F.booking, memo: F.memo }; draw(); again(); }, chip: () => { fill(chips()[x][1]); draw(); $('#e-amount').focus(); },
       void: () => setVoid(+x, b.dataset.on === '1'), okb: () => setOk(+x, true),
@@ -140,16 +148,18 @@ export function settle({ D, S, esc, won, day, opt, toast, failText, refresh, dra
       send: () => { const l = c.bills.find(y => y.id === x), o = { kind: '지출', category: l.what === '여행사 수수료' ? '여행사 수수료' : '거래처 송금', booking: String(c.id), payee: l.payee, currency: l.currency, wallet: l.currency === 'MYR' ? SITE : HQ }; if (l.currency !== 'KRW') write({ ...o, amount: fmt(l.rest) }); else pay({ ...o, amount: l.rest }, `${l.payee} ${won(l.rest)} 보냄을 장부에 적었습니다.`); },
       goto: () => write({ kind: x, booking: String(c.id) }), nbill: () => { N = { id: uuid(), payee: '', amount: '', currency: 'KRW', covers: [] }; panel(); ($('[data-cv]') || $('#n-payee')).focus(); }, nclose: () => { N = null; panel(); $('[data-s=nbill]')?.focus(); },
       drop: () => run(() => db.saveBill({ id: x, drop: true }), '청구액을 지웠습니다.'),
-      shut: () => run(() => db.closeTeam(c.id, true, c.profit), `${c.name} 정산을 마감했습니다.`, () => run(() => db.closeTeam(c.id, false), '되돌렸습니다.')), open: () => run(() => db.closeTeam(c.id, false), '정산을 다시 열었습니다.'),
+      shut: () => { const g = !pass(c).hold && gone(c); run(() => db.closeTeam(c.id, true, c.profit), `${c.name} 정산을 마감했습니다.${g ? ` 지운 것: ${g}.` : ''}`, () => run(() => db.closeTeam(c.id, false), g ? '정산만 되돌렸습니다. 지운 번호는 돌아오지 않습니다.' : '되돌렸습니다.')); },
+      unhold: () => run(() => db.passportHold(c.id, ''), pass(c).shut ? '여권번호를 지웠습니다.' : '미루기를 끝냈습니다. 정해진 날에 지웁니다.'), open: () => run(() => db.closeTeam(c.id, false), '정산을 다시 열었습니다.'),
       doc: () => { T.doc = !T.doc; if (T.doc) reread(again); else { panel(); again(); } } })[b.dataset.s]?.();
   });
   document.addEventListener('input', e => {
     const t = e.target, d = t.dataset || {}; if (S.view !== 'settle') return;
-    if (d.e && F && t.tagName === 'INPUT') { F[d.e] = t.value; if (['amount', 'date'].includes(d.e)) F.twice = false; if (d.e === 'amount' && $('#e-krw')) $('#e-krw').placeholder = krwHint(); } else if (d.n && N) N[d.n] = t.value;
+    if (d.e && F && t.tagName === 'INPUT') { F[d.e] = t.value; if (['amount', 'date'].includes(d.e)) F.twice = false; if (d.e === 'amount' && $('#e-krw')) $('#e-krw').placeholder = krwHint(); } else if (d.n && N) N[d.n] = t.value; else if (t.id === 's-hold') H = t.value;
   });
   document.addEventListener('change', e => {
     const t = e.target, d = t.dataset || {}; if (S.view !== 'settle' || !B) return;
     if (t.id === 's-un') { T.un = t.checked; draw(); $('#s-un').focus(); } else if (t.id === 's-closed') { T.closed = t.checked; draw(); $('#s-closed').focus(); }
+    else if (t.id === 's-copies') run(() => db.passportCopies(T.team, t.checked), t.checked ? '여권 사진과 사본을 확인했다고 적었습니다.' : '확인을 취소했습니다.');
     else if (d.ok) setOk(+d.ok, t.checked);
     else if (d.bill) { const b = team(T.team).bills.find(x => x.id === d.bill), n = num(t.value); if (clean(t.value) === '' || !(Number(clean(t.value)) >= 0)) { t.value = fmt(b.amount); toast('청구액은 0 이상의 숫자로 적어 주세요.'); } else if (n !== b.amount) setBill(b.id, n, b.amount); }
     else if (d.cv != null) { const c = team(T.team); N.covers = [...document.querySelectorAll('[data-cv]:checked')].map(x => c.open_lines[x.dataset.cv].name); if (N.currency === 'KRW') { const s = c.open_lines.filter(l => N.covers.includes(l.name)).reduce((a, l) => a + l.amount, 0); N.amount = $('#n-amount').value = s ? fmt(s) : ''; } if (N.covers.length === 1 && N.covers[0] === AGENT && !N.payee && c.b.partner_name) N.payee = $('#n-payee').value = c.b.partner_name; }
@@ -163,6 +173,7 @@ export function settle({ D, S, esc, won, day, opt, toast, failText, refresh, dra
   document.addEventListener('submit', e => {
     if (S.view !== 'settle' || !/^s-f/.test(e.target.id)) return; e.preventDefault(); e.stopImmediatePropagation(); if (busy) return; const stop = (m, id) => { toast(m); $(id)?.focus(); };
     if (e.target.id === 's-fo') { const v = x => num($(`[data-op="${x}"]`).value), o = { from: $('#s-of').value, hq: v('hq'), site: { KRW: v('KRW'), MYR: v('MYR'), USD: v('USD') } }, was = B.opening; run(() => db.saveOpening(o), '시작 금액을 저장했습니다.', () => run(() => db.saveOpening(was), '되돌렸습니다.'), () => { T.open = false; }); return; }
+    if (e.target.id === 's-fh') { const v = (H || '').trim(), id = T.team; if (!v) return stop('더 보관해야 하는 이유를 적어 주세요.', '#s-hold'); run(() => db.passportHold(id, v), '지우기를 미뤘습니다. 이유가 끝나면 여기서 지워 주세요.', null, () => { H = null; }); return; }
     if (e.target.id === 's-fb') { const n = num(N.amount), c = team(T.team); if (!N.payee.trim()) return stop('거래처를 적어 주세요.', '#n-payee'); if (clean(N.amount) === '' || !(Number(clean(N.amount)) >= 0)) return stop('청구액을 적어 주세요.', '#n-amount'); run(() => db.saveBill({ ...N, booking: c.id, amount: n, what: N.covers.length === 1 && N.covers[0] === AGENT ? '여행사 수수료' : N.covers.join(', ').slice(0, 100) }), `${N.payee.trim()} 청구액을 저장했습니다.`, null, () => { N = null; }); return; }
     const a = num(F.amount), c = F.booking && team(F.booking); if (!(a > 0) || F.currency === 'KRW' && a % 1) return stop('금액을 적어 주세요.', '#e-amount');
     if (F.kind === '옮김') { if (!(num(F.to_amount) > 0)) return stop('받은 금액을 적어 주세요.', '#e-to_amount'); if (F.wallet === F.to_wallet && F.currency === F.to_currency) return stop('보낸 곳과 받은 곳이 같습니다.', '#e-to_wallet'); }

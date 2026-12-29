@@ -1,6 +1,6 @@
-import * as db from './data.js?v=e3227b08dd';
-import { goods, money, extraQty, EXTRA } from './goods.js?v=e3227b08dd';
-import { settle } from './settle.js?v=e3227b08dd';
+import * as db from './data.js?v=0a5f4135fe';
+import { goods, money, extraQty, EXTRA } from './goods.js?v=0a5f4135fe';
+import { settle } from './settle.js?v=0a5f4135fe';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -181,9 +181,9 @@ const COLS = (() => {
     ['항공 IN', '편명', b => air(b, '픽업')[1], '>in'], ['항공 IN', '랜딩시간', b => air(b, '픽업')[2], '>in'], ['항공 OUT', '편명', b => air(b, '샌딩')[1], '>out'], ['항공 OUT', '이륙시간', b => air(b, '샌딩')[2], '>out'],
     ['', '주요/특이 사항', b => `<span class="memo">${esc(b.memo || '-')}</span>`, 'memo']];
 })();
-const PCOL = ['성별', '이름', '객실 No.', 'Passport'], maskPass = s => s ? '•••' + esc(s.slice(-3)) : '-';
-const person = (b, n) => b.ppl.find(p => p.seq === n) || {}, partySize = b => Math.max(b.people, ...b.ppl.map(p => p.seq)), named = b => b.ppl.filter(p => p.name).length;
-const pcells = (b, n) => { const p = person(b, n), x = (v, c) => `<td><button class="cb" data-r="${b.booking_id}" data-k="p${n}-${c}" aria-label="${esc(b.customer_name)} ${n}번 ${{ gender: '성별', name: '이름', room_no: '객실', passport_no: '여권' }[c]} 고치기">${v}</button></td>`; return x(p.gender ? `<b class="g${p.gender}">${p.gender}</b>` : '-', 'gender') + x(p.name ? esc(p.name) : '<span class="mute">미정</span>', 'name') + x(esc(p.room_no || '-'), 'room_no') + x(maskPass(p.passport_no), 'passport_no'); };
+const PCOL = ['성별', '이름', '객실 No.', 'Passport'], passOf = b => D.pass?.[b.booking_id] || { n: 0, rows: [] }, passRow = (b, n) => passOf(b).rows.find(r => r.seq === n), maskPass = r => r?.tail ? '•••' + esc(r.tail) : r?.gone ? '<span class="mute">지움</span>' : '-';
+const person = (b, n) => b.ppl.find(p => p.seq === n) || {}, partySize = b => Math.max(b.people, ...b.ppl.map(p => p.seq), ...passOf(b).rows.filter(r => r.tail).map(r => r.seq)), named = b => b.ppl.filter(p => p.name).length;
+const pcells = (b, n) => { const p = person(b, n), x = (v, c) => `<td><button class="cb" data-r="${b.booking_id}" data-k="p${n}-${c}" aria-label="${esc(b.customer_name)} ${n}번 ${{ gender: '성별', name: '이름', room_no: '객실', passport_no: '여권' }[c]} 고치기">${v}</button></td>`; return x(p.gender ? `<b class="g${p.gender}">${p.gender}</b>` : '-', 'gender') + x(p.name ? esc(p.name) : '<span class="mute">미정</span>', 'name') + x(esc(p.room_no || '-'), 'room_no') + x(maskPass(passRow(b, n)), 'passport_no'); };
 
 function sheet(rows) {
   const box = $('.shs'), x = box?.scrollLeft || 0, live = rows.filter(b => b.booking_status !== '예약취소' && (S.past || endOf(b) >= D.today)).sort((a, b) => a.departure_date.localeCompare(b.departure_date) || a.booking_id - b.booking_id);
@@ -204,9 +204,9 @@ function sheet(rows) {
   if ($('.shs')) $('.shs').scrollLeft = x;
 }
 
-const PK = ['gender', 'name', 'room_no', 'passport_no'];
+const NK = ['gender', 'name', 'room_no'], PK = [...NK, 'passport_no'];
 const sheetVals = b => { const o = opsOf(b), s = v => v == null ? '' : String(v); return { v: { ...Object.fromEntries(['order_sent', 'invoice_received', 'settle_status', 'end_date', 'unit_size', 'transfer_type', 'transfer_paid', 'room_type', 'first_dinner', 'first_caddie', 'tour_paid', 'manager'].map(k => [k, s(o[k])])), partner: b.partner_name || '', memo: b.memo || '' },
-  outs: ['외부라운딩', '관광'].flatMap(k => outings(b, k)).sort((a, c) => a.day - c.day).map(x => ({ day: x.day, kind: x.kind, name: x.name, people: x.people === b.people ? '' : String(x.people) })), ppl: Array.from({ length: partySize(b) }, (_, i) => Object.fromEntries(PK.map(k => [k, person(b, i + 1)[k] || '']))), ext: b.extras.map(x => ({ ...x, qty: String(x.qty) })) }; };
+  outs: ['외부라운딩', '관광'].flatMap(k => outings(b, k)).sort((a, c) => a.day - c.day).map(x => ({ day: x.day, kind: x.kind, name: x.name, people: x.people === b.people ? '' : String(x.people) })), ppl: Array.from({ length: partySize(b) }, (_, i) => ({ ...Object.fromEntries(PK.map(k => [k, person(b, i + 1)[k] || ''])), passport_no: null, on: passRow(b, i + 1)?.on || '' })), ext: b.extras.map(x => ({ ...x, qty: String(x.qty) })) }; };
 function sheetForm() {
   const b = D.bookings.find(x => x.booking_id === R.id); if (!b) { R = null; panel(); return; } R.d ??= sheetVals(b); const { v, outs, ppl, ext } = R.d, can = exList(b), { first } = span(b), used = k => [...new Set([...(SUGGEST[k] || []), ...D.bookings.map(x => k === 'partner' ? x.partner_name : x.ops?.[k]), ...(k === 'partner' ? D.partners : [])].filter(Boolean))];
   const sel = (k, t, o) => `<label>${t}<select id="r-${k}" data-rk="${k}">${o.map(([a, n]) => opt(a, n, v[k])).join('')}</select></label>`, txt = (k, t, a = '') => `<label ${a}>${t}<input id="r-${k}" data-rk="${k}" list="l-${k}" maxlength="60" autocomplete="off" value="${esc(v[k])}"><datalist id="l-${k}">${used(k).map(x => `<option value="${esc(x)}">`).join('')}</datalist></label>`, yn = [['false', 'X'], ['true', 'O']], paid = [['', '-'], ['X', 'X (미정산)'], ['O', 'O (정산)']];
@@ -219,10 +219,31 @@ function sheetForm() {
     <h2 class="w" id="r-ext" tabindex="-1">추가 요금</h2>${ext.map((x, i) => `<div class="w er"><b>${esc(x.name)}</b><button type="button" data-exdel="${i}" aria-label="${esc(x.name)} 빼기">빼기</button><label>수량 (${esc(x.unit)})<input id="exq${i}" data-ex="${i}.qty" inputmode="numeric" maxlength="4" value="${esc(x.qty)}"></label><label>받는 방법<select id="exp${i}" data-ex="${i}.pay">${opt('잔금', '잔금에 더하기', x.pay)}${opt('현지', '현지에서 받기', x.pay)}</select></label><small class="mute" id="exk${i}"></small></div>`).join('')}
     <label class="w">추가 요금 고르기<select id="exadd">${opt('', can.length ? '고르면 이 위에 붙습니다' : '상품·요금 화면에서 먼저 등록하세요', '')}${EXTRA.map(k => { const l = can.filter(p => p.kind === k); return l.length ? `<optgroup label="${k}">${l.map(p => opt(p.id, `${p.name}, ${p.unit} ${money(p.amount, p.currency)}`, '')).join('')}</optgroup>` : ''; }).join('')}</select></label><p class="w" id="exs" aria-live="polite"></p>
     <h2 class="w">담당</h2>${txt('manager', '담당사 (비우면 골프트렌드)')}${txt('partner', '에이전시')}<label class="w">주요/특이 사항<textarea id="r-memo" data-rk="memo" rows="3" maxlength="500">${esc(v.memo)}</textarea></label>
-    <h2 class="w">명단 ${b.people}명</h2><small class="w mute">엑셀이나 구글 시트에서 성별, 이름, 객실, 여권 순서로 복사해 이름 칸에 붙여 넣으면 여러 명이 한 번에 들어갑니다. <b class="warn">${globalThis.TGT_LIVE ? '여권번호는 보관 기간과 파기 방법을 정하기 전까지 넣지 마세요.' : '지금은 연습용이므로 실제 고객 이름과 여권번호는 넣지 마세요.'}</b></small>
-    <div class="w pl"><span></span><span>성별</span><span>이름</span><span>객실</span><span>여권번호</span>${ppl.map((p, i) => `<span class="${i >= b.people ? 'warn' : ''}">${i + 1}</span><select id="r-p${i + 1}-gender" data-p="${i}.gender" aria-label="${i + 1}번 성별">${opt('', '-', p.gender)}${opt('M', 'M', p.gender)}${opt('F', 'F', p.gender)}</select>${[['name', '이름', 60], ['room_no', '객실', 20], ['passport_no', '여권번호', 20]].map(([k, t, n]) => `<input id="r-p${i + 1}-${k}" data-p="${i}.${k}" maxlength="${n}" autocomplete="off" aria-label="${i + 1}번 ${t}" value="${esc(p[k])}">`).join('')}`).join('')}</div>
+    <h2 class="w">명단 ${b.people}명</h2><small class="w mute">엑셀이나 구글 시트에서 성별, 이름, 객실, 여권 순서로 복사해 이름 칸에 붙여 넣으면 여러 명이 한 번에 들어갑니다. <b class="warn">${globalThis.TGT_LIVE ? '여권번호는 고친 개인정보처리방침이 시행된 뒤부터 넣으세요.' : '지금은 연습용이므로 실제 고객 이름과 여권번호는 넣지 마세요.'}</b></small>
+    <div class="w pl"><span></span><span>성별</span><span>이름</span><span>객실</span>${ppl.map((p, i) => `<span class="${i >= b.people ? 'warn' : ''}">${i + 1}</span><select id="r-p${i + 1}-gender" data-p="${i}.gender" aria-label="${i + 1}번 성별">${opt('', '-', p.gender)}${opt('M', 'M', p.gender)}${opt('F', 'F', p.gender)}</select>${[['name', '이름', 60], ['room_no', '객실', 20]].map(([k, t, n]) => `<input id="r-p${i + 1}-${k}" data-p="${i}.${k}" maxlength="${n}" autocomplete="off" aria-label="${i + 1}번 ${t}" value="${esc(p[k])}">`).join('')}`).join('')}</div>
+    ${passForm(b)}
     <div class="w sv"><button class="go" ${busy ? 'disabled' : ''}>행사 정보와 명단 저장</button></div></form>`; exSum();
 }
+// 여권번호 칸. p.passport_no가 null이면 저장된 번호를 그대로 두고, 빈 글자면 지운다. R.seen은 '번호 보기'로 잠깐 받은 전체 번호.
+const noPass = b => b.region === 'domestic' && !passOf(b).rows.length, passNote = (p, r) => p.passport_no && !p.on ? '<span class="warn">동의받은 날을 먼저 적어 주세요.</span>' : r?.tail && (!p.on || p.passport_no === '') ? '<span class="warn">저장하면 이 번호를 지웁니다.</span>' : r?.gone && !p.passport_no ? `${day(r.gone)}에 지웠습니다.` : '';
+function passForm(b) {
+  const a = passOf(b), head = '<h2 class="w" id="r-pass" tabindex="-1">여권번호</h2>'; if (noPass(b)) return head + '<p class="w mute">국내 여행은 여권번호를 받지 않습니다.</p>';
+  return `${head}<p class="w mute"><small>암호화해서 저장하고 뒤 세 자리만 보여 줍니다. ${a.hold ? '정산 화면에서 지우기를 미뤄 두었습니다.' : a.shut ? '정산을 마감했거나 보관 기간이 지나 새로 넣을 수 없습니다.' : `정산을 마감하면 지우고, 늦어도 ${day(a.due)}에 자동으로 지웁니다.`} 여권 사진은 여기에 올리지 않습니다.</small></p>
+    <div class="w pa"><button type="button" data-pshow ${a.n ? '' : 'disabled'}>${R.seen ? '번호 가리기' : `번호 보기${a.n ? ` (${a.n}명)` : ''}`}</button><button type="button" data-plog aria-expanded="${!!R.log}">기록 보기</button></div>${R.log ? `<ul class="w plog">${R.log.map(l => `<li><span>${day(l.at.slice(0, 10))} ${l.at.slice(11)}</span><b>${esc(l.act)}</b><span>${[l.people ? `번호 ${l.people}명` : '', l.names ? `영문 이름 ${l.names}명` : '', esc(l.why || '')].filter(Boolean).join(', ')}</span></li>`).join('') || '<li>아직 기록이 없습니다.</li>'}</ul>` : ''}
+    <div class="w pp"><span></span><span>이름</span><span>동의받은 날</span><span>여권번호</span>${R.d.ppl.map((p, i) => { const r = passRow(b, i + 1); return `<span>${i + 1}</span><span class="ppn" id="pn${i}">${esc(p.name) || '<span class="mute">미정</span>'}</span><input id="r-p${i + 1}-on" data-p="${i}.on" type="date" max="${D.today}" aria-label="${i + 1}번 여권번호 동의받은 날" value="${esc(p.on)}"><input id="r-p${i + 1}-passport_no" data-p="${i}.passport_no" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="${i + 1}번 여권번호" placeholder="${r?.tail ? '•••' + esc(r.tail) : p.on ? '' : '동의 먼저'}" value="${esc(p.passport_no ?? R.seen?.[i + 1] ?? '')}" ${p.on || p.passport_no ? '' : 'disabled'}><small class="pm" id="pm${i}">${passNote(p, r)}</small>`; }).join('')}</div>
+    <div class="w pa"><label>동의받은 날이 빈 사람 모두에게<input type="date" id="pall" max="${D.today}" value="${D.today}"></label><button type="button" data-pall>날짜 넣기</button></div><small class="w mute">참가자 각자에게 여권 동의 안내의 회신을 받은 경우에만 넣으세요. 날짜를 지우고 저장하면 그 사람의 번호도 지워집니다.</small>`;
+}
+function passInput(i, k, p, t) {
+  const b = D.bookings.find(x => x.booking_id === R.id), r = passRow(b, i + 1), e = $(`#r-p${i + 1}-passport_no`); if (!e) return; if (k === 'name') { $('#pn' + i).textContent = p.name || '미정'; return; }
+  if (k === 'passport_no' && (t.value === (R.seen?.[i + 1] ?? '') || t.value === '' && !r?.tail)) p.passport_no = null;
+  if (k === 'on') { e.disabled = !(p.on || p.passport_no); if (!r?.tail) e.placeholder = p.on ? '' : '동의 먼저'; } $('#pm' + i).innerHTML = passNote(p, r);
+}
+let seenTimer; const hidePass = () => { clearTimeout(seenTimer); if (!R?.seen) return; const s = R.seen; R.seen = null; R.d?.ppl.forEach((p, i) => { const e = $(`#r-p${i + 1}-passport_no`); if (e && p.passport_no == null && s[i + 1]) e.value = ''; }); const t = $('[data-pshow]'), b = D.bookings.find(x => x.booking_id === R.id); if (t && b) t.textContent = `번호 보기 (${passOf(b).n}명)`; };
+async function showPass() {
+  if (R.seen) return hidePass(); const id = R.id, t = $('[data-pshow]'); t.disabled = true; let l; try { l = await db.openPassports(id); } catch (e) { toast('번호를 불러오지 못했습니다. ' + failText(e)); } if (R?.id !== id || !R.d) return; const u = $('[data-pshow]'); if (u) u.disabled = false; if (!l) return;
+  R.seen = Object.fromEntries(l.map(x => [x.seq, x.no])); R.d.ppl.forEach((p, i) => { const e = $(`#r-p${i + 1}-passport_no`); if (e && p.passport_no == null) e.value = R.seen[i + 1] || ''; }); if (u) u.textContent = '번호 가리기'; clearTimeout(seenTimer); seenTimer = setTimeout(hidePass, 6e4); toast('1분 뒤에 다시 가립니다. 본 기록을 남겼습니다.');
+}
+async function showLog() { const id = R.id; if (R.log) R.log = null; else { let l; try { l = await db.passportLog(id); } catch (e) { toast('기록을 불러오지 못했습니다. ' + failText(e)); } if (R?.id !== id || !l) return; R.log = l; } panel(); $('[data-plog]')?.focus(); }
 function saveSheet() {
   const b = D.bookings.find(x => x.booking_id === R.id), { v, outs, ppl, ext } = R.d, n = s => s === '' ? null : Number(s), seen = new Set();
   for (const [i, o] of outs.entries()) {
@@ -231,16 +252,22 @@ function saveSheet() {
   }
   const q = ext.findIndex(x => !/^[1-9]\d{0,3}$/.test(x.qty.trim())); if (q >= 0) { toast(`${ext[q].name}: 수량을 1 이상으로 적어 주세요.`); $('#exq' + q).focus(); return; }
   if (v.end_date && v.end_date < b.departure_date) { toast('종료일이 출발일보다 빠릅니다.'); $('#r-end_date').focus(); return; }
+  const pass = []; for (const [i, p] of (noPass(b) ? [] : ppl).entries()) {
+    const r = passRow(b, i + 1), no = p.passport_no == null ? null : p.passport_no.replace(/[\s-]/g, '').toUpperCase(), bad = (t, k) => { toast(`${i + 1}번 ${t}`); $(`#r-p${i + 1}-${k}`).focus(); };
+    if (no && !p.on) return bad('여권번호 동의를 받은 날을 먼저 적어 주세요.', 'on'); if (p.on > D.today) return bad('동의받은 날은 오늘까지만 적을 수 있습니다.', 'on'); if (no && passOf(b).shut) return bad('보관 기간이 지난 팀이라 여권번호를 넣을 수 없습니다.', 'passport_no'); if (no && !/^[A-Z0-9]{5,20}$/.test(no)) return bad('여권번호를 확인해 주세요. 영문과 숫자만 적습니다.', 'passport_no');
+    if (p.on !== (r?.on || '') || no || no === '' && r?.tail) pass.push({ seq: i + 1, on: p.on || null, no: p.on ? no : null });
+  }
   const { partner, memo, ...ops } = v; for (const k in ops) ops[k] = ops[k].trim() || null; if (ops.first_dinner === String(autoDinner(b))) ops.first_dinner = null;
-  const data = { extras: ext.map(x => ({ id: x.id, price: x.price, amount: x.amount, currency: x.currency, qty: Number(x.qty), pay: x.pay })), ops, partner: partner.trim(), memo: memo.trim(), outs: outs.map(o => ({ day: Number(o.day), kind: o.kind, name: o.name.trim() || null, people: n(o.people.trim()) })), ppl: ppl.map((p, i) => ({ seq: i + 1, ...Object.fromEntries(PK.map(k => [k, p[k].trim() || null])) })).filter(p => PK.some(k => p[k])) };
+  const data = { extras: ext.map(x => ({ id: x.id, price: x.price, amount: x.amount, currency: x.currency, qty: Number(x.qty), pay: x.pay })), ops, partner: partner.trim(), memo: memo.trim(), outs: outs.map(o => ({ day: Number(o.day), kind: o.kind, name: o.name.trim() || null, people: n(o.people.trim()) })), ppl: ppl.map((p, i) => ({ seq: i + 1, ...Object.fromEntries(NK.map(k => [k, p[k].trim() || null])) })).filter(p => NK.some(k => p[k])), pass };
+  hidePass(); R.log = null;
   act(() => db.saveSheet(b.booking_id, data), { msg: `${b.customer_name} 행사 정보와 명단을 저장했습니다.`, sheet: true });
 }
 function pasteRows(t, text) {
   const [i, k] = t.dataset.p.split('.'), g = { M: 'M', F: 'F', 남: 'M', 여: 'F', 남자: 'M', 여자: 'F' }, lines = text.replace(/\r/g, '').replace(/\n+$/, '').split('\n'); let lost = 0;
-  lines.forEach((l, n) => { const c = l.split('\t').map(x => x.trim()), row = R.d.ppl[+i + n]; if (!row) { lost++; return; } const from = k === 'name' && c.length > 1 && (g[c[0].toUpperCase()] || !c[0]) ? 0 : PK.indexOf(k); c.forEach((x, j) => { const key = PK[from + j]; if (key) row[key] = key === 'gender' ? g[x.toUpperCase()] || '' : x.slice(0, key === 'name' ? 60 : 20); }); });
+  lines.forEach((l, n) => { const c = l.split('\t').map(x => x.trim()), row = R.d.ppl[+i + n]; if (!row) { lost++; return; } const from = k === 'name' && c.length > 1 && (g[c[0].toUpperCase()] || !c[0]) ? 0 : PK.indexOf(k); c.forEach((x, j) => { const key = PK[from + j]; if (key) row[key] = key === 'gender' ? g[x.toUpperCase()] || '' : x.slice(0, key === 'name' ? 60 : 20); }); if (!row.passport_no) row.passport_no = null; });
   panel(); $('#' + t.id).focus(); toast(lost ? `팀 인원보다 ${lost}줄이 많아 빼고 넣었습니다. 저장을 눌러야 남습니다.` : `${lines.length}명을 넣었습니다. 저장을 눌러야 남습니다.`);
 }
-function openSheet(id, k) { if (busy) return; if (R?.id !== id) { F = C = null; S.sel = null; R = { id, d: null }; draw(); $('#panel').scrollTop = 0; } const t = k && $('#r-' + k); if (t) { t.scrollIntoView({ block: 'center' }); t.focus(); } else $('#panel').focus(); }
+function openSheet(id, k) { if (busy) return; if (R?.id !== id) { hidePass(); F = C = null; S.sel = null; R = { id, d: null }; draw(); $('#panel').scrollTop = 0; } const t = k && ($('#r-' + k) || (/passport/.test(k) ? $('#r-pass') : null)); if (t) { t.scrollIntoView({ block: 'center' }); t.focus(); } else $('#panel').focus(); }
 
 // 배차: 항공편과 인원, 기준값으로 차량 시각을 계산한다. 시각은 모두 현지 시각이다.
 const tmin = (s, m) => new Date(Date.parse(s + 'Z') + m * 6e4).toISOString().slice(0, 16);
@@ -474,6 +501,9 @@ document.addEventListener('click', e => {
   else if (d.f) { S.filter = d.f; if ('clear' in d) { S.q = ''; $('#q').value = ''; } list(); }
   else if (d.b) { const id = +d.b; F = C = R = null; if (id !== S.sel) { S.sel = id; draft = newDraft(); } draw(); $('#panel').scrollTop = 0; $('#panel').focus(); }
   else if (d.r) openSheet(+d.r, d.k);
+  else if (d.pshow != null) { if (!busy) showPass(); }
+  else if (d.plog != null) { if (!busy) showLog(); }
+  else if (d.pall != null) { const v = $('#pall').value; if (!v || v > D.today) { toast('동의받은 날은 오늘까지만 적을 수 있습니다.'); return; } const l = R.d.ppl.filter(p => !p.on); l.forEach(p => { p.on = v; }); panel(); $('[data-pall]').focus(); toast(l.length ? `${l.length}명에게 날짜를 넣었습니다. 저장을 눌러야 남습니다.` : '날짜가 빈 사람이 없습니다.'); }
   else if (d.fl) { if (busy) return; const id = +d.id; F = C = R = null; if (S.sel !== id) { S.sel = id; draft = newDraft(); } draft.mvOpen = true; draw(); const x = $(`#${d.fl}-no`) || $(`#${d.fl}-veh`); x?.scrollIntoView({ block: 'center' }); x?.focus(); }
   else if (d.tg) {
     const b = D.bookings.find(x => x.booking_id === +d.id), k = d.tg, old = b.ops?.[k] ?? (k in opsOf(b) ? opsOf(b)[k] : null), put = v => act(() => db.saveOps(b.booking_id, { [k]: v }), { msg: v === old ? '되돌렸습니다.' : `${b.customer_name} ${t.getAttribute('aria-label').replace(b.customer_name, '').split(' 바꾸기')[0].trim()} 칸을 바꿨습니다.` }, v === old ? null : () => put(old)).then(() => { if (R?.d && R.id === b.booking_id) { R.d.v[k] = v == null ? '' : String(v); panel(); } document.querySelector(`[data-tg="${k}"][data-id="${b.booking_id}"]`)?.focus(); });
@@ -489,7 +519,7 @@ document.addEventListener('click', e => {
   else if (d.void) { const id = +d.void, on = d.on === '1'; act(() => db.setVoid(id, on), { msg: on ? '취소했습니다. 줄은 기록으로 남습니다.' : '되살렸습니다.' }, () => act(() => db.setVoid(id, !on), { msg: '되돌렸습니다.' })); }
   else if ('confirm' in d) { const b = cur(); act(() => db.confirmBooking(b.booking_id), { msg: `${b.customer_name} 예약을 확정했습니다.`, none: '확정하지 못했습니다. 예약금과 상태를 확인하세요.' }); }
 });
-function close() { if (busy) return; if (R) { const id = R.id; R = null; draw(); document.querySelector(`.sh .lk[data-r="${id}"]`)?.focus(); return; } if (C) { const c = C; C = null; draw(); document.querySelector(`[data-ce="${c.item}"][data-d="${c.date}"]`)?.focus(); return; } if (F) { const back = F.booking; F = null; qSeq++; draw(); (back ? $('#panel') : $('#new')).focus(); return; } if (S.view === 'settle') return SV.close(); const id = S.sel; S.sel = null; draw(); document.querySelector(`[data-b="${id}"]`)?.focus(); }
+function close() { if (busy) return; if (R) { hidePass(); const id = R.id; R = null; draw(); document.querySelector(`.sh .lk[data-r="${id}"]`)?.focus(); return; } if (C) { const c = C; C = null; draw(); document.querySelector(`[data-ce="${c.item}"][data-d="${c.date}"]`)?.focus(); return; } if (F) { const back = F.booking; F = null; qSeq++; draw(); (back ? $('#panel') : $('#new')).focus(); return; } if (S.view === 'settle') return SV.close(); const id = S.sel; S.sel = null; draw(); document.querySelector(`[data-b="${id}"]`)?.focus(); }
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && (S.sel || F || C || R || S.view === 'settle' && SV.open())) close(); });
 document.addEventListener('input', e => {
   const t = e.target;
@@ -507,7 +537,8 @@ document.addEventListener('input', e => {
     return;
   }
   if (R?.d && t.dataset.rk) { R.d.v[t.dataset.rk] = t.value; return; }
-  if (R?.d && (t.dataset.ou || t.dataset.p)) { const [i, k] = (t.dataset.ou || t.dataset.p).split('.'); R.d[t.dataset.ou ? 'outs' : 'ppl'][i][k] = t.value; if (k === 'kind') { panel(); $(`[data-ou="${i}.kind"]`).focus(); } return; }
+  if (R?.d && (t.dataset.ou || t.dataset.p)) { const [i, k] = (t.dataset.ou || t.dataset.p).split('.'); const row = R.d[t.dataset.ou ? 'outs' : 'ppl'][i]; row[k] = t.value;
+    if (['name', 'on', 'passport_no'].includes(k) && t.dataset.p) passInput(+i, k, row, t); if (k === 'kind') { panel(); $(`[data-ou="${i}.kind"]`).focus(); } return; }
   if (R?.d && t.id === 'exadd') { const p = D.prices.find(x => x.id === t.value); if (p) { R.d.ext.push(exNew(p, D.bookings.find(x => x.booking_id === R.id))); panel(); $('#exq' + (R.d.ext.length - 1)).focus(); } return; }
   if (R?.d && t.dataset.ex) { const [i, k] = t.dataset.ex.split('.'); R.d.ext[i][k] = t.value; exSum(); return; }
   if (t.id === 'past') { S.past = t.checked; list(); $('#past').focus(); return; }

@@ -44,11 +44,8 @@ export const saveHeads = rows => call('saveHeads', { rows });   // people이 nul
 export const saveGuests = rows => call('saveGuests', { rows });
 export const saveOps = (booking, ops) => call('saveOps', { booking: int(booking), ops });   // 넘겨받은 칸만 바꾼다.
 export const saveSheet = (booking, d) => call('saveSheet', { ...d, booking: int(booking) });
-// 여권번호: 목록에는 뒤 세 자리만 오고, 전체 번호는 한 팀씩 불러오며 기록이 남는다.
-export const openPassports = booking => call('openPassports', { booking: int(booking) });
-export const passportLog = booking => call('passportLog', { booking: int(booking) });
-export const passportHold = (booking, reason) => call('passportHold', { booking: int(booking), reason });
-export const passportCopies = (booking, on) => call('passportCopies', { booking: int(booking), on: !!on });
+// 여권 관리: 목록에는 뒤 세 자리와 상태만 오고, 나머지는 한 팀씩 요청한다. 규칙에 어긋나면 { why }로 답한다.
+export const passport = (booking, what, p = {}) => call('passport', { ...p, booking: int(booking), do: what });
 export const saveNote = (month, note) => call('saveNote', { month, note });
 export const saveRules = r => call('saveRules', { ...r, ...Object.fromEntries(['pickup_go_min', 'pickup_meet_min', 'sending_min', 'golf_gap_min', 'golf_back_min'].map(k => [k, int(r[k])])) });
 

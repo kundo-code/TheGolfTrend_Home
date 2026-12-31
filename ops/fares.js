@@ -1,6 +1,6 @@
 // 요금 항목, 공통 요금(요일별·특정일·공휴일), 일정표를 넣는 칸과 요금 미리보기.
 // 값의 모양은 홈페이지가 저장하는 모양 그대로다. 그래서 이 화면이 모르는 값(AI 정보, 연결 링크 등)도 지워지지 않는다.
-import { SYMBOL, AIRPORTS, boxStyle, clean, plain, filled, same, nightsSort, discount, people } from './card.js?v=0a5f4135fe';
+import { SYMBOL, AIRPORTS, boxStyle, clean, plain, filled, same, nightsSort, discount, people } from './card.js?v=7a20920b55';
 
 const WEEK = ['월', '화', '수', '목', '금', '토', '일', '월~화', '월~수', '월~목', '화~목', '일~화', '금~토', '매일출발'], NIGHTS = ['1박', '2박', '3박', '4박', '5박', '6박', '장박'], EMPH = ['일반', '실속', '특가 (기간한정)', '특가 (하계)', '특가 (동계)', '특가 (긴급)'];
 const AIRFARE = { included: '포함', excluded: '불포함' }, PATTERN = ['조조', '조석', '석석'], POPUPS = 6, MON = Array.from({ length: 12 }, (_, i) => i + 1);

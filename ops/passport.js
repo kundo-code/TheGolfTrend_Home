@@ -1,0 +1,119 @@
+// 여권 관리: 팀마다 보낼 업체, 안내문, 참가자별 동의와 번호, 보낸 기록을 한 칸에서 다룬다. 규칙은 모두 데이터베이스(db/27_passport_v2.sql, 열쇠는 28번)가 지키고, 여기서는 보여 주고 적기만 한다.
+import * as db from './data.js?v=7a20920b55';
+
+const STATES = ['미확인', '동의', '미동의', '철회'], ASKS = [['use', '① 일반 개인정보'], ['num', '② 여권번호'], ['third', '③ 제3자 제공'], ['abroad', '④ 국외 이전']], VIAS = ['카카오톡', '문자', '전화', '서면', '기타'], ITEMS = ['여권번호', '영문 이름', '생년월일', '여권 만료일', '여권 사진'];
+const WHYS = ['항공 발권', '숙소·골프장 예약', '고객에게 확인', '공항·현지 문제', '기타'], FAILS = ['파기 실패', '철회', '미동의'], KEEPS = ['받음', '수집중', '예외 보관'];
+const FIELDS = [['name', '거래처 이름 (화면에서 부르는 이름)', 'list="v-names" maxlength="80"'], ['legal_name', '정식 업체명', 'maxlength="100"'], ['country', '국가', 'maxlength="40"'], ['contact', '연락처 (전화나 이메일)', 'maxlength="100"'], ['purpose', '이용 목적', 'maxlength="200"'], ['send_when', '보내는 때', 'maxlength="100"'], ['method', '보내는 방법', 'maxlength="100"'], ['keep', '업체의 보유 기간', 'maxlength="200"']];
+
+export function passport({ D, esc, day, opt, toast, failText, refresh, draw, endOf }) {
+  const $ = s => document.querySelector(s); let P = null, busy = false, timer;   // P: { id, back, team, sel, d, form, co, no, send, hold, ask, seen, log }
+  const of = id => D().pass?.[id] || { n: 0, names: 0, rows: [] }, row = (id, n) => of(id).rows.find(r => r.seq === n), book = () => D().bookings.find(b => b.booking_id === P.id);
+  const domestic = b => b.region === 'domestic' && !of(b.booking_id).rows.length, seqs = b => Array.from({ length: Math.max(b.people, ...b.ppl.map(p => p.seq), ...of(b.booking_id).rows.map(r => r.seq)) }, (_, i) => i + 1), nm = (b, n) => b.ppl.find(p => p.seq === n)?.name || '', who = (b, n) => `${n}번${nm(b, n) ? ' ' + nm(b, n) : ''}`;
+  const state = (b, n) => row(b.booking_id, n)?.st || (of(b.booking_id).asked ? '동의 대기' : '미요청'), next = s => { const d = new Date(s + 'T00:00Z'); d.setUTCDate(d.getUTCDate() + 1); return d.toISOString().slice(0, 10); };
+  const wipe = (b, r) => { const e = of(b.booking_id).end, t = D().today; return day(next(['지울 대상', '파기 실패'].includes(r?.st) || e < t ? t : e)); };   // 저절로 지우는 새벽
+  const mine = () => P.team.companies.filter(c => P.team.mine.includes(c.partner_id)), over = b => endOf(b) < D().today, tag = s => `<span class="pst ${FAILS.includes(s) ? 'bad' : KEEPS.includes(s) ? 'have' : ''}">${s}</span>`;
+  const cell = r => r?.tail ? `${r.st === '파기 실패' ? '<span class="warn">' : '<span>'}•••${esc(r.tail)}</span>` : r?.gone ? '<span class="mute">지움</span>' : r ? `<span class="mute">${r.st}</span>` : '-';
+  const blank = n => { const c = P.team.people[n], o = P.team.notices[0]; return c ? { ...c, on: c.on || D().today, via: c.via || '카카오톡', notice: String(c.notice || o?.id || ''), reply: c.reply || '', guardian: c.guardian || '', basis: c.basis || '', companies: c.notice ? [...c.companies] : [...P.team.mine], no: '' } : { use: '미확인', num: '미확인', third: '미확인', abroad: '미확인', on: D().today, via: '카카오톡', notice: String(o?.id || ''), reply: '', minor: false, guardian: '', basis: '', companies: [...P.team.mine], no: '' }; };
+  const draft = n => P.d[n] ??= blank(n), cks = (name, list, on, label = x => x, off = () => '') => list.map(x => `<label class="ck"><input type="checkbox" data-pc="${name}" value="${esc(x)}" ${on.includes(x) ? 'checked' : ''} ${off(x) ? 'disabled' : ''}>${esc(label(x))}${off(x) ? ` <small class="mute">${esc(off(x))}</small>` : ''}</label>`).join('');
+
+  // 첫 화면 위의 알림: 지우지 못한 번호, 멈춘 자동 삭제, 열쇠 보관함의 문제, 30일 넘게 보관 중인 번호, 남은 사본 확인
+  function alert() {
+    const el = $('#pal'), L = [], add = (cls, text, id) => L.push(`<p class="${cls}">${text}${id ? ` <button class="lk" data-pv="open" data-x="${id}">여권 관리 열기</button>` : ''}</p>`);
+    for (const b of D().bookings) { const a = of(b.booking_id), f = a.rows.filter(r => r.st === '파기 실패'), o = a.rows.filter(r => r.over), name = esc(b.customer_name);
+      if (f.length) add('warn', `${name}: ${f.length}명의 여권 정보를 지우지 못했습니다. 내일 새벽에 다시 지웁니다.`, b.booking_id); if (o.length) add('warn', `${name}: 여행이 끝나고 30일이 넘도록 ${o.length}명의 정보를 보관하고 있습니다. 꼭 필요한지 확인해 주세요.`, b.booking_id);
+      if (!a.n && !a.copies && a.rows.some(r => r.gone)) add('', `${name}: 여권번호는 지웠습니다. 여권 사진과 업체 사본도 지웠는지 확인해 주세요.`, b.booking_id); }
+    if (D().passRun?.late) add('warn', `매일 새벽의 자동 삭제가 ${day(D().passRun.at)} 뒤로 돌지 않았습니다. 화면을 열 때는 지워지지만 확인이 필요합니다.`);
+    if (D().passRun?.box) add('warn', `여권번호 열쇠: ${esc(D().passRun.box)}. 해결될 때까지 번호를 넣거나 지우지 못할 수 있습니다.`);
+    el.innerHTML = L.join(''); el.hidden = !L.length;
+  }
+
+  function company() {
+    const c = P.co, inp = ([k, t, a]) => `<label class="w">${t}<input id="v-${k}" data-pf="co.${k}" autocomplete="off" value="${esc(c[k])}" ${a} ${k === 'name' && c.edit ? 'readonly' : ''}></label>`;
+    return `<form id="v-fco" class="pnb"><datalist id="v-names">${D().partners.map(x => `<option value="${esc(x)}">`).join('')}</datalist>${FIELDS.slice(0, 3).map(inp).join('')}<label class="w">구분<select id="v-role" data-pf="co.role">${['제3자 제공', '처리위탁'].map(x => opt(x, x, c.role)).join('')}</select><small>업체가 자기 업무로 쓰면 제3자 제공, 우리 일을 대신하면 처리위탁입니다.</small></label><fieldset class="w"><legend>업체가 받는 항목</legend>${cks('co.items', ITEMS, c.items)}</fieldset>${FIELDS.slice(3).map(inp).join('')}
+      <small class="w mute">${c.edit ? '내용을 바꾸면 이미 받은 동의에서 이 업체가 빠지므로 다시 안내하고 확인해야 합니다.' : '한 번 적은 업체는 다음 팀에서 골라 쓸 수 있습니다.'}</small><button type="button" data-pv="coX">닫기</button><button class="go" ${busy ? 'disabled' : ''}>업체 저장</button></form>`;
+  }
+  function person(b, n) {
+    const p = draft(n), r = row(b.booking_id, n), h = P.team.holds[n], dis = busy ? 'disabled' : '', cs = mine(), eng = /[A-Za-z]/.test(nm(b, n)), sel = (k, t, o) => `<label>${t}<select id="v-${k}" data-pf="p.${k}">${o.map(x => opt(x, x, p[k])).join('')}</select></label>`;
+    return `<form id="v-fp"><button type="button" class="w" data-pv="all" ${dis}>4개 항목 모두 동의로 적기</button>${ASKS.map(([k, t]) => sel(k, t, STATES)).join('')}<label>답장 받은 날<input type="date" id="v-on" data-pf="p.on" max="${D().today}" value="${esc(p.on)}"></label>${sel('via', '받은 방법', VIAS)}
+      ${P.team.notices.length > 1 ? `<label class="w">보낸 안내문<select id="v-notice" data-pf="p.notice">${P.team.notices.map(o => opt(o.id, `안내문 ${o.ver} (${day(o.on)})`, p.notice)).join('')}</select></label>` : ''}${cs.length > 1 || p.companies.length < cs.length ? `<fieldset class="w"><legend>이 동의가 안내한 업체</legend>${cks('p.companies', cs.map(c => c.partner_id), p.companies, x => cs.find(c => c.partner_id === x).legal_name)}</fieldset>` : ''}
+      <label class="w">받은 답장 내용<textarea id="v-reply" data-pf="p.reply" rows="2" maxlength="1000" placeholder="받은 답장을 붙여 넣으세요. 여권번호는 넣지 않습니다.">${esc(p.reply)}</textarea></label>
+      <label class="ck w"><input type="checkbox" id="v-minor" data-pf="p.minor" ${p.minor ? 'checked' : ''}>만 14세 미만</label>${p.minor ? `<label class="w">동의한 보호자의 이름과 관계<input id="v-guardian" data-pf="p.guardian" maxlength="60" autocomplete="off" value="${esc(p.guardian)}"></label>` : ''}
+      <details class="w" id="v-bs" ${p.basis || P.bs ? 'open' : ''}><summary>동의 말고 다른 법적 근거가 있을 때</summary><label>법무가 확인한 근거<input id="v-basis" data-pf="p.basis" maxlength="200" autocomplete="off" value="${esc(p.basis)}"></label></details>
+      ${over(b) ? '<p class="w mute">여행이 끝났거나 취소한 팀이라 번호를 새로 넣을 수 없습니다.</p>' : `<label class="w">여권번호<input id="v-pno" data-pf="p.no" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="${r?.tail ? '•••' + esc(r.tail) + ' 저장됨. 바꿀 때만 적으세요' : '동의를 확인한 뒤 적으세요'}" value="${esc(p.no)}"></label>`}<button class="go w" ${dis}>${n}번 저장</button></form>
+      ${r?.tail ? `<div class="pno"><b>저장된 번호</b><output id="v-seen">${P.seen?.seq === n ? esc(P.seen.no) : '•••' + esc(r.tail)}</output><label>보는 이유<select id="v-why" data-pf="why">${opt('', '고르세요', P.why)}${WHYS.map(x => opt(x, x, P.why)).join('')}</select></label>${P.why === '기타' ? `<label>어떤 일인지<input id="v-whyx" data-pf="whyx" maxlength="80" autocomplete="off" value="${esc(P.whyx || '')}"></label>` : ''}<button data-pv="see" ${dis}>${P.seen?.seq === n ? '번호 가리기' : '번호 보기'}</button></div>` : ''}
+      ${h ? `<div class="held"><p class="warn">${esc(h.items.join('과 '))} 삭제를 ${day(h.until)}까지 미뤘습니다.</p><p><small>이유: ${esc(h.reason)}<br>근거: ${esc(h.basis)}<br>담당 ${esc(h.owner)}, 승인 ${esc(h.approver)}</small></p><div class="acts"><button data-pv="unhold" ${dis}>미루기 끝내기</button></div></div>`
+        : `${r?.tail ? P.ask === n ? `<div class="held"><p class="warn">${esc(who(b, n))}의 여권번호를 지금 지웁니다. 되돌릴 수 없습니다.</p><div class="acts"><button data-pv="askX">그만두기</button><button class="go" data-pv="done" data-x="${n}" ${dis}>지우기</button></div></div>` : `<div class="acts"><button data-pv="ask" data-x="${n}" ${dis}>지금 바로 지우기 (선택)</button></div><p class="mute"><small>누르지 않아도 ${wipe(b, r)} 새벽에 자동으로 지웁니다.</small></p>` : ''}
+        ${r?.tail || eng ? `<details id="v-hd" ${P.hold ? 'open' : ''}><summary>분쟁이나 사고로 더 보관해야 할 때</summary>${P.hold ? holdForm(r?.tail, eng, dis) : ''}</details>` : ''}`}`;
+  }
+  function holdForm(tail, eng, dis) {
+    const h = P.hold, t = (k, l, m) => `<label class="w">${l}<input id="v-h${k}" data-pf="hold.${k}" maxlength="${m}" autocomplete="off" value="${esc(h[k])}"></label>`; return `<form id="v-fh"><fieldset class="w"><legend>더 보관할 항목</legend>${cks('hold.items', [tail && '여권번호', eng && '영문 이름'].filter(Boolean), h.items)}</fieldset>${t('reason', '구체적인 이유', 200)}${t('basis', '법적 근거', 200)}${t('owner', '담당자', 40)}${t('approver', '승인자', 40)}<label class="w">끝나는 날<input type="date" id="v-huntil" data-pf="hold.until" min="${next(D().today)}" value="${esc(h.until)}"><small>이날이 지나면 저절로 지웁니다.</small></label><button class="w" ${dis}>삭제 미루기</button></form>`; }
+  function sendForm(b, dis) {
+    const s = P.send, cs = mine(), c = cs.find(x => String(x.partner_id) === s.partner), why = n => { const k = `${n}:${s.partner}`; return !P.team.people[n] ? '동의 확인 전' : P.team.blocks[k] || (s.items.includes('여권번호') && !row(b.booking_id, n)?.tail && !row(b.booking_id, n)?.gone ? '번호 없음' : ''); };
+    return `<form id="v-fs" class="pnb"><label>업체<select id="v-spartner" data-pf="send.partner">${cs.map(x => opt(x.partner_id, x.legal_name, s.partner)).join('')}</select></label><label>보낸 날<input type="date" id="v-son" data-pf="send.on" max="${D().today}" value="${esc(s.on)}"></label><fieldset class="w"><legend>보낸 항목</legend>${cks('send.items', c.items, s.items)}</fieldset><fieldset class="w"><legend>보낸 참가자</legend>${cks('send.seqs', seqs(b), s.seqs.filter(n => !why(n)), n => who(b, n), why)}</fieldset><button type="button" data-pv="sendX">닫기</button><button class="go" ${dis}>보낸 기록 저장</button></form>`;
+  }
+
+  function panel() {
+    const el = $('#panel'), b = book(); if (!b) { P = null; return; } const y = P.top ? 0 : el.scrollTop, a = of(P.id), t = P.team, dis = busy ? 'disabled' : '', head = `<div class="ph"><div><strong>여권 관리</strong><span class="mute">${esc(b.customer_name)}, ${day(b.departure_date)} ~ ${day(endOf(b))}, ${b.people}명</span></div><button data-close>${P.back ? '뒤로' : '닫기'}</button></div>`; P.top = false;
+    if (!t) { el.innerHTML = head + `<p class="sp">${P.fail ? esc(P.fail) + ' <button class="lk" data-pv="retry">다시 불러오기</button>' : '불러오는 중입니다.'}</p>`; return; }
+    const have = seqs(b).filter(n => row(P.id, n)?.tail), free = have.filter(n => !t.holds[n]?.items.includes('여권번호')), cs = mine(), rest = t.companies.filter(c => !t.mine.includes(c.partner_id)), steps = [[cs.length, '업체'], [t.notices.length, '안내문'], [t.notices.length && seqs(b).every(n => t.people[n]), '동의']], live = t.sends.filter(s => !s.void);
+    el.innerHTML = `${head}<div class="due"><span>보관 중인 여권번호</span><strong>${a.n}명</strong><span>${a.n ? `${wipe(b)} 새벽에 자동으로 지웁니다. 따로 누를 것은 없습니다.` : a.rows.some(r => r.gone) ? '모두 지웠습니다.' : '업체, 안내문, 동의를 차례로 확인하면 번호를 넣을 수 있습니다.'}</span></div>
+    <p class="warn sp"><small>${globalThis.TGT_LIVE ? '실제 여권번호는 법무 확인과 고친 개인정보처리방침의 시행이 끝난 뒤부터 넣으세요.' : '지금은 연습용이므로 실제 고객 이름과 여권번호는 넣지 마세요.'}</small></p>
+    <ol class="stp">${steps.map(([ok, n]) => `<li class="${ok ? 'ok' : ''}">${n}</li>`).join('')}</ol>
+    <h2>1. 여권 정보를 받을 업체</h2>${cs.map(c => `<div class="pbl"><span><b>${esc(c.legal_name)}</b><br><small class="mute">${esc([c.country, c.role, c.items.join('·')].join(', '))}</small></span><span class="nw"><button data-pv="coE" data-x="${c.partner_id}" ${dis}>고치기</button> <button data-pv="coOff" data-x="${c.partner_id}" ${dis}>빼기</button></span></div>`).join('') || '<p class="mute">번호가 필요한 업체를 먼저 정합니다. 업체가 없으면 번호를 받을 이유가 없습니다.</p>'}
+    ${P.co ? company() : `<div class="acts">${rest.map(c => `<button data-pv="coAdd" data-x="${c.partner_id}" ${dis}>+ ${esc(c.legal_name)}</button>`).join('')}<button data-pv="coN" ${dis}>새 업체 적기</button></div>`}
+    <h2>2. 보낸 안내문</h2>${t.notices.map(o => `<details><summary>안내문 ${o.ver} (${day(o.on)} 보냄)</summary><p class="ntc">${esc(o.body)}</p></details>`).join('') || '<p class="mute">홈페이지 관리자 화면의 여권 동의 안내로 보낸 문구를 그대로 붙여 넣습니다.</p>'}
+    ${P.no ? `<form id="v-fn" class="pnb"><label class="w">보낸 날<input type="date" id="v-non" data-pf="no.on" max="${D().today}" value="${esc(P.no.on)}"></label><label class="w">보낸 안내문 전체<textarea id="v-nbody" data-pf="no.body" rows="6" maxlength="10000">${esc(P.no.body)}</textarea></label><button type="button" data-pv="noX">닫기</button><button class="go" ${dis}>안내문 저장</button></form>` : `<div class="acts"><button data-pv="noN" ${dis}>${t.notices.length ? '바뀐 안내문 넣기' : '안내문 넣기'}</button></div>`}
+    <h2>3. 참가자별 동의와 번호</h2><ul class="ppl">${seqs(b).map(n => `<li class="${P.sel === n ? 'on' : ''}"><button class="pr1" data-pv="sel" data-x="${n}" aria-expanded="${P.sel === n}"><span>${n}</span><span class="ppn">${esc(nm(b, n)) || '<span class="mute">이름 미정</span>'}</span>${row(P.id, n)?.tail ? `<span class="n">•••${esc(row(P.id, n).tail)}</span>` : ''}${tag(state(b, n))}</button>${P.sel === n ? `<div class="pbx">${person(b, n)}</div>` : ''}</li>`).join('')}</ul>
+    ${free.length > 1 ? P.ask === 'all' ? `<div class="held"><p class="warn">${free.length}명의 여권번호를 지금 모두 지웁니다. 되돌릴 수 없습니다.</p><div class="acts"><button data-pv="askX">그만두기</button><button class="go" data-pv="done" data-x="all" ${dis}>모두 지우기</button></div></div>` : `<div class="acts"><button data-pv="ask" data-x="all" ${dis}>${free.length}명 모두 지금 바로 지우기 (선택)</button></div><p class="mute"><small>누르지 않아도 ${wipe(b)} 새벽에 자동으로 지웁니다.</small></p>` : ''}
+    <h2>4. 업체에 보낸 기록</h2>${t.sends.map(s => { const c = t.companies.find(x => x.partner_id === s.partner); return `<div class="pbl"><span class="${s.void ? 'void' : ''}"><b>${day(s.on)} ${esc(c.legal_name)}</b><br><small class="mute">${esc(s.items.join('·'))}, ${s.seqs.length}명 (${s.seqs.join(', ')}번)</small></span>${s.void ? '<small class="mute">취소함</small>' : `<button data-pv="sendV" data-x="${s.id}" ${dis}>잘못 적음</button>`}</div>`; }).join('') || '<p class="mute">아직 보낸 기록이 없습니다.</p>'}
+    ${P.send ? sendForm(b, dis) : cs.length ? `<div class="acts"><button data-pv="sendN" ${dis}>보낸 기록 적기</button></div>` : ''}
+    <h2>5. 사진과 사본</h2><label class="ck"><input type="checkbox" id="v-copies" ${a.copies ? 'checked' : ''} ${dis}>카카오톡, 사진첩, PC, 메일, 휴지통의 여권 사진을 지웠고 업체에 보낸 사본도 확인했음</label>${a.copies ? `<small class="mute">${day(a.copies)}에 확인했습니다.</small>` : live.length ? '<small class="mute">업체에 보낸 정보가 있습니다. 여행이 끝나면 업체에도 지웠는지 물어보세요.</small>' : ''}
+    <h2>기록</h2><button data-pv="log" aria-expanded="${!!P.log}" ${dis}>${P.log ? '접기' : '동의, 조회, 삭제 기록 보기'}</button>${P.log ? `<ul class="plog">${P.log.map(l => `<li><span>${day(l.at.slice(0, 10))} ${l.at.slice(11)}</span><b class="${l.result === '실패' ? 'warn' : ''}">${esc(l.act)}${l.result === '실패' ? ' 실패' : ''}</b><span>${[l.seqs ? l.seqs.join(', ') + '번' : l.people ? `${l.people}명` : '', l.items ? esc(l.items.join('·')) : '', esc(l.why || ''), l.act === '지움' && l.method ? esc(l.method) : '', l.auto ? '자동' : ''].filter(Boolean).join(', ')}</span></li>`).join('') || '<li>아직 기록이 없습니다.</li>'}</ul>` : ''}`;
+    el.scrollTop = y;
+  }
+
+  const hideNo = () => { clearTimeout(timer); if (P?.seen) P.seen = null; }, paint = id => { draw(); if (id) $(id)?.focus(); };
+  async function read() { const id = P.id; let r, e; try { r = await db.passport(id, 'team'); } catch (x) { e = x; } if (P?.id !== id) return; if (r?.ok) { P.team = r; P.fail = null; } else P.fail = `불러오지 못했습니다. ${e ? failText(e) : r?.why || ''}`; }
+  // 저장하고 다시 불러온다. {"why"}로 답하면 저장하지 않은 것이므로 적던 내용을 그대로 둔다.
+  async function run(what, p, msg, after, focus) {
+    if (busy) return; const id = P.id; busy = true; hideNo(); panel(); let r, err; try { r = await db.passport(id, what, p); } catch (e) { err = e; } busy = false; if (P?.id !== id) { refresh(); return; }
+    if (r?.ok) { after?.(r); await read(); await refresh(); } else panel();
+    toast(err ? '저장됐는지 확인하지 못했습니다. 새로고침한 뒤 확인해 주세요. ' + failText(err) : r?.ok ? typeof msg === 'function' ? msg(r) : msg : `${r?.why || '저장하지 못했습니다'}.`); if (r?.ok) (focus && $(focus) || $('#panel')).focus({ preventScroll: !focus });
+  }
+  async function open(id, n, back) { hideNo(); P = { id, back: !!back, team: null, sel: n || null, d: {}, top: true }; draw(); $('#panel').focus({ preventScroll: true }); await read(); if (P?.id !== id) return; panel(); if (n) { $(`[data-pv=sel][data-x="${n}"]`)?.scrollIntoView({ block: 'start' }); $(`[data-pv=sel][data-x="${n}"]`)?.focus({ preventScroll: true }); } }
+  const hide = () => { hideNo(); P = null; }, close = () => { const { id, sel, back } = P; hide(); draw(); (back ? $('[data-pv=open]') || $('#panel') : document.querySelector(`[data-r="${id}"][data-k="p${sel || 1}-passport_no"]`))?.focus(); };
+  const coForm = c => ({ name: '', legal_name: '', country: '', contact: '', role: '제3자 제공', items: ['여권번호', '영문 이름'], purpose: '', send_when: '예약 확정 뒤', method: '', keep: '', ...c, edit: !!c });
+
+  document.addEventListener('click', e => {
+    const t = e.target.closest('[data-pv]'); if (!t || busy || !D()) return; const x = t.dataset.x, k = t.dataset.pv; if (k === 'open') { open(+x, null, t.closest('#panel')); return; } if (!P) return; const c = P.team?.companies.find(y => String(y.partner_id) === x);
+    ({ retry: () => { P.fail = null; panel(); read().then(() => P && panel()); }, sel: () => { hideNo(); P.sel = P.sel === +x ? null : +x; P.ask = P.hold = P.why = null; P.bs = false; panel(); $(`[data-pv=sel][data-x="${x}"]`).focus(); },
+      coN: () => { P.co = coForm(); panel(); $('#v-name').focus(); }, coE: () => { P.co = coForm(c); panel(); $('#v-legal_name').focus(); }, coX: () => { P.co = null; panel(); $('[data-pv=coN]').focus(); }, coAdd: () => run('company', c, `${c.legal_name}을 이 팀에 더했습니다.`, () => { P.d = {}; }), coOff: () => run('companyOff', { partner: +x }, `${c.legal_name}을 이 팀에서 뺐습니다.`, () => { P.d = {}; }),
+      noN: () => { P.no = { on: D().today, body: '' }; panel(); $('#v-nbody').focus(); }, noX: () => { P.no = null; panel(); $('[data-pv=noN]').focus(); }, all: () => { const p = draft(P.sel); ASKS.forEach(([a]) => { p[a] = '동의'; }); panel(); $('#v-reply').focus(); },
+      see: () => { if (P.seen) { hideNo(); panel(); return; } const n = P.sel, w = P.why === '기타' ? (P.whyx || '').trim() && '기타: ' + P.whyx.trim() : P.why; if (!w) { toast(P.why === '기타' ? '어떤 일인지 적어 주세요.' : '번호를 보는 이유를 골라 주세요.'); $(P.why === '기타' ? '#v-whyx' : '#v-why').focus(); return; } see(n, w); },
+      ask: () => { P.ask = x === 'all' ? 'all' : +x; panel(); $('[data-pv=askX]').focus(); }, askX: () => { const w = P.ask; P.ask = null; panel(); $(`[data-pv=ask][data-x="${w}"]`)?.focus(); },
+      done: () => { const b = book(), l = x === 'all' ? seqs(b).filter(n => row(P.id, n)?.tail && !P.team.holds[n]?.items.includes('여권번호')) : [+x]; run('done', { seqs: l }, r => r.fail ? `${r.fail}명의 번호를 지우지 못했습니다. 기록을 확인해 주세요.` : `${r.n}명의 여권번호와 열쇠를 지우고 없어졌는지 확인했습니다. 사진과 사본도 확인해 주세요.`, () => { P.ask = null; }); },
+      unhold: () => run('unhold', { seq: P.sel }, r => r.sweep?.done ? '미루기를 끝내고 바로 지웠습니다.' : '미루기를 끝냈습니다. 정해진 날에 지웁니다.'),
+      sendN: () => { const y = mine()[0]; P.send = { partner: String(y.partner_id), on: D().today, items: [...y.items].filter(i => ['여권번호', '영문 이름'].includes(i)), seqs: seqs(book()) }; panel(); $('#v-spartner').focus(); }, sendX: () => { P.send = null; panel(); $('[data-pv=sendN]').focus(); }, sendV: () => run('sendVoid', { id: +x }, '보낸 기록을 취소했습니다. 줄은 남습니다.'),
+      log: async () => { if (P.log) { P.log = null; panel(); } else { const id = P.id; let r; try { r = await db.passport(id, 'log'); } catch (err) { toast('기록을 불러오지 못했습니다. ' + failText(err)); } if (P?.id !== id || !r?.ok) return; P.log = r.rows; panel(); } $('[data-pv=log]').focus(); } })[k]?.();
+  });
+  async function see(n, w) {
+    const id = P.id; busy = true; let r, err; try { r = await db.passport(id, 'open', { seq: n, why: w }); } catch (e) { err = e; } busy = false; if (P?.id !== id || P.sel !== n) return; if (!r?.ok) { toast(err ? '번호를 불러오지 못했습니다. ' + failText(err) : r.why + '.'); return; }
+    P.seen = { seq: n, no: r.no }; clearTimeout(timer); timer = setTimeout(() => { hideNo(); if (P) panel(); }, 6e4); panel(); $('[data-pv=see]').focus(); toast('1분 뒤에 다시 가립니다. 본 이유를 기록에 남겼습니다.');
+  }
+  const put = (path, v) => { const [o, k] = path.split('.'); if (!k) P[o] = v; else (o === 'p' ? draft(P.sel) : P[o])[k] = v; };
+  document.addEventListener('input', e => { const t = e.target, f = t.dataset?.pf; if (P && f && t.tagName !== 'SELECT' && t.type !== 'checkbox') put(f, t.value); });
+  document.addEventListener('change', e => {
+    const t = e.target, f = t.dataset?.pf, c = t.dataset?.pc; if (!P) return;
+    if (t.id === 'v-copies') run('copies', { on: t.checked }, t.checked ? '여권 사진과 사본을 확인했다고 적었습니다.' : '확인을 취소했습니다.');
+    else if (c) { const v = [...document.querySelectorAll(`[data-pc="${c}"]:checked`)].map(x => /companies|seqs/.test(c) ? +x.value : x.value); put(c, v); if (c === 'send.items') { panel(); $(`[data-pc="${c}"][value="${t.value}"]`)?.focus(); } }
+    else if (f && (t.tagName === 'SELECT' || t.type === 'checkbox')) { put(f, t.type === 'checkbox' ? t.checked : t.value); if (f === 'co.role') return; if (f === 'send.partner') { const y = mine().find(x => String(x.partner_id) === t.value); P.send.items = [...y.items]; } if (['p.minor', 'why', 'send.partner'].includes(f)) { panel(); $('#' + t.id)?.focus(); } }
+  });
+  document.addEventListener('toggle', e => { if (!P) return; if (e.target.id === 'v-hd' && e.target.open !== !!P.hold) { P.hold = e.target.open ? { items: ['여권번호'].filter(() => row(P.id, P.sel)?.tail), reason: '', basis: '', owner: '', approver: '', until: '' } : null; panel(); $('#v-hd summary')?.focus(); } if (e.target.id === 'v-bs') P.bs = e.target.open; }, true);
+  document.addEventListener('submit', e => {
+    if (!P || !/^v-f/.test(e.target.id)) return; e.preventDefault(); e.stopImmediatePropagation(); if (busy) return; const n = P.sel, b = book();
+    ({ 'v-fco': () => run('company', P.co, r => `업체를 저장했습니다.${r.lost ? ` 내용이 바뀌어 ${r.lost}명의 동의를 다시 확인해야 합니다.` : ''}`, () => { P.co = null; P.d = {}; }), 'v-fn': () => run('notice', P.no, '안내문을 저장했습니다.', () => { P.no = null; P.d = {}; }),
+      'v-fp': () => { const nx = seqs(b).find(m => m > n && !P.team.people[m]); run('person', { ...draft(n), seq: n }, r => r.stopped ? `${n}번은 동의하지 않은 참가자로 바꿨습니다. 번호는 내일 새벽에 지웁니다. 더 빨리 지우려면 지금 바로 지우기를 누르세요.` : `${n}번을 저장했습니다.`, r => { delete P.d[n]; P.sel = r.stopped ? n : nx || n; }, '[data-pv=sel][aria-expanded=true]'); },
+      'v-fh': () => run('hold', { ...P.hold, seq: n }, '삭제를 미뤘습니다. 끝나는 날이 지나면 저절로 지웁니다.', () => { P.hold = null; }), 'v-fs': () => { const ok = [...document.querySelectorAll('[data-pc="send.seqs"]:checked')].map(x => +x.value); run('send', { ...P.send, partner: +P.send.partner, seqs: ok }, `${ok.length}명의 정보를 보냈다고 적었습니다.`, () => { P.send = null; }); } })[e.target.id]?.();
+  }, true);
+  return { open, hide, close, panel, alert, cell, domestic, isOpen: () => !!P, row, of };
+}

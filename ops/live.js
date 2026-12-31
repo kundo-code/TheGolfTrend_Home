@@ -1,5 +1,5 @@
 // 운영 화면의 시작점. 홈페이지와 같은 주소에 두고, 홈페이지 관리자 로그인(2단계 인증)을 그대로 쓴다. 여기에는 비밀번호 입력칸이 없다.
-import { url, key } from './config.js?v=0a5f4135fe';
+import { url, key } from './config.js?v=7a20920b55';
 const main = document.querySelector('main'), wait = ms => new Promise(r => setTimeout(r, ms));
 function gate(title, text) {
   document.body.classList.add('gated');
@@ -20,6 +20,6 @@ async function start() {
     const b = await (await fetch(d)).blob(), name = `ops/${crypto.randomUUID()}.jpg`, box = client.storage.from('TGT_product-media'), { error: e } = await box.upload(name, b, { contentType: 'image/jpeg' }); if (e) throw new Error(e.message);
     return box.getPublicUrl(name).data.publicUrl; } };
   try { await client.rpc('tgt_app', { p_action: 'homeSync', p: {} }); } catch { /* 홈페이지를 못 읽어도 화면은 연다. 안내 줄에 이유가 나온다 */ }
-  await import('./app.js?v=0a5f4135fe');
+  await import('./app.js?v=7a20920b55');
 }
 start().catch(e => gate('화면을 열지 못했습니다', String(e?.message || e).replace(/[<>&]/g, '')));

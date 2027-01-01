@@ -10351,7 +10351,24 @@ async function tgtPubFetch(client){
   }
   return {ok:false, rows:[]};
 }
-function tgtPubMerge(p, pay, cat){ const a = pibApplied(p, pibNormalize(pay, cat).vals, cat); a.tgtKeys = Object.keys(pay).sort(); return a; }
+// 이름이 _로 시작하는 항목은 홈페이지가 저장하는 모양 그대로 온다. 합치지 않고 통째로 바꾼다.
+// 요금 항목이 대표적이다: 상품 수신함처럼 항목 번호로 짝을 맞추면 번호 없는 기존 항목 뒤에 덧붙어 요금표가 두 번 나온다.
+const TGT_PUB_WHOLE = {
+  priceEntries:['요금 항목'], commonDayPrices:['공통 요일별 요금'], commonDayDates:['공통 특정일 지정'], commonHolidayPrices:['공통 공휴일 요금'], schedule:['일정 요약 타임라인'], extraFees:['추가 요금 안내'],
+  gallery:['이미지 갤러리'], titleMedia:['대표 이미지·영상'], metaWide:['한 줄로 표시'], editorsPick:["EDITOR'S PICK"], editorsPickPopup:['첫 화면 팝업'], linkUrl:['연결 주소'], contact:['연락처'],
+  teeOffTimes:['티오프 시간', (p,v)=>{ p.labels.teeOffTimes = v; }],
+  prepText:['사진 위 문구', (p,v)=>{ p.prepOverlay = !!v; if (v) p.prepOverlayText = v; }],
+  visible:['상품 노출', (p,v)=>{ if (v===true || v===false) p.visible = v; else delete p.visible; }],
+  cardLabels:['카드 레이블', (p,v)=>{ const l = p.cardLabels = p.cardLabels||[]; l.forEach(x=>{ x.active = false; }); v.forEach(n=>{ let x = l.find(y=>y.url===n.url); if (!x) l.push(x = {url:n.url}); Object.assign(x, {active:true, corner:n.corner, outside:!!n.outside}); }); }],
+  locLinks:['위치 링크', (p,v)=>{ const old = p.locLinks||{}; Object.keys(v).forEach(k=>{ v[k] = v[k].map(n=>Object.assign({}, (old[k]||[]).find(o=>o.url===n.url), n)); }); p.locLinks = Object.assign({}, old, v); }]
+};
+function tgtPubName(k){ return k[0]==='_' ? k.slice(1) : k; }
+function tgtPubMerge(p, pay, cat){
+  const part = {}; Object.keys(pay).forEach(k=>{ if (k[0]!=='_') part[k] = pay[k]; });
+  const a = pibApplied(p, pibNormalize(part, cat).vals, cat);
+  Object.keys(pay).forEach(k=>{ const n = tgtPubName(k), u = k[0]==='_' && TGT_PUB_WHOLE[n]; if (!u) return; const v = _ssClone(pay[k]); if (u[1]) u[1](a, v); else a[n] = v; });
+  a.tgtKeys = Object.keys(pay).map(tgtPubName).sort(); return ensureExtended(a, cat);
+}
 function tgtPubApply(res){
   let map = {};
   if (res && res.ok){ (res.rows||[]).forEach(r=>{ if (r && r.site_uid && r.payload && typeof r.payload==='object') map[r.site_uid] = r.payload; }); try{ localStorage.setItem(TGT_PUB_KEY, JSON.stringify(map)); }catch(e){} }
@@ -10368,7 +10385,7 @@ function tgtPubApply(res){
     localStorage.setItem(PROD_KEY, JSON.stringify(productOverrides));
   }catch(e){ console.error('tgt publish overlay failed', e); }
 }
-function tgtPubLocked(p){ return (p && _tgtPub && _tgtPub[p.uid]) ? Object.keys(_tgtPub[p.uid]) : []; }
+function tgtPubLocked(p){ return (p && _tgtPub && _tgtPub[p.uid]) ? Object.keys(_tgtPub[p.uid]).map(tgtPubName) : []; }
 // 저장하기 직전에 잠긴 항목을 보낸 값으로 맞춘다 — 어떤 입력칸으로 고쳤든 잠긴 항목은 여기서 바뀌지 않는다. 복제본처럼 연결되지 않은 상품의 표시는 지운다
 function tgtPubEnforce(){
   if (!_tgtPub) return; const hit = [];
@@ -10383,19 +10400,35 @@ function tgtPubEnforce(){
 // 관리자 화면에서 잠긴 항목의 입력칸을 끄고 이유를 보여 준다(기본 목록·고급 편집). 입력칸은 안에 적힌 처리 함수 이름으로 찾는다
 const TGT_PUB_HANDLERS = [
   [/^updateAdvField\('(\w+)'/, m=>m[1]], [/^updateProduct\(\d+,\s*'(\w+)'/, m=>m[1]], [/^toggleProductMonths(Basic|Multi)\(/, ()=>'months'], [/^toggleProductSeason(Basic|Tag)\(/, ()=>'seasonTags'],
-  [/^(toggle|add)StayNight\(-1\b/, ()=>'stayNights'], [/^toggleLabelMulti\(-1,\s*'(\w+)'/, m=>m[1]], [/^updatePriceEntryLabel\(-1,\s*'(arrAirport|flightNo)'/, m=>m[1]], [/^toggleFromDay\(/, ()=>'fromDay']
+  [/^(toggle|add)StayNight\(-1\b/, ()=>'stayNights'], [/^toggleLabelMulti\(-1,\s*'(\w+)'/, m=>m[1]], [/^updatePriceEntryLabel\(-1,\s*'(arrAirport|flightNo)'/, m=>m[1]], [/^toggleFromDay\(/, ()=>'fromDay'],
+  [/^updateAdvField\('(\w+)\./, m=>m[1]], [/^updateAdvField\('prepOverlay/, ()=>'prepText'], [/^toggleMetaWide\(/, ()=>'metaWide'], [/^updateEditorsPick\(/, ()=>'editorsPick'], [/^toggleProductPopup\(/, ()=>'editorsPickPopup'],
+  [/^toggleProductVisible\(/, ()=>'visible'], [/^updatePriceEntryTee\(-1\b/, ()=>'teeOffTimes'], [/^(?:handleTitleMediaUpload|removeTitleMedia)\(/, ()=>'titleMedia'], [/^fromCurSet\(/, ()=>'fromCurrency']
 ];
+function tgtPubOff(el){
+  el.classList.add('tgt-locked'); el.title = 'TGT_Management에서 관리하는 항목입니다'; if ('disabled' in el) el.disabled = true; else { if (el.isContentEditable || el.hasAttribute('contenteditable')) el.setAttribute('contenteditable','false'); if (el.draggable) el.draggable = false; el.style.pointerEvents = 'none'; }
+  const bar = el.classList.contains('rtf-editable') && el.closest('.rtf-wrap'); if (bar) bar.querySelectorAll('.rtf-toolbar').forEach(x=>{ x.style.pointerEvents = 'none'; x.style.opacity = '.4'; });
+}
+// 통째로 보낸 묶음(요금 항목, 요금표, 일정 …)은 입력칸이 많아 들어 있는 자리로 잠근다. 접고 펴서 내용을 보는 것은 그대로 된다
+const TGT_PUB_BLOCKS = {
+  priceEntries:['[data-ck="g-entries"]'], commonDayPrices:['[data-ck="d-dp"] .dp-list', 0, '[data-ck="d-dp"] .dp-add-row', 0], commonHolidayPrices:['[data-ck="d-dp"] .dp-list', 1, '[data-ck="d-dp"] .dp-add-row', 1],
+  commonDayDates:['[data-ck="d-dp"] :is(.dd-chips,.dd-add,.dd-fmt,.dd-sg-list)'], schedule:['.sch-group-card[data-gid="main"] .sch-group-body'], extraFees:['[data-ck="d-fee"]'], cardLabels:['[data-ck="card-labels"]'], locLinks:['.loc-editor'], gallery:['.gallery-set[data-gset="0"]'],
+  cardTags:[':is(.ctag-style-pal,.card-tag-grid,.ctag-add-row)'], checkpoint1Bg:['.cp-editor[data-field="checkpoint1"] .cp-bg-ctl'], checkpoint2Bg:['.cp-editor[data-field="checkpoint2"] .cp-bg-ctl'], stayNights:[':has(> input[onkeydown*="addStayNight(-1"])']
+};
+function tgtPubLockBlocks(adv, keys){
+  keys.forEach(k=>{ const b = TGT_PUB_BLOCKS[k]||[]; for (let i=0; i<b.length; i++){ if (typeof b[i]!=='string') continue; const all = [...adv.querySelectorAll(b[i])], at = b[i+1];
+    (typeof at==='number' ? all.slice(at, at+1) : all).forEach(box=>box.querySelectorAll('input,select,textarea,button,[contenteditable],[draggable="true"],label[onclick],label.media-btn').forEach(el=>{ if (!/^updateAdvField\(/.test(el.getAttribute('oninput')||'')) tgtPubOff(el); })); } });
+}
 function tgtPubLockUI(){
   if (!_tgtPub || !adminSession) return;
   const lock = (root, productOf)=>{ if (!root) return; root.querySelectorAll('[onchange],[oninput],[onclick],[onblur]').forEach(el=>{
     for (const a of ['onchange','oninput','onclick','onblur']){ const v = (el.getAttribute(a)||'').trim(); if (!v) continue;
       for (const [re, key] of TGT_PUB_HANDLERS){ const m = re.exec(v); if (!m) continue; if (!tgtPubLocked(productOf(v)).includes(key(m))) continue;
-        el.classList.add('tgt-locked'); el.title = 'TGT_Management에서 관리하는 항목입니다'; if ('disabled' in el) el.disabled = true; else { el.setAttribute('contenteditable','false'); el.style.pointerEvents = 'none'; } } } }); };
+        tgtPubOff(el); } } }); };
   lock(document.getElementById('productList'), v=>{ const m = /\((\d+)/.exec(v); return m && (productOverrides[activeProductCat]||[])[+m[1]]; });
   const adv = document.getElementById('advBody'), p = adv && adv.childElementCount ? getAdvProduct() : null; if (!p) return;
-  lock(adv, ()=>p); const keys = tgtPubLocked(p); let bar = document.getElementById('tgtPubBar'); if (bar) bar.remove(); if (!keys.length) return;
+  lock(adv, ()=>p); const keys = tgtPubLocked(p); tgtPubLockBlocks(adv, keys); let bar = document.getElementById('tgtPubBar'); if (bar) bar.remove(); if (!keys.length) return;
   bar = document.createElement('div'); bar.id = 'tgtPubBar'; bar.className = 'admin-info-box'; bar.style.margin = '0 0 28px';
-  bar.textContent = '🔒 TGT_Management에서 관리하는 항목: '+keys.map(k=>(PIB_UNITS.find(u=>u.k===k)||{}).label||k).join(', ')+'. 이 항목은 TGT_Management에서 고치고, 나머지는 여기서 고칩니다.'; adv.prepend(bar);
+  bar.textContent = '🔒 TGT_Management에서 관리하는 항목: '+keys.map(k=>(TGT_PUB_WHOLE[k]||[])[0]||(PIB_UNITS.find(u=>u.k===k)||{}).label||k).join(', ')+'. 이 항목은 TGT_Management에서 고치고, 나머지는 여기서 고칩니다.'; adv.prepend(bar);
 }
 async function pullSiteState(){
   const client=getSupabaseClient();

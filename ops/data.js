@@ -44,11 +44,14 @@ export const saveHeads = rows => call('saveHeads', { rows });   // people이 nul
 export const saveGuests = rows => call('saveGuests', { rows });
 export const saveOps = (booking, ops) => call('saveOps', { booking: int(booking), ops });   // 넘겨받은 칸만 바꾼다.
 export const saveSheet = (booking, d) => call('saveSheet', { ...d, booking: int(booking) });
+// 여권 관리: 목록에는 뒤 세 자리와 상태만 오고, 나머지는 한 팀씩 요청한다. 규칙에 어긋나면 { why }로 답한다.
+export const passport = (booking, what, p = {}) => call('passport', { ...p, booking: int(booking), do: what });
 export const saveNote = (month, note) => call('saveNote', { month, note });
 export const saveRules = r => call('saveRules', { ...r, ...Object.fromEntries(['pickup_go_min', 'pickup_meet_min', 'sending_min', 'golf_gap_min', 'golf_back_min'].map(k => [k, int(r[k])])) });
 
 // 상품 등록: 초안은 상품 하나씩 저장하므로 다른 상품과 섞이지 않는다.
 export const openProduct = uid => call('openProduct', { uid });
+export const countPopups = async uid => (await call('countPopups', { uid: uid ?? null })).n;   // 다른 상품에서 첫 화면 팝업을 켠 요금 항목의 수
 export const saveDraft = (uid, draft, seen, tab) => call('saveDraft', { uid, draft, seen: seen ?? null, tab });
 export const copyProduct = (uid, to) => call('copyProduct', { uid, to });
 export const orderProducts = ids => call('orderProducts', { ids });
@@ -56,6 +59,15 @@ export const removeProduct = (uid, on) => call('removeProduct', { uid, on: !!on 
 // 사진: 연습에서는 작은 사진을 표에 넣고, 운영에서는 홈페이지 사진 보관함에 올려 그 주소를 쓴다.
 export const putImage = async data => globalThis.TGT_LIVE ? globalThis.TGT_LIVE.putImage(data) : 'practice:' + await call('putImage', { data });
 export const images = ids => call('images', { ids });
+
+// 정산. 저장하면 {"ok":true}, 저장하지 않았으면 {"why":"이유"}를 받는다.
+const dec = v => { const n = Number(String(v ?? '').replace(/[,\s]/g, '')); if (!Number.isFinite(n)) throw new Error('숫자를 확인해 주세요.'); return n; };
+export const books = o => call('books', o);
+export const saveEntry = f => { const mv = f.kind === '옮김'; return call('saveEntry', { kind: f.kind, date: f.date, booking: !mv && f.booking ? int(f.booking) : null, category: f.category, payee: mv ? '' : f.payee, amount: dec(f.amount), currency: f.currency, krw: !mv && f.currency !== 'KRW' && f.krw ? dec(f.krw) : null, wallet: f.wallet, memo: f.memo, twice: !!f.twice, requestId: f.requestId, ...mv && { to_wallet: f.to_wallet, to_currency: f.to_currency, to_amount: dec(f.to_amount) } }); };
+export const setConfirmed = (id, on) => call('setConfirmed', { id: int(id), on: !!on });
+export const saveBill = b => call('saveBill', b);
+export const closeTeam = (booking, on, profit) => call('closeTeam', { booking: int(booking), on: !!on, profit: profit ?? null });
+export const saveOpening = opening => call('saveOpening', { opening });
 
 // 원가와 요금
 export const saveProduct = p => call('saveProduct', p);
@@ -67,6 +79,7 @@ export const saveBase = o => call('saveBase', Object.fromEntries(['deposit_domes
 // 홈페이지 상품과 맞추기
 export const homeSyncNow = () => call('homeSync');
 export const homeResolve = (uid, key, use) => call('homeResolve', { uid, key, use });
+export const homeReview = uid => call('homeReview', { uid });
 export const homePublish = (uid, rev) => call('homePublish', { uid, rev });
 export const homeUndo = (uid, log) => call('homeUndo', { uid, log });
 export const homeRelease = uid => call('homeRelease', { uid });

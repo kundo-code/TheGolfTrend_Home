@@ -1,8 +1,8 @@
 // 상품과 요금 화면. app.js가 목록 자리(#list)를 넘겨주면 상품 목록, 원가와 수수료, 추가 요금표, 환율을 그린다. 홈페이지에 보일 내용은 product.js가 맡는다.
-import * as db from './data.js?v=69b14fd447';
-import { CATS, DOMESTIC, OVERSEAS, SYMBOL, catOf } from './card.js?v=69b14fd447';
-import { product } from './product.js?v=69b14fd447';
-import { homeSync } from './homesync.js?v=69b14fd447';
+import * as db from './data.js?v=7a20920b55';
+import { CATS, DOMESTIC, OVERSEAS, SYMBOL, catOf } from './card.js?v=7a20920b55';
+import { product } from './product.js?v=7a20920b55';
+import { homeSync } from './homesync.js?v=7a20920b55';
 
 const SUPPLY = ['자체 개발', '랜드사', '에이전시'], KINDS = ['라운드', '외부라운드', '관광', '이동', '휴식'], MEALS = ['조식', '중식', '석식'], CUR = ['KRW', 'USD', 'JPY', 'EUR', 'CNY', 'THB', 'VND', 'MYR', 'PHP', 'IDR', 'TWD'];
 const UNITS = [['인박', '1인 1박'], ['방박', '방 1개 1박 (2인 1실)'], ['라운드', '1인 1라운드'], ['인식', '1인 1끼'], ['인회', '1인 한 번'], ['팀', '팀 전체 한 번']], INCLUDE = [['포함', '포함'], ['선택', '선택 (고르면 더함)'], ['현지 지불', '현지 지불'], ['불포함', '불포함']];
@@ -14,8 +14,8 @@ export const extraQty = (unit, b) => unit === '1인' ? b.people : unit === '1인
 
 export function goods({ D, S, esc, won, day, opt, toast, refresh, failText, list }) {
   let E = null, G = null, X = null, off = false, busy = false, seq = 0, timer, pick = false, del = null;   // E: 열어 둔 상품 { uid, tab }, G: 고치는 중인 원가, X: 고치는 중인 추가 요금표, pick: 새 상품의 권역 고르기, del: 삭제를 확인하는 중인 상품
-  const W = product({ S, esc, opt, toast, failText, entered: () => [...new Set(D().products.map(p => p.place).filter(Boolean))] });
-  const HS = homeSync({ D, esc, toast, refresh, failText, list });
+  const W = product({ S, esc, opt, toast, failText, entered: () => [...new Set(D().products.map(p => p.place).filter(Boolean))], onStatus: n => HS.draw(n) });
+  const HS = homeSync({ D, esc, toast, refresh, failText, list, editor: () => ({ now: E?.tab === 'web' ? W.now : null, flush: W.flush, reload: () => W.start(E.uid), open: openE }) });
   const $ = s => document.querySelector(s), plus = (s, n) => new Date(Date.parse(s) + n * 864e5).toISOString().slice(0, 10), booked = id => D().bookings.filter(b => b.product_uid === id && b.booking_status !== '예약취소').length;
   const priced = i => !i.bundled && ['포함', '선택'].includes(i.include), rateOf = c => c === 'KRW' ? 1 : D().fx.find(x => x.currency === c)?.rate;
   const go = id => { const t = document.getElementById(id); t?.focus(); return t; };
@@ -160,7 +160,7 @@ export function goods({ D, S, esc, won, day, opt, toast, refresh, failText, list
   const mates = r => [...document.querySelectorAll(`tr[data-cat="${r.dataset.cat}"]`)];
   async function order(r) { const ids = mates(r).map(x => x.dataset.row); ids.forEach((id, i) => { D().products.find(p => p.id === id).sort_order = i + 1; }); D().products.sort((a, b) => a.sort_order - b.sort_order); try { await db.orderProducts(ids); toast('순서를 저장했습니다.'); } catch (e) { toast('순서를 저장하지 못했습니다. ' + failText(e)); refresh(); } }
   document.addEventListener('pointerdown', e => {
-    const h = e.target.closest('.dg'); if (!h) return; e.preventDefault(); const r = h.closest('tr'), was = mates(r).indexOf(r); h.setPointerCapture(e.pointerId); r.classList.add('dn');
+    const h = e.target.closest('[data-gdrag]'); if (!h) return; e.preventDefault(); const r = h.closest('tr'), was = mates(r).indexOf(r); h.setPointerCapture(e.pointerId); r.classList.add('dn');
     // 끄는 줄을 직접 옮기면 브라우저가 끌기를 끊으므로, 끄는 줄은 두고 지나친 줄들을 반대쪽으로 옮긴다.
     const move = m => {
       const x = mates(r).find(t => { const b = t.getBoundingClientRect(); return m.clientY > b.top && m.clientY < b.bottom; }); if (!x || x === r) return;
@@ -169,7 +169,7 @@ export function goods({ D, S, esc, won, day, opt, toast, refresh, failText, list
     };
     const end = () => { h.removeEventListener('pointermove', move); r.classList.remove('dn'); if (mates(r).indexOf(r) !== was) order(r); }; h.addEventListener('pointermove', move); h.addEventListener('lostpointercapture', end, { once: true });
   });
-  document.addEventListener('keydown', e => { const h = e.target.closest?.('.dg'); if (!h || !['ArrowUp', 'ArrowDown'].includes(e.key)) return; e.preventDefault(); const r = h.closest('tr'), a = mates(r), x = a[a.indexOf(r) + (e.key === 'ArrowUp' ? -1 : 1)]; if (!x) return; x[e.key === 'ArrowUp' ? 'before' : 'after'](r); h.focus(); order(r); });
+  document.addEventListener('keydown', e => { const h = e.target.closest?.('[data-gdrag]'); if (!h || !['ArrowUp', 'ArrowDown'].includes(e.key)) return; e.preventDefault(); const r = h.closest('tr'), a = mates(r), x = a[a.indexOf(r) + (e.key === 'ArrowUp' ? -1 : 1)]; if (!x) return; x[e.key === 'ArrowUp' ? 'before' : 'after'](r); h.focus(); order(r); });
 
   async function send(fn, msg, then) {
     if (busy) return; busy = true; document.querySelectorAll('#gp .go, #gx .go, #gf .go, #gb .go').forEach(b => { b.disabled = true; });

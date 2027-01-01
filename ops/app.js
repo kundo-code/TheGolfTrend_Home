@@ -1,5 +1,7 @@
-import * as db from './data.js?v=69b14fd447';
-import { goods, money, extraQty, EXTRA } from './goods.js?v=69b14fd447';
+import * as db from './data.js?v=7a20920b55';
+import { goods, money, extraQty, EXTRA } from './goods.js?v=7a20920b55';
+import { settle } from './settle.js?v=7a20920b55';
+import { passport } from './passport.js?v=7a20920b55';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -11,7 +13,7 @@ const gap = (a, b) => Math.round((Date.parse(a) - Date.parse(b)) / 864e5);
 const FILTERS = [
   ['all', '전체', () => true], ['late', '잔금 지남', b => b.overdue], ['dep', '예약금 대기', b => b.booking_status === '예약대기'],
   ['ok', '확정', b => b.booking_status === '예약확정'], ['end', '완료·취소', b => ['출발완료', '예약취소'].includes(b.booking_status)]];
-const VIEWS = { list: ['RESERVATIONS', '예약 목록'], sheet: ['EVENT SHEET', '행사표'], plan: ['SCHEDULE', '일정과 인원'], move: ['TRANSPORT', '배차'], goods: ['PRODUCTS & RATES', '상품과 요금'] };
+const VIEWS = { list: ['RESERVATIONS', '예약 목록'], sheet: ['EVENT SHEET', '행사표'], plan: ['SCHEDULE', '일정과 인원'], move: ['TRANSPORT', '배차'], goods: ['PRODUCTS & RATES', '상품과 요금'], settle: ['SETTLEMENT', '정산'] };
 const ICONS = { // 네이비 윤곽선에 골드 포인트
   all: '<ellipse cx="12" cy="19" rx="9" ry="2.6"/><path d="M10 19V3"/><path class="g" d="M10 3.4l7 2.8-7 2.8"/><circle class="g" cx="15.6" cy="17" r="1.5"/>', late: '<circle cx="12" cy="12.5" r="8.5"/><path class="g" d="M12 7.5v5l3.4 2"/>', dep: '<rect x="3" y="6" width="18" height="13" rx="2.4"/><path d="M3 10.2h18"/><path class="g" d="M6.5 15h4"/>',
   ok: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.4"/><path d="M8 3v4M16 3v4M3.5 9.6h17"/><path class="g" d="M8.6 14.8l2.4 2.3 4.4-4.6"/>', end: '<rect x="3.5" y="8" width="17" height="12" rx="2.4"/><path d="M9 8V5.6A1.6 1.6 0 0 1 10.6 4h2.8A1.6 1.6 0 0 1 15 5.6V8"/><path class="g" d="M3.5 13.4h17"/>' };
@@ -39,6 +41,7 @@ function state(b) {
 const hay = b => [b.customer_name, b.product_title, b.booking_no, b.partner_name, ...b.ppl.map(p => p.name || '')].join(' ').toLowerCase();
 
 function list() {
+  PV.alert();
   const late = D.bookings.filter(b => b.overdue);
   $('#sum').innerHTML = late.length ? `<span class="warn">잔금 기한이 지난 팀 ${late.length}곳, 받을 돈 ${won(late.reduce((s, b) => s + b.balance, 0))}</span>` : '잔금 기한이 지난 팀이 없습니다.';
   $('#filters').innerHTML = FILTERS.map(([k, n, f]) => `<button data-f="${k}" aria-pressed="${S.filter === k}"><span>${n}</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICONS[k]}</svg><b>${D.bookings.filter(f).length}<i>팀</i></b></button>`).join('');
@@ -46,8 +49,8 @@ function list() {
   const rows = D.bookings.filter(b => f(b) && (!q || hay(b).includes(q)));
   document.querySelectorAll('[data-v]').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === S.view));
   document.body.dataset.view = S.view; $('#eye').textContent = VIEWS[S.view][0]; $('h1').textContent = VIEWS[S.view][1];
-  $('#filters').hidden = ['move', 'goods'].includes(S.view); $('#q').hidden = S.view === 'move'; $('#q').placeholder = S.view === 'goods' ? '상품, 지역 찾기' : '팀, 상품, 예약번호 찾기';
-  if (S.view === 'goods') return GV.view();
+  $('#filters').hidden = ['move', 'goods'].includes(S.view); $('#q').hidden = S.view === 'move'; $('#q').placeholder = S.view === 'goods' ? '상품, 지역 찾기' : S.view === 'settle' ? '팀, 거래처, 내용 찾기' : '팀, 상품, 예약번호 찾기';
+  if (S.view === 'goods') return GV.view(); if (S.view === 'settle') return SV.view();
   if (S.view === 'move') return board();
   if (S.view === 'plan') return plan(rows);
   if (S.view === 'sheet') return sheet(rows);
@@ -180,9 +183,9 @@ const COLS = (() => {
     ['항공 IN', '편명', b => air(b, '픽업')[1], '>in'], ['항공 IN', '랜딩시간', b => air(b, '픽업')[2], '>in'], ['항공 OUT', '편명', b => air(b, '샌딩')[1], '>out'], ['항공 OUT', '이륙시간', b => air(b, '샌딩')[2], '>out'],
     ['', '주요/특이 사항', b => `<span class="memo">${esc(b.memo || '-')}</span>`, 'memo']];
 })();
-const PCOL = ['성별', '이름', '객실 No.', 'Passport'], maskPass = s => s ? '•••' + esc(s.slice(-3)) : '-';
-const person = (b, n) => b.ppl.find(p => p.seq === n) || {}, partySize = b => Math.max(b.people, ...b.ppl.map(p => p.seq)), named = b => b.ppl.filter(p => p.name).length;
-const pcells = (b, n) => { const p = person(b, n), x = (v, c) => `<td><button class="cb" data-r="${b.booking_id}" data-k="p${n}-${c}" aria-label="${esc(b.customer_name)} ${n}번 ${{ gender: '성별', name: '이름', room_no: '객실', passport_no: '여권' }[c]} 고치기">${v}</button></td>`; return x(p.gender ? `<b class="g${p.gender}">${p.gender}</b>` : '-', 'gender') + x(p.name ? esc(p.name) : '<span class="mute">미정</span>', 'name') + x(esc(p.room_no || '-'), 'room_no') + x(maskPass(p.passport_no), 'passport_no'); };
+const PCOL = ['성별', '이름', '객실 No.', 'Passport'], passOf = b => PV.of(b.booking_id);
+const person = (b, n) => b.ppl.find(p => p.seq === n) || {}, partySize = b => Math.max(b.people, ...b.ppl.map(p => p.seq), ...passOf(b).rows.filter(r => r.tail).map(r => r.seq)), named = b => b.ppl.filter(p => p.name).length;
+const pcells = (b, n) => { const p = person(b, n), x = (v, c) => `<td><button class="cb" data-r="${b.booking_id}" data-k="p${n}-${c}" aria-label="${esc(b.customer_name)} ${n}번 ${{ gender: '성별', name: '이름', room_no: '객실', passport_no: '여권' }[c]} 고치기">${v}</button></td>`; return x(p.gender ? `<b class="g${p.gender}">${p.gender}</b>` : '-', 'gender') + x(p.name ? esc(p.name) : '<span class="mute">미정</span>', 'name') + x(esc(p.room_no || '-'), 'room_no') + x(PV.cell(PV.row(b.booking_id, n)), 'passport_no'); };
 
 function sheet(rows) {
   const box = $('.shs'), x = box?.scrollLeft || 0, live = rows.filter(b => b.booking_status !== '예약취소' && (S.past || endOf(b) >= D.today)).sort((a, b) => a.departure_date.localeCompare(b.departure_date) || a.booking_id - b.booking_id);
@@ -203,9 +206,9 @@ function sheet(rows) {
   if ($('.shs')) $('.shs').scrollLeft = x;
 }
 
-const PK = ['gender', 'name', 'room_no', 'passport_no'];
+const NK = ['gender', 'name', 'room_no'];
 const sheetVals = b => { const o = opsOf(b), s = v => v == null ? '' : String(v); return { v: { ...Object.fromEntries(['order_sent', 'invoice_received', 'settle_status', 'end_date', 'unit_size', 'transfer_type', 'transfer_paid', 'room_type', 'first_dinner', 'first_caddie', 'tour_paid', 'manager'].map(k => [k, s(o[k])])), partner: b.partner_name || '', memo: b.memo || '' },
-  outs: ['외부라운딩', '관광'].flatMap(k => outings(b, k)).sort((a, c) => a.day - c.day).map(x => ({ day: x.day, kind: x.kind, name: x.name, people: x.people === b.people ? '' : String(x.people) })), ppl: Array.from({ length: partySize(b) }, (_, i) => Object.fromEntries(PK.map(k => [k, person(b, i + 1)[k] || '']))), ext: b.extras.map(x => ({ ...x, qty: String(x.qty) })) }; };
+  outs: ['외부라운딩', '관광'].flatMap(k => outings(b, k)).sort((a, c) => a.day - c.day).map(x => ({ day: x.day, kind: x.kind, name: x.name, people: x.people === b.people ? '' : String(x.people) })), ppl: Array.from({ length: partySize(b) }, (_, i) => Object.fromEntries(NK.map(k => [k, person(b, i + 1)[k] || '']))), ext: b.extras.map(x => ({ ...x, qty: String(x.qty) })) }; };
 function sheetForm() {
   const b = D.bookings.find(x => x.booking_id === R.id); if (!b) { R = null; panel(); return; } R.d ??= sheetVals(b); const { v, outs, ppl, ext } = R.d, can = exList(b), { first } = span(b), used = k => [...new Set([...(SUGGEST[k] || []), ...D.bookings.map(x => k === 'partner' ? x.partner_name : x.ops?.[k]), ...(k === 'partner' ? D.partners : [])].filter(Boolean))];
   const sel = (k, t, o) => `<label>${t}<select id="r-${k}" data-rk="${k}">${o.map(([a, n]) => opt(a, n, v[k])).join('')}</select></label>`, txt = (k, t, a = '') => `<label ${a}>${t}<input id="r-${k}" data-rk="${k}" list="l-${k}" maxlength="60" autocomplete="off" value="${esc(v[k])}"><datalist id="l-${k}">${used(k).map(x => `<option value="${esc(x)}">`).join('')}</datalist></label>`, yn = [['false', 'X'], ['true', 'O']], paid = [['', '-'], ['X', 'X (미정산)'], ['O', 'O (정산)']];
@@ -218,8 +221,9 @@ function sheetForm() {
     <h2 class="w" id="r-ext" tabindex="-1">추가 요금</h2>${ext.map((x, i) => `<div class="w er"><b>${esc(x.name)}</b><button type="button" data-exdel="${i}" aria-label="${esc(x.name)} 빼기">빼기</button><label>수량 (${esc(x.unit)})<input id="exq${i}" data-ex="${i}.qty" inputmode="numeric" maxlength="4" value="${esc(x.qty)}"></label><label>받는 방법<select id="exp${i}" data-ex="${i}.pay">${opt('잔금', '잔금에 더하기', x.pay)}${opt('현지', '현지에서 받기', x.pay)}</select></label><small class="mute" id="exk${i}"></small></div>`).join('')}
     <label class="w">추가 요금 고르기<select id="exadd">${opt('', can.length ? '고르면 이 위에 붙습니다' : '상품·요금 화면에서 먼저 등록하세요', '')}${EXTRA.map(k => { const l = can.filter(p => p.kind === k); return l.length ? `<optgroup label="${k}">${l.map(p => opt(p.id, `${p.name}, ${p.unit} ${money(p.amount, p.currency)}`, '')).join('')}</optgroup>` : ''; }).join('')}</select></label><p class="w" id="exs" aria-live="polite"></p>
     <h2 class="w">담당</h2>${txt('manager', '담당사 (비우면 골프트렌드)')}${txt('partner', '에이전시')}<label class="w">주요/특이 사항<textarea id="r-memo" data-rk="memo" rows="3" maxlength="500">${esc(v.memo)}</textarea></label>
-    <h2 class="w">명단 ${b.people}명</h2><small class="w mute">엑셀이나 구글 시트에서 성별, 이름, 객실, 여권 순서로 복사해 이름 칸에 붙여 넣으면 여러 명이 한 번에 들어갑니다. <b class="warn">${globalThis.TGT_LIVE ? '여권번호는 보관 기간과 파기 방법을 정하기 전까지 넣지 마세요.' : '지금은 연습용이므로 실제 고객 이름과 여권번호는 넣지 마세요.'}</b></small>
-    <div class="w pl"><span></span><span>성별</span><span>이름</span><span>객실</span><span>여권번호</span>${ppl.map((p, i) => `<span class="${i >= b.people ? 'warn' : ''}">${i + 1}</span><select id="r-p${i + 1}-gender" data-p="${i}.gender" aria-label="${i + 1}번 성별">${opt('', '-', p.gender)}${opt('M', 'M', p.gender)}${opt('F', 'F', p.gender)}</select>${[['name', '이름', 60], ['room_no', '객실', 20], ['passport_no', '여권번호', 20]].map(([k, t, n]) => `<input id="r-p${i + 1}-${k}" data-p="${i}.${k}" maxlength="${n}" autocomplete="off" aria-label="${i + 1}번 ${t}" value="${esc(p[k])}">`).join('')}`).join('')}</div>
+    <h2 class="w">명단 ${b.people}명</h2><small class="w mute">엑셀이나 구글 시트에서 성별, 이름, 객실 순서로 복사해 이름 칸에 붙여 넣으면 여러 명이 한 번에 들어갑니다. <b class="warn">${globalThis.TGT_LIVE ? '' : '지금은 연습용이므로 실제 고객 이름은 넣지 마세요.'}</b></small>
+    <div class="w pl"><span></span><span>성별</span><span>이름</span><span>객실</span>${ppl.map((p, i) => `<span class="${i >= b.people ? 'warn' : ''}">${i + 1}</span><select id="r-p${i + 1}-gender" data-p="${i}.gender" aria-label="${i + 1}번 성별">${opt('', '-', p.gender)}${opt('M', 'M', p.gender)}${opt('F', 'F', p.gender)}</select>${[['name', '이름', 60], ['room_no', '객실', 20]].map(([k, t, n]) => `<input id="r-p${i + 1}-${k}" data-p="${i}.${k}" maxlength="${n}" autocomplete="off" aria-label="${i + 1}번 ${t}" value="${esc(p[k])}">`).join('')}`).join('')}</div>
+    <h2 class="w" id="r-pass" tabindex="-1">여권번호</h2>${PV.domestic(b) ? '<p class="w mute">국내 여행은 여권번호를 받지 않습니다.</p>' : `<p class="w mute">${passOf(b).n}명분 보관 중. 여권 기록이 있는 참가자는 위 명단에서 줄을 바꾸지 마세요.</p><button type="button" class="w" data-pv="open" data-x="${b.booking_id}">여권 관리 열기</button>`}
     <div class="w sv"><button class="go" ${busy ? 'disabled' : ''}>행사 정보와 명단 저장</button></div></form>`; exSum();
 }
 function saveSheet() {
@@ -231,15 +235,16 @@ function saveSheet() {
   const q = ext.findIndex(x => !/^[1-9]\d{0,3}$/.test(x.qty.trim())); if (q >= 0) { toast(`${ext[q].name}: 수량을 1 이상으로 적어 주세요.`); $('#exq' + q).focus(); return; }
   if (v.end_date && v.end_date < b.departure_date) { toast('종료일이 출발일보다 빠릅니다.'); $('#r-end_date').focus(); return; }
   const { partner, memo, ...ops } = v; for (const k in ops) ops[k] = ops[k].trim() || null; if (ops.first_dinner === String(autoDinner(b))) ops.first_dinner = null;
-  const data = { extras: ext.map(x => ({ id: x.id, price: x.price, amount: x.amount, currency: x.currency, qty: Number(x.qty), pay: x.pay })), ops, partner: partner.trim(), memo: memo.trim(), outs: outs.map(o => ({ day: Number(o.day), kind: o.kind, name: o.name.trim() || null, people: n(o.people.trim()) })), ppl: ppl.map((p, i) => ({ seq: i + 1, ...Object.fromEntries(PK.map(k => [k, p[k].trim() || null])) })).filter(p => PK.some(k => p[k])) };
+  const data = { extras: ext.map(x => ({ id: x.id, price: x.price, amount: x.amount, currency: x.currency, qty: Number(x.qty), pay: x.pay })), ops, partner: partner.trim(), memo: memo.trim(), outs: outs.map(o => ({ day: Number(o.day), kind: o.kind, name: o.name.trim() || null, people: n(o.people.trim()) })), ppl: ppl.map((p, i) => ({ seq: i + 1, ...Object.fromEntries(NK.map(k => [k, p[k].trim() || null])) })).filter(p => NK.some(k => p[k])) };
   act(() => db.saveSheet(b.booking_id, data), { msg: `${b.customer_name} 행사 정보와 명단을 저장했습니다.`, sheet: true });
 }
 function pasteRows(t, text) {
-  const [i, k] = t.dataset.p.split('.'), g = { M: 'M', F: 'F', 남: 'M', 여: 'F', 남자: 'M', 여자: 'F' }, lines = text.replace(/\r/g, '').replace(/\n+$/, '').split('\n'); let lost = 0;
-  lines.forEach((l, n) => { const c = l.split('\t').map(x => x.trim()), row = R.d.ppl[+i + n]; if (!row) { lost++; return; } const from = k === 'name' && c.length > 1 && (g[c[0].toUpperCase()] || !c[0]) ? 0 : PK.indexOf(k); c.forEach((x, j) => { const key = PK[from + j]; if (key) row[key] = key === 'gender' ? g[x.toUpperCase()] || '' : x.slice(0, key === 'name' ? 60 : 20); }); });
-  panel(); $('#' + t.id).focus(); toast(lost ? `팀 인원보다 ${lost}줄이 많아 빼고 넣었습니다. 저장을 눌러야 남습니다.` : `${lines.length}명을 넣었습니다. 저장을 눌러야 남습니다.`);
+  const [i, k] = t.dataset.p.split('.'), g = { M: 'M', F: 'F', 남: 'M', 여: 'F', 남자: 'M', 여자: 'F' }, lines = text.replace(/\r/g, '').replace(/\n+$/, '').split('\n'); let lost = 0, extra = false;
+  lines.forEach((l, n) => { const c = l.split('\t').map(x => x.trim()), row = R.d.ppl[+i + n]; if (!row) { lost++; return; } const from = k === 'name' && c.length > 1 && (g[c[0].toUpperCase()] || !c[0]) ? 0 : NK.indexOf(k); c.forEach((x, j) => { const key = NK[from + j]; if (key) row[key] = key === 'gender' ? g[x.toUpperCase()] || '' : x.slice(0, key === 'name' ? 60 : 20); }); if (c.slice(NK.length - from).some(Boolean)) extra = true; });
+  panel(); $('#' + t.id).focus(); const more = extra ? ' 객실 다음 열은 넣지 않았습니다. 여권번호는 여권 관리에서 넣으세요.' : '';
+  toast(`${lost ? `팀 인원보다 ${lost}줄이 많아 빼고 넣었습니다.` : `${lines.length}명을 넣었습니다.`}${more} 저장을 눌러야 남습니다.`);
 }
-function openSheet(id, k) { if (busy) return; if (R?.id !== id) { F = C = null; S.sel = null; R = { id, d: null }; draw(); $('#panel').scrollTop = 0; } const t = k && $('#r-' + k); if (t) { t.scrollIntoView({ block: 'center' }); t.focus(); } else $('#panel').focus(); }
+function openSheet(id, k) { if (busy) return; const b = D.bookings.find(x => x.booking_id === id), m = /^p(\d+)-passport_no$/.exec(k || ''); if (m && !PV.domestic(b)) { F = C = R = null; S.sel = null; PV.open(id, +m[1]); return; } if (R?.id !== id) { F = C = null; S.sel = null; R = { id, d: null }; draw(); $('#panel').scrollTop = 0; } const t = k && ($('#r-' + k) || (/passport/.test(k) ? $('#r-pass') : null)); if (t) { t.scrollIntoView({ block: 'center' }); t.focus(); } else $('#panel').focus(); }
 
 // 배차: 항공편과 인원, 기준값으로 차량 시각을 계산한다. 시각은 모두 현지 시각이다.
 const tmin = (s, m) => new Date(Date.parse(s + 'Z') + m * 6e4).toISOString().slice(0, 16);
@@ -385,7 +390,7 @@ function headSum() {
 }
 
 function panel() {
-  const b = cur(), el = $('#panel'), on = !!(b || F || C || R); document.body.classList.toggle('open', on); el.hidden = !on; $('#new').disabled = !D; if (F) return form(); if (C) return headForm(); if (R) return sheetForm(); if (!b) return;
+  const b = cur(), el = $('#panel'), on = !!(b || F || C || R || PV.isOpen()); document.body.classList.toggle('open', on); el.hidden = !on; $('#new').disabled = !D; if (PV.isOpen()) return PV.panel(); if (F) return form(); if (C) return headForm(); if (R) return sheetForm(); if (S.view === 'settle') return SV.panel(); if (!b) return;
   const short = Math.max(0, Math.min(b.deposit_total, b.total) - b.paid), off = b.booking_status === '예약취소', dis = busy ? 'disabled' : '';
   el.innerHTML = `<div class="ph"><div><strong>${esc(b.customer_name)}</strong><span class="mute">${esc(b.booking_no)}, ${esc(b.booking_status)}</span></div><button data-close>닫기</button></div>
   <p style="margin-top:10px">${esc(b.product_title)}<br><span class="mute">${day(b.departure_date)} 출발, ${b.people}명, ${b.nights == null ? '' : b.nights + '박'}${b.partner_name ? ', ' + esc(b.partner_name) : ''}</span>${b.customer_phone ? `<br><span class="mute">${esc(b.customer_phone)}</span>` : ''}${b.memo ? `<br><span class="mute">${esc(b.memo)}</span>` : ''}</p>
@@ -398,7 +403,7 @@ function panel() {
     ${b.extras.filter(x => x.pay === '잔금').map(x => `<dt>${esc(x.name)} × ${x.qty}</dt><dd>${won(x.krw)}</dd>`).join('')}
     ${b.adjustment ? `<dt>조정: ${esc(b.adjustment_note)}</dt><dd>${won(b.adjustment)}</dd>` : ''}<dt class="t">판매 총액</dt><dd class="t">${won(b.total)}</dd><dt>1인당</dt><dd>${won(b.per_person)}</dd>${b.extras.filter(x => x.pay === '현지').map((x, i) => `<dt ${i ? '' : 'class="t"'}>현지에서 받기: ${esc(x.name)} × ${x.qty}</dt><dd ${i ? '' : 'class="t"'}>${won(x.krw)}</dd>`).join('')}</dl>
   ${off || b.booking_status === '출발완료' ? '' : `<details id="adj" ${draft.adjOpen ? 'open' : ''}><summary>할인이나 추가 요금 넣기</summary><form id="fa"><label>금액 (할인은 -)<input id="adjv" inputmode="text" value="${esc(draft.adj)}" placeholder="-50,000"></label><label>사유<input id="adjn" maxlength="100" value="${esc(draft.adjNote)}" placeholder="재방문 할인"></label><button class="w" ${dis}>조정 저장</button>${b.adjustment ? '<small class="w mute">새로 저장하면 지금 조정을 대신합니다. 0을 넣으면 없앱니다.</small>' : ''}</form></details>`}
-  <h2>입금과 환불</h2><ul class="pay">${b.ledger.map(l => `<li><span class="${l.voided ? 'void' : ''}">${day(l.date)} ${l.kind === '지출' ? '환불' : '입금'}${l.memo ? `<br><small class="mute">${esc(l.memo)}</small>` : ''}</span><b class="n ${l.voided ? 'void' : ''}">${l.kind === '지출' ? '-' : ''}${won(l.amount)}</b><button data-void="${l.id}" data-on="${l.voided ? 0 : 1}" ${dis}>${l.voided ? '되살리기' : '취소'}</button></li>`).join('') || '<li class="mute">아직 입금이 없습니다.</li>'}</ul>
+  <h2>입금과 환불</h2><ul class="pay">${b.ledger.filter(l => ['여행 대금', '취소 환불'].includes(l.category)).map(l => `<li><span class="${l.voided ? 'void' : ''}">${day(l.date)} ${l.kind === '지출' ? '환불' : '입금'}${l.confirmed || l.voided ? '' : ' <b class="warn">확인 전</b>'}${l.memo ? `<br><small class="mute">${esc(l.memo)}</small>` : ''}</span><b class="n ${l.voided ? 'void' : ''}">${l.kind === '지출' ? '-' : ''}${won(l.amount)}</b><button data-void="${l.id}" data-on="${l.voided ? 0 : 1}" ${dis}>${l.voided ? '되살리기' : '취소'}</button></li>`).join('') || '<li class="mute">아직 입금이 없습니다.</li>'}</ul>
   <h2>새로 적기</h2><form id="fp"><label>구분<select id="pk"><option value="in">입금</option><option value="out" ${draft.kind === 'out' ? 'selected' : ''}>환불</option></select></label><label>날짜<input id="pd" type="date" required max="${D.today}" value="${esc(draft.date)}"></label>
     <label class="w">금액 (원)<input id="pa" inputmode="numeric" autocomplete="off" value="${esc(draft.amount)}" placeholder="0"></label>
     <div class="w quick">${!off && b.balance > 0 ? `${short ? `<button type="button" data-amt="${short}">예약금 ${won(short)}</button>` : ''}<button type="button" data-amt="${b.balance}">남은 금액 전부</button>` : ''}${off && b.paid > 0 ? `<button type="button" data-amt="${b.paid}" data-out>전액 환불</button>` : ''}</div>
@@ -419,7 +424,7 @@ function failText(e) {
 }
 
 async function refresh() {
-  try { const d = await db.load(); D = d; draft ??= newDraft(); if (S.sel && !cur()) S.sel = null; if (F) { list(); $('#new').disabled = false; } else draw(); return true; }
+  try { const [d] = await Promise.all([db.load(), S.view === 'settle' ? SV.load() : null]); D = d; draft ??= newDraft(); if (S.sel && !cur()) S.sel = null; if (F) { list(); $('#new').disabled = false; } else draw(); return true; }
   catch (e) {
     if (D) { toast('새로 불러오지 못했습니다. 화면의 숫자는 이전 값일 수 있습니다.'); return false; }
     $('#sum').textContent = '예약을 불러오지 못했습니다.';
@@ -455,13 +460,14 @@ async function act(fn, done, undo) {
 
 document.addEventListener('click', e => {
   const t = e.target.closest('button'); if (!t) return; const d = t.dataset;
+  if (PV.isOpen() && !t.closest('#panel, #toast, #pal') && (t.id === 'new' || d.v || d.b || d.r || d.fl || d.ce || d.s === 'team')) { PV.hide(); panel(); }
   if (t.id === 'reload') { t.disabled = true; refresh().then(ok => { t.disabled = false; if (ok) toast('최신 내용입니다.'); }); }
   else if (t.id === 'new') openForm();
   else if ('retry' in d) refresh();
   else if ('requote' in d) requote(true);
   else if ('edit' in d) openForm(cur());
   else if ('askcancel' in d) { draft.cancelOpen = !draft.cancelOpen; panel(); $('#cr')?.focus(); }
-  else if (d.v) { S.view = d.v; if (C || R) { C = R = null; panel(); } if (D) list(); }
+  else if (d.v) { const was = S.view; S.view = d.v; if (C || R) { C = R = null; panel(); } if (D) { list(); if (was !== S.view && [was, S.view].includes('settle')) { panel(); if (S.view === 'settle') SV.start(); } } }
   else if (d.ce) { if (busy) return; F = R = null; S.sel = null; C = { item: d.ce === 'tbd' ? 'am' : d.ce, date: d.d, vals: null }; draw(); $('#panel').scrollTop = 0; $('#panel').focus(); }
   else if (d.step) { C.vals[d.id] = Math.min(999, Math.max(0, (headVal(C.vals[d.id]) ?? 0) + +d.step)); $('#h' + d.id).value = C.vals[d.id]; headSum(); }
   else if (d.all) { C.vals[d.all] = +d.n; $('#h' + d.all).value = d.n; headSum(); }
@@ -488,8 +494,8 @@ document.addEventListener('click', e => {
   else if (d.void) { const id = +d.void, on = d.on === '1'; act(() => db.setVoid(id, on), { msg: on ? '취소했습니다. 줄은 기록으로 남습니다.' : '되살렸습니다.' }, () => act(() => db.setVoid(id, !on), { msg: '되돌렸습니다.' })); }
   else if ('confirm' in d) { const b = cur(); act(() => db.confirmBooking(b.booking_id), { msg: `${b.customer_name} 예약을 확정했습니다.`, none: '확정하지 못했습니다. 예약금과 상태를 확인하세요.' }); }
 });
-function close() { if (busy) return; if (R) { const id = R.id; R = null; draw(); document.querySelector(`.sh .lk[data-r="${id}"]`)?.focus(); return; } if (C) { const c = C; C = null; draw(); document.querySelector(`[data-ce="${c.item}"][data-d="${c.date}"]`)?.focus(); return; } if (F) { const back = F.booking; F = null; qSeq++; draw(); (back ? $('#panel') : $('#new')).focus(); return; } const id = S.sel; S.sel = null; draw(); document.querySelector(`[data-b="${id}"]`)?.focus(); }
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && (S.sel || F || C || R)) close(); });
+function close() { if (busy) return; if (PV.isOpen()) return PV.close(); if (R) { const id = R.id; R = null; draw(); document.querySelector(`.sh .lk[data-r="${id}"]`)?.focus(); return; } if (C) { const c = C; C = null; draw(); document.querySelector(`[data-ce="${c.item}"][data-d="${c.date}"]`)?.focus(); return; } if (F) { const back = F.booking; F = null; qSeq++; draw(); (back ? $('#panel') : $('#new')).focus(); return; } if (S.view === 'settle') return SV.close(); const id = S.sel; S.sel = null; draw(); document.querySelector(`[data-b="${id}"]`)?.focus(); }
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && (S.sel || F || C || R || PV.isOpen() || S.view === 'settle' && SV.open())) close(); });
 document.addEventListener('input', e => {
   const t = e.target;
   if (t.id === 'q') { S.q = t.value; if (C) { C = null; panel(); } if (D) list(); return; }
@@ -506,7 +512,8 @@ document.addEventListener('input', e => {
     return;
   }
   if (R?.d && t.dataset.rk) { R.d.v[t.dataset.rk] = t.value; return; }
-  if (R?.d && (t.dataset.ou || t.dataset.p)) { const [i, k] = (t.dataset.ou || t.dataset.p).split('.'); R.d[t.dataset.ou ? 'outs' : 'ppl'][i][k] = t.value; if (k === 'kind') { panel(); $(`[data-ou="${i}.kind"]`).focus(); } return; }
+  if (R?.d && (t.dataset.ou || t.dataset.p)) { const [i, k] = (t.dataset.ou || t.dataset.p).split('.'); const row = R.d[t.dataset.ou ? 'outs' : 'ppl'][i]; row[k] = t.value;
+    if (k === 'kind') { panel(); $(`[data-ou="${i}.kind"]`).focus(); } return; }
   if (R?.d && t.id === 'exadd') { const p = D.prices.find(x => x.id === t.value); if (p) { R.d.ext.push(exNew(p, D.bookings.find(x => x.booking_id === R.id))); panel(); $('#exq' + (R.d.ext.length - 1)).focus(); } return; }
   if (R?.d && t.dataset.ex) { const [i, k] = t.dataset.ex.split('.'); R.d.ext[i][k] = t.value; exSum(); return; }
   if (t.id === 'past') { S.past = t.checked; list(); $('#past').focus(); return; }
@@ -555,8 +562,8 @@ document.addEventListener('submit', e => {
   }
 });
 
-const GV = goods({ D: () => D, S, esc, won, day, opt, toast, refresh, failText, list });
+const GV = goods({ D: () => D, S, esc, won, day, opt, toast, refresh, failText, list }), SV = settle({ D: () => D, S, esc, won, day, opt, toast, refresh, failText, draw, endOf }), PV = passport({ D: () => D, esc, day, opt, toast, refresh, failText, draw, endOf });
 const hot = window.claude?.hot;
-hot?.snapshot?.(() => ({ S, draft, F, goods: GV.keep() }));
-const start = d => { if (d?.S) { Object.assign(S, d.S); GV.restore(d.goods); draft = d.draft; F = d.F || null; $('#q').value = S.q; } refresh().then(ok => { if (ok) GV.start(); if (ok && F) { draw(); requote(true); } }); };
+hot?.snapshot?.(() => ({ S, draft, F, goods: GV.keep(), settle: SV.keep() }));
+const start = d => { if (d?.S) { Object.assign(S, d.S); GV.restore(d.goods); SV.restore(d.settle); draft = d.draft; F = d.F || null; $('#q').value = S.q; } refresh().then(ok => { if (ok) GV.start(); if (ok && F) { draw(); requote(true); } }); };
 hot?.ready ? hot.ready(start) : start(hot?.data);

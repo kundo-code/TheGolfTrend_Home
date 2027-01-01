@@ -4146,6 +4146,16 @@ body.widgets-compact .widget-box{--widget-default-fc:#000}
 .notice-popup-item-body a:hover{color:#1E3A8A}
 .notice-popup-item-body table{border-collapse:collapse;margin:6px 0}
 .notice-popup-item-body td,.notice-popup-item-body th{border:1px solid rgba(10,23,48,.2);padding:4px 8px}
+.notice-popup-item-body img,.rtf-editable[data-notice-body] img{display:block;max-width:100%;height:auto;margin:10px auto;border-radius:10px;cursor:pointer}
+.notice-popup-item-body img{cursor:zoom-in}
+.notice-popup-item-body img.nt-img-75,.rtf-editable[data-notice-body] img.nt-img-75{width:75%}
+.notice-popup-item-body img.nt-img-50,.rtf-editable[data-notice-body] img.nt-img-50{width:50%}
+.rtf-img-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 10px;background:#EEF4FF;border-bottom:1px solid rgba(37,99,235,.25);font-size:.76rem;font-weight:600;color:#1E3A8A}
+.rtf-img-bar[hidden]{display:none}
+.rtf-img-bar.warn{background:#FFF7E6;color:#92400E}
+.rtf-img-bar .rtf-btn{width:auto;padding:0 10px;font-size:.72rem;white-space:nowrap}
+.rtf-img-bar .rtf-btn.on{background:#1E3A8A;color:#fff}
+.rtf-img-bar img{width:44px;height:32px;object-fit:cover;border-radius:5px}
 .notice-tpl-helper{margin:10px 0;border:1px dashed rgba(10,23,48,.25);border-radius:10px;padding:8px 12px;background:rgba(10,23,48,.03)}
 .notice-tpl-helper>summary{cursor:pointer;font-size:.8rem;font-weight:700;color:var(--nm-text-soft,#4B5563)}
 .notice-tpl-helper[open]>summary{margin-bottom:8px}
@@ -9506,9 +9516,9 @@ function getVisibleNotices(){
 }
 // **bold** → <b>, 줄바꿈 → <br> (관리자가 입력한 일반 텍스트를 안전하게 이스케이프한 뒤 변환)
 // [수정] 공지 본문은 서식 편집기(HTML)로 저장된다 — HTML 태그가 있으면 안전하게 정리(링크 허용)해 그대로, 예전 일반 텍스트 본문은 기존 방식대로 변환
-const NOTICE_HTML_RE = /<(?:b|i|u|a|br|div|span|p|font|table|strong|em)[\s>\/]/i;
+const NOTICE_HTML_RE = /<(?:b|i|u|a|br|img|div|span|p|font|table|strong|em)[\s>\/]/i;
 function renderNoticeBodyHTML(text){
-  if (NOTICE_HTML_RE.test(String(text||''))) return sanitizeRichHTML(text, {links:true});
+  if (NOTICE_HTML_RE.test(String(text||''))) return sanitizeRichHTML(text, {links:true, images:true});
   return escapeAttr(text).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
 }
 
@@ -9527,7 +9537,7 @@ function addNotice(type){
 // 일반 텍스트(**굵게** · 줄바꿈) 본문을 서식 편집기에 넣을 HTML로 바꾼다 — 이미 HTML이면 그대로
 function noticeBodyToRichInit(v){
   v = String(v||'');
-  if (NOTICE_HTML_RE.test(v)) return sanitizeRichHTML(v, {links:true});
+  if (NOTICE_HTML_RE.test(v)) return sanitizeRichHTML(v, {links:true, images:true});
   return escapeHtmlText(v).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>');
 }
 function setNoticeField(id, key, val){
@@ -9580,7 +9590,7 @@ function setNoticeType(id, newType){
 function regenerateNoticeContent(id){
   const list = getNoticesList();
   const idx = findNoticeIdx(list, id); if (idx<0) return;
-  if (list[idx].bodyEdited && !confirm('직접 편집한 공지 본문(서식·링크 포함)이 템플릿 내용으로 바뀝니다. 계속할까요?')) return;
+  if (list[idx].bodyEdited && !confirm('직접 편집한 공지 본문(서식·링크·이미지 포함)이 템플릿 내용으로 바뀝니다. 계속할까요?')) return;
   list[idx].bodyEdited = false;
   const built = NOTICE_TYPES[list[idx].type].build(list[idx].fields || {});
   list[idx].title = built.title;
@@ -9683,7 +9693,7 @@ function noticeEditFormHTML(n){
     </div>
     <div class="abc-field-row">
       <label class="abc-label">공지 본문</label>
-      ${richTextFieldHTML(noticeBodyToRichInit(n.body||''), `setNoticeField('${n.id}','body',__HTML__)`, {raw:true, link:true, attrs:'data-notice-body', minHeight:'180px', placeholder:'공지 내용을 입력하세요. 글자를 드래그해 선택한 뒤 🔗링크로 주소를 걸 수 있어요.'})}
+      ${richTextFieldHTML(noticeBodyToRichInit(n.body||''), `setNoticeField('${n.id}','body',__HTML__)`, {raw:true, link:true, image:true, attrs:'data-notice-body', minHeight:'180px', placeholder:'공지 내용을 입력하세요. 글자를 드래그해 선택한 뒤 🔗링크로 주소를 걸 수 있고, 🖼이미지로 사진을 넣을 수 있어요.'})}
     </div>
     <div class="notice-schedule-row">
       <div class="abc-field-row">
@@ -9707,7 +9717,7 @@ function noticeEditFormHTML(n){
         </div>
       </div>
     </div>
-    <div class="admin-info-box">💡 위 "공지 본문"이 고객에게 보이는 공지 내용입니다(서식·링크 그대로 노출). 아래 "템플릿 입력 도우미"는 처음 문구를 빠르게 채우는 용도이며, 본문을 직접 고친 뒤에는 도우미 입력이 본문을 덮어쓰지 않습니다.</div>
+    <div class="admin-info-box">💡 위 "공지 본문"이 고객에게 보이는 공지 내용입니다(서식·링크·이미지 그대로 노출). 이미지는 커서가 있는 자리에 들어가며, 넣은 이미지를 누르면 크기 변경·설명 입력·삭제를 할 수 있습니다. 아래 "템플릿 입력 도우미"는 처음 문구를 빠르게 채우는 용도이며, 본문을 직접 고친 뒤에는 도우미 입력이 본문을 덮어쓰지 않습니다.</div>
     <details class="notice-tpl-helper">
       <summary>🪄 템플릿 입력 도우미 — "${escapeAttr(typeInfo.label)}" (선택)</summary>
       ${typeInfo.fields.map(f=>noticeFieldInputHTML(n,f)).join('')}
@@ -12982,9 +12992,10 @@ function safeLinkUrl(u){
   if (!/^[a-z][a-z0-9+.-]*:/i.test(u) && !/^[/#]/.test(u)) u = 'https://' + u.replace(/^\/\//,'');
   return /^(https?:|mailto:|tel:)/i.test(u) ? u : '';
 }
+function isOwnMediaUrl(u){ return String(u||'').startsWith(SUPABASE_URL + '/storage/v1/object/public/' + MEDIA_BUCKET + '/'); }
 function sanitizeRichHTML(html, opts){
   if (!html) return '';
-  const allowLinks = !!(opts && opts.links);
+  const allowLinks = !!(opts && opts.links), allowImages = !!(opts && opts.images);
   const div = document.createElement('div');
   div.innerHTML = html;
   div.querySelectorAll('script,style,iframe,object,embed,link,meta,form,input,button').forEach(el=>el.remove());
@@ -12998,11 +13009,15 @@ function sanitizeRichHTML(html, opts){
         if (kept.length) el.setAttribute('style', kept.join(';')); else el.removeAttribute('style');
       } else if (allowLinks && el.tagName==='A' && (name==='href' || name==='target' || name==='rel')){
         // 아래에서 일괄 정리
-      } else if (name.startsWith('on') || name==='href' || name==='src' || name==='xlink:href'){
+      } else if (allowImages && el.tagName==='IMG' && name==='src'){
+        // 아래에서 일괄 정리
+      } else if (name.startsWith('on') || name==='href' || name==='src' || name==='srcset' || name==='xlink:href'){
         el.removeAttribute(attr.name);
       }
     });
   });
+  // opts.images — 전체 공지 본문의 첨부 이미지. 우리 사진 보관함에 올린 주소만 남기고, 그 밖의 이미지는 뺀다
+  if (allowImages) div.querySelectorAll('img').forEach(im=>{ if (!isOwnMediaUrl(im.getAttribute('src'))) im.remove(); });
   if (allowLinks){
     div.querySelectorAll('a').forEach(a=>{
       const href = safeLinkUrl(a.getAttribute('href'));
@@ -13102,6 +13117,7 @@ function richTextFieldHTML(value, onchangeAttr, opts){
   return `<div class="rtf-wrap">
     ${rtfToolbarHTML(opts)}
     ${opts.link ? rtfLinkBarHTML() : ''}
+    ${opts.image ? '<div class="rtf-img-bar" role="status" hidden></div><input type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple hidden onchange="noticeImgPick(this)">' : ''}
     <div class="rtf-editable ${opts.cls||''}" ${opts.attrs||''} style="min-height:${opts.minHeight||'150px'};${opts.style||''}" contenteditable="true" data-placeholder="${escapeAttr(opts.placeholder||'')}" oninput="${oninput}" onblur="if(this.innerHTML==='<br>')this.innerHTML=''">${initial}</div>
   </div>`;
 }
@@ -13156,6 +13172,7 @@ function rtfToolbarHTML(opts){
       </span>
       <button type="button" class="rtf-btn rtf-clear" title="서식 지우기" onmousedown="event.preventDefault()" onclick="rtfCmd(this,'removeFormat')">서식✕</button>
       ${opts.link?`<button type="button" class="rtf-btn rtf-link-btn" title="링크 — 텍스트를 선택한 뒤 누르면 선택한 글자에 주소(URL)를 걸어 클릭 시 바로 이동" onmousedown="event.preventDefault()" onclick="rtfLinkOpen(this)">🔗링크</button>`:''}
+      ${opts.image?`<button type="button" class="rtf-btn rtf-link-btn" title="이미지 — 커서가 있는 자리에 사진을 넣습니다(여러 장 선택·붙여넣기 가능)" onmousedown="event.preventDefault()" onclick="noticeImgOpen(this)">🖼이미지</button>`:''}
       ${opts.noSub?'':`<button type="button" class="rtf-btn rtf-sub-btn" title="하위서식 — 지금 줄을 윗줄의 하위 항목으로 1글자 들여쓰기 (한 번 더 누르면 2단계, 또 누르면 해제). 표 안에 커서가 있으면 표 전체를 한 단계(1글자)씩 들여쓰기(최대 3단계). 상세 페이지에서는 ✓·•·✕ 표시 없이 들여쓰기로 노출" onmousedown="event.preventDefault()" onclick="rtfToggleSub(this)">↳하위서식</button><button type="button" class="rtf-btn rtf-nosub-btn" title="들여쓰기 없음 — 지금 줄(선택한 줄들)·표의 하위서식·들여쓰기를 해제" onmousedown="event.preventDefault()" onclick="rtfToggleSub(this,'off')">들여쓰기 없음</button>`}
       <span class="rtf-box-group" title="박스 — 선택한 글자들을 색 박스로 감쌉니다">
         <button type="button" class="rtf-btn rtf-box-apply" title="박스 — 선택한 글자들을 지정한 색의 박스로 감쌈. 같은 색을 몇 번이든 다시 적용" onmousedown="event.preventDefault()" onclick="rtfCmd(this,'box',_rtfBox)"><span class="rtf-box-ic">가</span><span class="rtf-box-t">박스</span></button>
@@ -13665,6 +13682,81 @@ function rtfLinkRemove(el){
   }
   bar.hidden = true; _rtfLinkRange = null;
 }
+// [추가] 전체 공지 본문의 이미지 — 사진 보관함(notices/)에 올린 뒤 커서 자리에 넣는다. 본문에는 주소만 저장된다.
+// 올리는 동안 글을 더 써도 되고(넣을 자리는 따라 움직인다), 편집 칸을 접거나 목록이 다시 그려졌으면 본문 맨 끝에 붙인다
+let _noticeImgRange = null, _noticeImgBusy = false;
+function noticeImgBar(wrap, html, warn){ const b = wrap && wrap.querySelector('.rtf-img-bar'); if (!b) return; b.innerHTML = html||''; b.hidden = !html; b.classList.toggle('warn', !!warn); }
+function noticeImgRangeIn(ed){ return (_rtfSavedRange && ed.contains(_rtfSavedRange.commonAncestorContainer)) ? _rtfSavedRange.cloneRange() : null; }
+function noticeImgOpen(btn){
+  if (_noticeImgBusy) return;
+  const wrap = btn.closest('.rtf-wrap');
+  _noticeImgRange = noticeImgRangeIn(wrap.querySelector('.rtf-editable'));
+  wrap.querySelector('input[type=file]').click();
+}
+function noticeImgPick(inp){ const files = [...inp.files]; inp.value = ''; if (files.length) noticeImgUpload(inp.closest('.rtf-wrap'), files); }
+async function noticeImgUpload(wrap, files){
+  if (_noticeImgBusy) return;
+  const id = wrap.closest('.notice-admin-item').dataset.id, range = _noticeImgRange, fails = []; let n = 0, last = null;
+  const liveWrap = ()=>{ const e = document.querySelector(`.notice-admin-item[data-id="${id}"] [data-notice-body]`); return e && e.closest('.rtf-wrap'); };
+  _noticeImgBusy = true; _noticeImgRange = null;
+  try{
+    for (const f of files){
+      noticeImgBar(liveWrap(), `이미지를 올리는 중입니다 (${++n}/${files.length})…`);
+      try{
+        if (!/^image\/(jpeg|png|webp|gif)$/.test(f.type)) throw new Error('JPG·PNG·WebP·GIF만 넣을 수 있습니다');
+        if (f.size > 20*1024*1024) throw new Error('20MB보다 큽니다');
+        let r; try{ r = await tgtShrinkImage(f, 1600, 4000, 0.85); }catch(e){ throw new Error('열 수 없는 이미지입니다'); }
+        const url = await uploadToStorage(r.changed ? r.blob : f, 'notices');
+        const img = document.createElement('img'); img.src = url; img.alt = '';
+        const w = liveWrap(), ed = w && w.querySelector('.rtf-editable');
+        if (!ed){   // 편집 칸을 접었을 때
+          const x = getNoticesList().find(v=>v.id===id); if (!x) throw new Error('삭제된 공지입니다');
+          setNoticeField(id, 'body', noticeBodyToRichInit(x.body) + img.outerHTML); continue;
+        }
+        if (last && ed.contains(last)) last.after(img);
+        else if (range && range.startContainer.isConnected && ed.contains(range.commonAncestorContainer)){ range.collapse(false); range.insertNode(img); }
+        else ed.appendChild(img);
+        last = img;
+        if (img.parentNode===ed && !img.nextSibling){ const d = document.createElement('div'); d.appendChild(document.createElement('br')); ed.appendChild(d); }   // 이미지 아래에 이어서 쓸 줄
+        ed.dispatchEvent(new Event('input', {bubbles:true}));
+      }catch(e){ fails.push(`${f.name||'이미지'}: ${(e && e.message) || '올리지 못했습니다'}`); }
+    }
+  } finally { _noticeImgBusy = false; }
+  noticeImgBar(liveWrap(), fails.length ? '⚠ 넣지 못한 이미지 — ' + escapeAttr(fails.join(' / ')) : '', true);
+}
+// 넣은 이미지를 누르면 크기·설명·삭제 줄이 열린다
+let _noticeImgSel = null;
+function noticeImgTools(img){
+  _noticeImgSel = img;
+  const cur = (/nt-img-(\d+)/.exec(img.className)||[])[1] || '100';
+  noticeImgBar(img.closest('.rtf-wrap'), `<img src="${escapeAttr(img.getAttribute('src'))}" alt=""> 크기 ${[['50','작게'],['75','보통'],['100','꽉 차게']].map(([v,l])=>`<button type="button" class="rtf-btn${cur===v?' on':''}" onclick="noticeImgSize('${v}')">${l}</button>`).join('')}
+    <input type="text" class="rtf-link-input" maxlength="100" aria-label="이미지 설명" placeholder="이미지 설명 (화면 읽기 프로그램용, 선택)" value="${escapeAttr(img.getAttribute('alt')||'')}" oninput="noticeImgAlt(this.value)">
+    <button type="button" class="rtf-btn" onclick="noticeImgRemove()">이미지 삭제</button><button type="button" class="rtf-btn" onclick="noticeImgBar(this.closest('.rtf-wrap'),'')">닫기</button>`);
+}
+function noticeImgApply(fn){
+  const img = _noticeImgSel, ed = img && img.isConnected && img.closest('.rtf-editable'); if (!ed) return;
+  fn(img); ed.dispatchEvent(new Event('input', {bubbles:true}));
+}
+function noticeImgSize(v){ noticeImgApply(im=>{ if (v==='100') im.removeAttribute('class'); else im.className = 'nt-img-' + v; noticeImgTools(im); }); }
+function noticeImgAlt(v){ noticeImgApply(im=>im.setAttribute('alt', v)); }
+function noticeImgRemove(){ noticeImgApply(im=>{ noticeImgBar(im.closest('.rtf-wrap'), ''); im.remove(); }); _noticeImgSel = null; }
+document.addEventListener('click', e=>{
+  const t = e.target; if (!t || t.tagName!=='IMG') return;
+  if (t.closest('.rtf-editable[data-notice-body]')) return noticeImgTools(t);
+  if (t.closest('.notice-popup-item-body') && !t.closest('a')) window.open(t.src, '_blank', 'noopener');   // 고객 화면: 새 탭에서 크게 보기
+}, true);   // 팝업 상자가 클릭 전달을 막으므로 먼저 받는다
+// 화면 캡처 붙여넣기·파일 끌어다 놓기
+document.addEventListener('paste', e=>{
+  const ed = e.target && e.target.closest ? e.target.closest('.rtf-editable[data-notice-body]') : null, cd = e.clipboardData; if (!ed || !cd) return;
+  const files = [...cd.files].filter(f=>/^image\//.test(f.type)); if (!files.length || cd.getData('text/plain')) return;   // 엑셀·워드처럼 글자가 함께 오면 글자를 붙인다
+  e.preventDefault(); e.stopImmediatePropagation(); const s = window.getSelection();
+  _noticeImgRange = s.rangeCount ? s.getRangeAt(0).cloneRange() : null; noticeImgUpload(ed.closest('.rtf-wrap'), files);
+}, true);
+document.addEventListener('dragover', e=>{ if (e.target.closest && e.target.closest('.rtf-editable[data-notice-body]') && e.dataTransfer && [...e.dataTransfer.types].includes('Files')) e.preventDefault(); });
+document.addEventListener('drop', e=>{
+  const ed = e.target.closest && e.target.closest('.rtf-editable[data-notice-body]'); if (!ed || !e.dataTransfer || !e.dataTransfer.files.length) return;
+  e.preventDefault(); _noticeImgRange = document.caretRangeFromPoint ? document.caretRangeFromPoint(e.clientX, e.clientY) : null; noticeImgUpload(ed.closest('.rtf-wrap'), [...e.dataTransfer.files]);
+});
 // [추가] 하위서식 — 커서가 있는 줄(선택 영역이 여러 줄이면 그 줄들 모두)을 <div class="rtf-sub">로 감싸
 // 1.5글자 들여쓴 하위 항목으로 만든다(이미 하위서식이면 해제). 편집 영역의 줄은 <div> 또는 <br>로
 // 나뉘는데, <br>로 나뉜 줄은 먼저 그 줄만 <div>로 묶은 뒤 표시를 붙인다
@@ -13932,6 +14024,8 @@ function rtfCleanPastedHTML(html, target){
   const div = document.createElement('div');
   div.innerHTML = String(html).replace(/<!--[\s\S]*?-->/g,'');
   div.querySelectorAll('script,style,meta,link,title,iframe,object,embed,form,input,button,select,textarea').forEach(el=>el.remove());
+  const own = target.matches('[data-notice-body]');   // 공지 본문: 이미 넣은 첨부 이미지를 잘라 옮길 수 있게 남긴다
+  if (own) div.querySelectorAll('img').forEach(im=>{ if (!isOwnMediaUrl(im.getAttribute('src'))) im.remove(); });
   const tcs = getComputedStyle(target);
   const norm = v=>String(v||'').replace(/\s+/g,'').replace(/["']/g,'').toLowerCase();
   const baseColor = norm(tcs.color), baseFont = norm(tcs.fontFamily);
@@ -13957,9 +14051,9 @@ function rtfCleanPastedHTML(html, target){
         });
         if (kept.length) el.setAttribute('style', kept.join(';')); else el.removeAttribute('style');
       } else if (name==='class'){
-        const keep = attr.value.split(/\s+/).filter(c=>c==='rtf-sub' || c==='rtf-sub2' || c==='rtf-table' || /^rtf-tind[123]$/.test(c));
+        const keep = attr.value.split(/\s+/).filter(c=>c==='rtf-sub' || c==='rtf-sub2' || c==='rtf-table' || (own && /^nt-img-(50|75)$/.test(c)) || /^rtf-tind[123]$/.test(c));
         if (keep.length) el.setAttribute('class', keep.join(' ')); else el.removeAttribute('class');
-      } else if (name!=='colspan' && name!=='rowspan'){
+      } else if (!(own && el.tagName==='IMG' && (name==='src' || name==='alt')) && name!=='colspan' && name!=='rowspan'){
         el.removeAttribute(attr.name); // bgcolor·id·on* 등
       }
     });
